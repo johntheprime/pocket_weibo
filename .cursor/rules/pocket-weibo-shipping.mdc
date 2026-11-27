@@ -13,4 +13,4 @@ Read **`docs/RULES.md`** (especially **§0 Workflow**) for the full checklist.
 
 **Version (`app/build.gradle.kts`):** Increment **`versionCode`** by 1 for every shippable change. Bump **`versionName`**: **MINOR** for new user-facing **features**, **PATCH** for **fixes** / small corrections with no new capability. See `docs/RULES.md` for examples.
 
-**Verify:** `./gradlew test assembleDebug` before commit/merge; note `docs/FEATURE.md` / `docs/FIX.md` when appropriate.
+**Verify:** `./gradlew test assembleDebug` before commit; note `docs/FEATURE.md` / `docs/FIX.md` when appropriate.

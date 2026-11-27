@@ -14,7 +14,7 @@ Treat **each** user request as one delivery unit. **Always** follow this sequenc
 | **2. Implement** | Make the smallest change that satisfies the request; match existing patterns (`RULES.md`, nearby code). |
 | **3. Verify** | Run **`./gradlew test lint assembleDebug`** — the same command CI runs (and `assembleRelease` when signing/release behavior changes). **Fix failures before you commit.** A passing build is required to treat the request as done. |
 | **4. Record** | Update **`FEATURE.md`** for user-facing product changes and **`FIX.md`** for notable fixes, per the tables/workflows in those files. Bump **`versionName` / `versionCode`** in `app/build.gradle.kts` when shipping (see §2). |
-| **5. Commit** | Work on a short-lived branch (`feat/…`, `fix/…`, `chore/…`, `docs/…`) and merge to `main` through a PR. Create **one git commit per user request** (one fix, one feature, or one combined fix+feature if the user asked for both together). Do **not** mix unrelated requests into the same commit. The commit should reflect a **green** verify step. |
+| **5. Commit** | Create **one git commit per user request** (one fix, one feature, or one combined fix+feature if the user asked for both together). Do **not** mix unrelated requests into the same commit. The commit should reflect a **green** verify step. |
 | **6. Todos** | Mark planning/todo items **completed** (or cancelled if dropped) before ending the session so the next session sees an accurate state. |
 
 **Mixed fix + feature:** If a single request includes both, one commit covering that request is correct. If the user sends **separate** requests, use **separate** commits (each passing tests).
@@ -33,7 +33,7 @@ PocketWeibo ships in **three languages**: default locale strings live in `app/sr
 - Prefer `stringResource(R.string.*)` in Compose and `context.getString(R.string.*)` where a `Context` is available.
 - Covers **all** UI chrome: titles, tabs, placeholders, content descriptions, toasts, dialogs, empty states, relative times, clipboard labels, markdown export headings/labels, etc. (Seed/demo **data** in `DataSeeder.kt` does not need translation.)
 
-**Parity check:** any `R.string.*` referenced in code must exist in **every** locale resource directory before you merge. `StringParityTest` enforces matching string / plurals / string-array keys across all three locales in `./gradlew test`.
+**Parity check:** any `R.string.*` referenced in code must exist in **every** locale resource directory before you commit. `StringParityTest` enforces matching string / plurals / string-array keys across all three locales in `./gradlew test`.
 
 ---
 
