@@ -30,6 +30,7 @@ PocketWeibo ships in **three languages**: default locale strings live in `app/sr
 **For every user-visible change:**
 
 - Add or update the **same string keys** in **all three** `values/` directories (`strings.xml`, and `plurals.xml` where relevant). Do not leave a key missing from any locale used by the UI.
+- Language-picker option labels are **endonyms** and stay identical in every locale: `简体中文`, `繁體中文`, `English`. Only the “follow system” label is localized.
 - Prefer `stringResource(R.string.*)` in Compose and `context.getString(R.string.*)` where a `Context` is available.
 - Covers **all** UI chrome: titles, tabs, placeholders, content descriptions, toasts, dialogs, empty states, relative times, clipboard labels, markdown export headings/labels, etc. (Seed/demo **data** in `DataSeeder.kt` does not need translation.)
 
