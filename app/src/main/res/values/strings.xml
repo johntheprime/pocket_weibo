@@ -248,7 +248,7 @@
     <string name="home_title_sheet_post_open_cd">打开这条微博</string>
     <string name="home_title_open_menu_cd">打开首页筛选</string>
     <string name="home_search_dialog_title">搜索微博</string>
-    <string name="home_search_hint">正文、昵称或评论关键词（多个用 | 分隔）</string>
+    <string name="home_search_hint">搜索</string>
     <string name="home_search_apply">搜索</string>
     <string name="home_search_clear">清除筛选</string>
     <string name="home_more_settings">设置</string>
@@ -538,6 +538,7 @@
     <!-- Home search -->
     <string name="home_search_clear_text_cd">清空搜索词</string>
     <string name="home_search_close_cd">关闭搜索</string>
+    <string name="home_search_range_cd">日期范围</string>
     <string name="home_search_range_all">全部时间</string>
     <string name="home_search_range_today">今天</string>
     <string name="home_search_range_7d">近 7 天</string>

@@ -248,7 +248,7 @@
     <string name="home_title_sheet_post_open_cd">Open this post</string>
     <string name="home_title_open_menu_cd">Open home feed filter</string>
     <string name="home_search_dialog_title">Search posts</string>
-    <string name="home_search_hint">Keywords in body, name, or comments (separate with |)</string>
+    <string name="home_search_hint">Search</string>
     <string name="home_search_apply">Search</string>
     <string name="home_search_clear">Clear filter</string>
     <string name="home_more_settings">Settings</string>
@@ -538,6 +538,7 @@
     <!-- Home search -->
     <string name="home_search_clear_text_cd">Clear search text</string>
     <string name="home_search_close_cd">Close search</string>
+    <string name="home_search_range_cd">Date range</string>
     <string name="home_search_range_all">Any time</string>
     <string name="home_search_range_today">Today</string>
     <string name="home_search_range_7d">Last 7 days</string>

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardActions
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PersonSearch
+import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
@@ -316,15 +318,30 @@ fun HomeScreen(
                 onTitleClick = { showTitleQuickAccessSheet = true },
                 titleDropdownContentDescription = stringResource(R.string.home_title_open_menu_cd),
                 leftIcon = {
-                    IconButton(onClick = {
-                        onSearchChange(search.copy(open = !search.open).cursorAtEnd())
-                    }) {
-                        Icon(
-                            imageVector = Icons.Default.PersonSearch,
-                            contentDescription = stringResource(R.string.home_search_cd),
-                            tint = WeiboOrange,
-                            modifier = Modifier.size(24.dp)
-                        )
+                    Box {
+                        IconButton(onClick = {
+                            onSearchChange(
+                                if (search.open) search.close()
+                                else search.copy(open = true).cursorAtEnd()
+                            )
+                        }) {
+                            Icon(
+                                imageVector = if (search.isActive) Icons.Filled.PersonSearch else Icons.Outlined.PersonSearch,
+                                contentDescription = stringResource(R.string.home_search_cd),
+                                tint = WeiboOrange,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        // A hidden bar still filters the feed; keep that state visible.
+                        if (search.isActive && !search.open) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 8.dp, end = 8.dp)
+                                    .size(6.dp)
+                                    .background(WeiboOrange, CircleShape)
+                            )
+                        }
                     }
                 },
                 rightIcon = {
@@ -362,7 +379,7 @@ fun HomeScreen(
 
             Divider(thickness = 0.5.dp)
 
-            if (search.open || search.isActive) {
+            if (search.open) {
                 HomeSearchBar(
                     state = search,
                     resultCount = filteredPosts.size,
@@ -371,7 +388,7 @@ fun HomeScreen(
                     onDone = { keyboardController?.hide() },
                     onClose = {
                         keyboardController?.hide()
-                        onSearchChange(HomeSearchState())
+                        onSearchChange(search.close())
                     }
                 )
                 Divider(thickness = 0.5.dp)

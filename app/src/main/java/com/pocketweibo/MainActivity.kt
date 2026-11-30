@@ -236,13 +236,15 @@ fun MainScreen(
             showCompose -> showCompose = false
             showIdentitySchedule -> showIdentitySchedule = false
             showMeSettings -> showMeSettings = false
+            // Collapsing search keeps the query/range so it can be cleared explicitly later.
+            homeSearch.open -> homeSearch = homeSearch.close()
         }
     }
 
     // Private mode disables in-app Back/swipe entirely: system Back finishes the isolated task.
     val canSwipeBack = !privateCompose && (postDetailId != null || selectedTopicKey != null ||
         showTopicManage || identityDetailId != null || showIdentityList || showCompose ||
-        showIdentitySchedule || showMeSettings)
+        showIdentitySchedule || showMeSettings || homeSearch.open)
 
     /** Opens a topic referenced by a hashtag; back returns to the list/search it came from. */
     fun openTopic(displayName: String) {

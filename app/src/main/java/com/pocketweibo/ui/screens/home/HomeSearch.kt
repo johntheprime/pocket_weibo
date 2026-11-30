@@ -49,6 +49,12 @@ data class HomeSearchState(
 
     /** Same text with the cursor at the end (used when the search bar is opened or refocused). */
     fun cursorAtEnd(): HomeSearchState = copy(text = text.copy(selection = TextRange(text.text.length)))
+
+    /** Hide the bar in one step without throwing away the query or date range. */
+    fun close(): HomeSearchState = copy(open = false)
+
+    /** Clear only the query; the bar stays open and the date range is untouched. */
+    fun clearText(): HomeSearchState = copy(text = TextFieldValue(""))
 }
 
 fun <T> List<T>.filterByDateRange(

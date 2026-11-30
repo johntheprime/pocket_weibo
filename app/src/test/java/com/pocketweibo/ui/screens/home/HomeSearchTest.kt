@@ -46,4 +46,28 @@ class HomeSearchTest {
         assertTrue(HomeSearchState(text = TextFieldValue(" a ")).isActive)
         assertTrue(HomeSearchState(range = SearchDateRange.Today).isActive)
     }
+
+    @Test fun close_hidesBarButKeepsQueryAndRange() {
+        val s = HomeSearchState(
+            open = true,
+            text = TextFieldValue("苏轼"),
+            range = SearchDateRange.Today
+        ).close()
+        assertFalse(s.open)
+        assertEquals("苏轼", s.query)
+        assertEquals(SearchDateRange.Today, s.range)
+        assertTrue(s.isActive)
+    }
+
+    @Test fun clearText_emptiesOnlyTheQuery() {
+        val s = HomeSearchState(
+            open = true,
+            text = TextFieldValue("苏轼"),
+            range = SearchDateRange.Today
+        ).clearText()
+        assertTrue(s.open)
+        assertEquals("", s.query)
+        assertEquals(SearchDateRange.Today, s.range)
+        assertTrue(s.isActive)
+    }
 }
