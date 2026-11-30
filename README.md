@@ -303,10 +303,15 @@ Never commit keystores, passwords, base64 blobs, or `local.properties`.
 
 ## Screenshots
 
-[![All screens](docs/screenshots/thumbnails/all_thumbnails.png)](docs/screenshots/home_screen.png)
+[![English UI screenshots](docs/screenshots/thumbnails/all_thumbnails_en.png)](docs/screenshots/home_en.png)
 
-The captures under `docs/screenshots/` are older than the current UI: the bottom tabs are now
-**Home / Photo / Discover / Me**, and several screens (settings, reminders, image feed) are not shown.
+All captures were retaken from the current English UI on a device; the status bar is cropped out:
+
+- **Home & writing:** [Home](docs/screenshots/home_en.png) · [Search + date filter](docs/screenshots/home_search_en.png) · [Post detail](docs/screenshots/post_detail_en.png) · [Comments](docs/screenshots/comments_en.png) · [Compose](docs/screenshots/compose_en.png) · [Reminder](docs/screenshots/reminder_en.png)
+- **Photos & discover:** [Photos](docs/screenshots/photos_en.png) · [Image post](docs/screenshots/post_detail_image_en.png) · [Topics](docs/screenshots/discover_topics_en.png) · [To-do](docs/screenshots/todo_en.png)
+- **Identity & settings:** [Me](docs/screenshots/me_en.png) · [Settings](docs/screenshots/settings_en.png) · [Identities](docs/screenshots/identities_en.png) · [Identity detail](docs/screenshots/identity_detail_en.png) · [Schedule](docs/screenshots/identity_schedule_en.png) · [Schedule editor](docs/screenshots/identity_schedule_edit_en.png)
+
+For Simplified Chinese UI captures, see [README.zh-CN.md](README.zh-CN.md). The images were captured from a side-by-side debug build (`./gradlew assembleDebug -PscreenshotSuffix=.shots`), so an installed release app is left untouched.
 
 ## Documentation
 

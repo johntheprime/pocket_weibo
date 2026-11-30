@@ -58,6 +58,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Optional side-by-side build for refreshing README screenshots without replacing
+            // a release-signed install: ./gradlew assembleDebug -PscreenshotSuffix=.shots
+            project.findProperty("screenshotSuffix")?.let { applicationIdSuffix = it.toString() }
+        }
         release {
             // R8 shrinks unused code; ~smaller release APK. Resource shrinking stays off:
             // avatars are resolved via Resources.getIdentifier(name, "drawable", …).

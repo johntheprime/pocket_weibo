@@ -162,7 +162,7 @@ All review work landed on `main` on **2026-11-26** in this order:
 | ID | Sev | Summary | Status |
 |---|---|---|---|
 | BUG-001 | High | Restore wiped `isPinned` (JSON, ZIP, auto-backup). | ✅ `fd9049e` 2026-11-26 — exported and imported; export `version` 4 (full) / 3 (auto). |
-| BUG-002 | High | Comment like-state: substring `LIKE`, default identity 0, non-idempotent like, corrupting unlike. | ✅ `fd9049e` 2026-11-26 — active identity passed in; exact delimited match. 2026-11-27 (3.75.2, commit pending): comment likes have no UI, so like/unlike code and the unused `onLikeComment` parameter were removed; the `comment_likes` table / migration 16→17 is **not needed**. `likedBy` / `likeCount` stay in the schema and backups. |
+| BUG-002 | High | Comment like-state: substring `LIKE`, default identity 0, non-idempotent like, corrupting unlike. | ✅ `fd9049e` 2026-11-26 — active identity passed in; exact delimited match. 2026-11-27 (3.75.2, `0001cbf`): comment likes have no UI, so like/unlike code and the unused `onLikeComment` parameter were removed; the `comment_likes` table / migration 16→17 is **not needed**. `likedBy` / `likeCount` stay in the schema and backups. |
 | BUG-003 | Medium | `clearAllData()` left alarms armed. | ✅ `7894874` 2026-11-26 |
 | BUG-004 | Medium | BC (negative) years lost their minus on edit. | ✅ `f2ffe9c` 2026-11-26 — `signedYearInput` + `SignedYearInputTest`. |
 | BUG-005 | Low | Identity schedule lacked 工作日 / 周末 one-tap presets (F-059). | ✅ `f2ffe9c` 2026-11-26 |

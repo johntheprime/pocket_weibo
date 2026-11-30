@@ -248,9 +248,15 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 ## 截图
 
-[![全部界面](docs/screenshots/thumbnails/all_thumbnails.png)](docs/screenshots/home_screen.png)
+[![简体中文界面截图](docs/screenshots/thumbnails/all_thumbnails_zh.png)](docs/screenshots/home_zh.png)
 
-`docs/screenshots/` 中的截图早于当前 UI：底部 Tab 现在是**首页 / 图片 / 发现 / 我**，且未包含设置、提醒、图片流等界面。
+以下截图均在真机上按当前简体中文 UI 重新截取，并已裁去状态栏：
+
+- **首页与发布：** [首页](docs/screenshots/home_zh.png) · [搜索与日期范围](docs/screenshots/home_search_zh.png) · [微博详情](docs/screenshots/post_detail_zh.png) · [评论](docs/screenshots/comments_zh.png) · [发微博](docs/screenshots/compose_zh.png) · [提醒](docs/screenshots/reminder_zh.png)
+- **图片与发现：** [图片](docs/screenshots/photos_zh.png) · [配图详情](docs/screenshots/post_detail_image_zh.png) · [话题](docs/screenshots/discover_topics_zh.png) · [待办](docs/screenshots/todo_zh.png)
+- **身份与设置：** [我](docs/screenshots/me_zh.png) · [设置](docs/screenshots/settings_zh.png) · [身份管理](docs/screenshots/identities_zh.png) · [身份详情](docs/screenshots/identity_detail_zh.png) · [身份定时](docs/screenshots/identity_schedule_zh.png) · [添加定时](docs/screenshots/identity_schedule_edit_zh.png)
+
+英文界面截图见 [README.md](README.md)。截图来自可共存的 debug 构建（`./gradlew assembleDebug -PscreenshotSuffix=.shots`），不会影响已安装的正式版。
 
 ## 文档
 
