@@ -164,6 +164,70 @@ private fun ShakeReminderSettingsSection() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ComposeBackSettingsSection() {
+    val context = LocalContext.current
+    val appCtx = context.applicationContext
+    val scope = rememberCoroutineScope()
+    val selected by UiPreferences.composeBackActionFlow(appCtx)
+        .collectAsStateWithLifecycle(initialValue = UiPreferences.COMPOSE_BACK_DISCARD)
+
+    val options = listOf(
+        UiPreferences.COMPOSE_BACK_DISCARD to stringResource(R.string.settings_compose_back_discard),
+        UiPreferences.COMPOSE_BACK_ASK to stringResource(R.string.settings_compose_back_ask),
+        UiPreferences.COMPOSE_BACK_SAVE_DRAFT to stringResource(R.string.settings_compose_back_save_draft),
+    )
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color.White
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_compose_section_title),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = GrayDark
+            )
+            Text(
+                text = stringResource(R.string.settings_compose_back_desc),
+                fontSize = 13.sp,
+                color = GrayMiddle,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                options.forEach { (value, label) ->
+                    FilterChip(
+                        selected = selected == value,
+                        onClick = {
+                            scope.launch { UiPreferences.setComposeBackAction(appCtx, value) }
+                        },
+                        label = {
+                            Text(
+                                text = label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                fontSize = 12.sp
+                            )
+                        },
+                        modifier = Modifier.weight(1f).heightIn(min = 36.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun CalendarSyncSettingsSection() {
     val context = LocalContext.current
@@ -414,6 +478,10 @@ fun MeSettingsScreen(
             item {
                 Divider()
                 ShakeReminderSettingsSection()
+            }
+            item {
+                Divider()
+                ComposeBackSettingsSection()
             }
             item {
                 Divider()

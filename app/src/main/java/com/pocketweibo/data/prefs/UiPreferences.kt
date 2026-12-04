@@ -23,6 +23,7 @@ private val KEY_FEED_THUMBNAILS = booleanPreferencesKey("feed_thumbnails")
 private val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
 private val KEY_UI_FONT_SCALE = intPreferencesKey("ui_font_scale_percent")
 private val KEY_POST_FONT_SCALE = intPreferencesKey("post_font_scale_percent")
+private val KEY_COMPOSE_BACK_ACTION = stringPreferencesKey("compose_back_action")
 
 private val KEY_SHAKE_EV_H = intPreferencesKey("shake_rem_evening_h")
 private val KEY_SHAKE_EV_M = intPreferencesKey("shake_rem_evening_m")
@@ -135,6 +136,28 @@ object UiPreferences {
         val value = FontScale.normalize(percent)
         context.uiPreferencesDataStore.edit { it[KEY_POST_FONT_SCALE] = value }
     }
+
+    /** Compose screen: what Back/swipe-back does when there is unsent content. Default: discard. */
+    fun composeBackActionFlow(context: Context): Flow<String> =
+        context.uiPreferencesDataStore.data.map { prefs ->
+            normalizeComposeBackAction(prefs[KEY_COMPOSE_BACK_ACTION])
+        }
+
+    suspend fun getComposeBackAction(context: Context): String =
+        composeBackActionFlow(context).first()
+
+    suspend fun setComposeBackAction(context: Context, action: String) {
+        context.uiPreferencesDataStore.edit { it[KEY_COMPOSE_BACK_ACTION] = normalizeComposeBackAction(action) }
+    }
+
+    fun normalizeComposeBackAction(value: String?): String = when (value) {
+        COMPOSE_BACK_ASK, COMPOSE_BACK_SAVE_DRAFT -> value
+        else -> COMPOSE_BACK_DISCARD
+    }
+
+    const val COMPOSE_BACK_DISCARD = "discard"
+    const val COMPOSE_BACK_ASK = "ask"
+    const val COMPOSE_BACK_SAVE_DRAFT = "save_draft"
 
     /** Shake on post detail: default “today evening” and “next morning” reminder anchors. */
     fun shakeReminderSettingsFlow(context: Context): Flow<ShakeReminderSettings> =

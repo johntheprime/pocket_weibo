@@ -34,6 +34,15 @@
     <string name="settings_shake_reminder_morning_title">Next morning time</string>
     <string name="settings_shake_reminder_morning_subtitle">When today’s evening time has passed: %1$s the next day.</string>
     <string name="toast_shake_reminder_set_fmt">Reminder set: %1$s</string>
+    <string name="settings_compose_section_title">Compose · when going back</string>
+    <string name="settings_compose_back_desc">What to do with unsent content when you press system Back or swipe back from the composer. The × close button still saves a draft.</string>
+    <string name="settings_compose_back_discard">Discard</string>
+    <string name="settings_compose_back_ask">Ask first</string>
+    <string name="settings_compose_back_save_draft">Save draft</string>
+    <string name="compose_discard_confirm_title">Discard this draft?</string>
+    <string name="compose_discard_confirm_message">Your unsent text and images will be deleted. This can\'t be undone.</string>
+    <string name="compose_discard_confirm_discard">Discard</string>
+    <string name="compose_discard_confirm_keep">Keep editing</string>
     <string name="settings_calendar_sync_section_title">System calendar reminders</string>
     <string name="settings_calendar_sync_section_desc">When enabled, reminders are also written to the system calendar so it can alert you even when PocketWeibo is not running.</string>
     <string name="settings_calendar_sync_toggle_title">Sync to system calendar</string>

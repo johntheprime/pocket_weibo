@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +50,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -58,6 +61,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -88,6 +94,7 @@ import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.data.media.PostAttachmentStorage
 import com.pocketweibo.ui.components.Avatar
+import com.pocketweibo.ui.components.SwipeBackHandler
 import com.pocketweibo.ui.reminder.ReminderPickerDialog
 import com.pocketweibo.ui.theme.Background
 import com.pocketweibo.ui.theme.GrayDark
@@ -97,12 +104,26 @@ import com.pocketweibo.ui.theme.Surface
 import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.util.COMPOSE_MAX_CHARS
 import com.pocketweibo.ui.util.clipComposeText
+import com.pocketweibo.ui.util.findActivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 import com.pocketweibo.data.media.ShareCache
+
+private val reminderSaver: Saver<Pair<Long, String>?, Any> = listSaver(
+    save = { value -> if (value == null) emptyList() else listOf(value.first, value.second) },
+    restore = { list ->
+        if (list.size == 2) {
+            val fireAt = list[0] as? Long
+            val rule = list[1] as? String
+            if (fireAt != null && rule != null) fireAt to rule else null
+        } else {
+            null
+        }
+    }
+)
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -121,34 +142,54 @@ fun ComposeScreen(
     val app = context.applicationContext as PocketWeiboApp
     val identities by app.repository.allIdentities.collectAsStateWithLifecycle(initialValue = emptyList())
     val activeIdentity by app.repository.activeIdentity.collectAsStateWithLifecycle(initialValue = null)
+    val composeBackAction by com.pocketweibo.data.prefs.UiPreferences.composeBackActionFlow(app)
+        .collectAsStateWithLifecycle(initialValue = com.pocketweibo.data.prefs.UiPreferences.COMPOSE_BACK_DISCARD)
     val scope = rememberCoroutineScope()
     val prepMutex = remember { Mutex() }
     val contentFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
-    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var selectedIdentity by remember { mutableStateOf<IdentityEntity?>(null) }
-    var content by remember { mutableStateOf(TextFieldValue("")) }
-    var showIdentityPicker by remember { mutableStateOf(false) }
-    var preparedImageFiles by remember { mutableStateOf(listOf<File>()) }
+    var selectedIdentityId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val selectedIdentity = identities.find { it.id == selectedIdentityId }
+    var content by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    var showIdentityPicker by rememberSaveable { mutableStateOf(false) }
+    var preparedImagePaths by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val preparedImageFiles = remember(preparedImagePaths) { preparedImagePaths.map(::File) }
     var isPreparingImages by remember { mutableStateOf(false) }
     var isSending by remember { mutableStateOf(false) }
-    var useOriginalForThisPost by remember { mutableStateOf(false) }
+    var useOriginalForThisPost by rememberSaveable { mutableStateOf(false) }
     var showRemindPicker by remember { mutableStateOf(false) }
+    var showDiscardConfirm by remember { mutableStateOf(false) }
     /** When non-null, schedule this reminder on the new post id after a successful publish. */
-    var pendingComposeReminder by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    var pendingComposeReminder by rememberSaveable(stateSaver = reminderSaver) { mutableStateOf<Pair<Long, String>?>(null) }
     /** Post id + reminder spec waiting for POST_NOTIFICATIONS after publish. */
-    var postIdAwaitingReminderPermission by remember {
-        mutableStateOf<Pair<Long, Pair<Long, String>>?>(null)
+    var postIdAwaitingReminderPermissionPostId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var postIdAwaitingReminderPermissionFireAt by rememberSaveable { mutableStateOf<Long?>(null) }
+    var postIdAwaitingReminderPermissionRule by rememberSaveable { mutableStateOf<String?>(null) }
+    val postIdAwaitingReminderPermission = remember(
+        postIdAwaitingReminderPermissionPostId,
+        postIdAwaitingReminderPermissionFireAt,
+        postIdAwaitingReminderPermissionRule
+    ) {
+        val postId = postIdAwaitingReminderPermissionPostId
+        val fireAt = postIdAwaitingReminderPermissionFireAt
+        val rule = postIdAwaitingReminderPermissionRule
+        if (postId != null && fireAt != null && rule != null) postId to (fireAt to rule) else null
+    }
+    fun setPostIdAwaitingReminderPermission(value: Pair<Long, Pair<Long, String>>?) {
+        postIdAwaitingReminderPermissionPostId = value?.first
+        postIdAwaitingReminderPermissionFireAt = value?.second?.first
+        postIdAwaitingReminderPermissionRule = value?.second?.second
     }
 
     val notifyPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         val pending = postIdAwaitingReminderPermission
-        postIdAwaitingReminderPermission = null
+        setPostIdAwaitingReminderPermission(null)
         if (granted && pending != null) {
             val (postId, spec) = pending
             val (fireAt, rule) = spec
@@ -198,10 +239,15 @@ fun ComposeScreen(
     val composeOpenedAt = remember { SystemClock.elapsedRealtime() }
     var lastPostedAt by remember { mutableStateOf(0L) }
 
-    val preparedSnapshot by rememberUpdatedState(preparedImageFiles)
+    val preparedSnapshot by rememberUpdatedState(preparedImagePaths)
     DisposableEffect(Unit) {
         onDispose {
-            preparedSnapshot.forEach { f -> if (f.exists()) f.delete() }
+            // Rotation recreates the composer; keep the staged images so they can be restored.
+            if (context.findActivity()?.isChangingConfigurations == true) return@onDispose
+            preparedSnapshot.forEach { path ->
+                val f = File(path)
+                if (f.exists()) f.delete()
+            }
         }
     }
 
@@ -213,7 +259,7 @@ fun ComposeScreen(
             prepMutex.withLock {
                 isPreparingImages = true
                 try {
-                    val merged = preparedImageFiles.toMutableList()
+                    val merged = preparedImagePaths.toMutableList()
                     val slotsLeft = (9 - merged.size).coerceAtLeast(0)
                     if (slotsLeft == 0) return@withLock
                     val toProcess = uris.take(slotsLeft)
@@ -223,9 +269,9 @@ fun ComposeScreen(
                             u,
                             useOriginalForThisPost
                         )
-                        if (f != null) merged.add(f)
+                        if (f != null) merged.add(f.absolutePath)
                     }
-                    preparedImageFiles = merged.take(9)
+                    preparedImagePaths = merged.take(9)
                 } finally {
                     isPreparingImages = false
                 }
@@ -236,10 +282,10 @@ fun ComposeScreen(
     val takePictureLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
-        val uri = pendingCameraUri
-        val cap = pendingCameraFile
-        pendingCameraUri = null
-        pendingCameraFile = null
+        val uri = pendingCameraUriString?.let(Uri::parse)
+        val cap = pendingCameraFilePath?.let(::File)
+        pendingCameraUriString = null
+        pendingCameraFilePath = null
         if (!success) {
             cap?.delete()
             return@rememberLauncherForActivityResult
@@ -252,7 +298,7 @@ fun ComposeScreen(
             prepMutex.withLock {
                 isPreparingImages = true
                 try {
-                    val merged = preparedImageFiles.toMutableList()
+                    val merged = preparedImagePaths.toMutableList()
                     val slotsLeft = (9 - merged.size).coerceAtLeast(0)
                     if (slotsLeft == 0) {
                         cap?.delete()
@@ -265,8 +311,8 @@ fun ComposeScreen(
                             useOriginalForThisPost
                         )
                         if (f != null) {
-                            merged.add(f)
-                            preparedImageFiles = merged.take(9)
+                            merged.add(f.absolutePath)
+                            preparedImagePaths = merged.take(9)
                         }
                     } finally {
                         cap?.delete()
@@ -279,7 +325,7 @@ fun ComposeScreen(
     }
 
     fun startComposeCameraCapture() {
-        val slotsLeft = (9 - preparedImageFiles.size).coerceAtLeast(0)
+        val slotsLeft = (9 - preparedImagePaths.size).coerceAtLeast(0)
         if (slotsLeft == 0 || isPreparingImages) return
         val file = ShareCache.file(context, "compose_capture_${System.currentTimeMillis()}.jpg")
         val u = FileProvider.getUriForFile(
@@ -287,8 +333,8 @@ fun ComposeScreen(
             "${context.packageName}.provider",
             file
         )
-        pendingCameraFile = file
-        pendingCameraUri = u
+        pendingCameraFilePath = file.absolutePath
+        pendingCameraUriString = u.toString()
         takePictureLauncher.launch(u)
     }
 
@@ -298,58 +344,95 @@ fun ComposeScreen(
         if (granted) startComposeCameraCapture()
     }
 
+    var didInit by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (initialShareText.isNotBlank()) {
-            // Keep a trailing space (topic "Post again" prefill) and put the cursor after it.
-            val prefilled = clipComposeText(initialShareText.trimStart())
-            content = TextFieldValue(
-                text = prefilled,
-                selection = TextRange(prefilled.length)
-            )
-            lastContentEditedAt = SystemClock.elapsedRealtime()
-            onConsumeInitialShare()
-        } else if (!privateMode) {
-            // Private shortcut mode must not surface an older draft on screen.
-            val draft = app.repository.loadDraft()
-            if (draft != null) {
-                val draftText = clipComposeText(draft.first)
+        if (!didInit) {
+            if (initialShareText.isNotBlank()) {
+                // Keep a trailing space (topic "Post again" prefill) and put the cursor after it.
+                val prefilled = clipComposeText(initialShareText.trimStart())
                 content = TextFieldValue(
-                    text = draftText,
-                    selection = TextRange(draftText.length)
+                    text = prefilled,
+                    selection = TextRange(prefilled.length)
                 )
                 lastContentEditedAt = SystemClock.elapsedRealtime()
-                val identityId = draft.second
-                val identity = identities.find { it.id == identityId }
-                if (identity != null) {
-                    selectedIdentity = identity
-                } else if (activeIdentity != null) {
-                    selectedIdentity = activeIdentity
+                onConsumeInitialShare()
+            } else if (!privateMode && content.text.isEmpty() && preparedImagePaths.isEmpty()) {
+                // Private shortcut mode must not surface an older draft on screen.
+                // Skip draft reload when state was already restored (e.g. after rotation).
+                val draft = app.repository.loadDraft()
+                if (draft != null) {
+                    val draftText = clipComposeText(draft.first)
+                    content = TextFieldValue(
+                        text = draftText,
+                        selection = TextRange(draftText.length)
+                    )
+                    lastContentEditedAt = SystemClock.elapsedRealtime()
+                    val identityId = draft.second
+                    if (identityId > 0L) {
+                        selectedIdentityId = identityId
+                    }
                 }
             }
+            didInit = true
         }
         delay(50L)
         contentFocusRequester.requestFocus()
         keyboardController?.show()
     }
 
-    fun saveAndDismiss() {
+    fun saveDraftAndDismiss() {
         scope.launch {
-            if (content.text.isNotBlank() && selectedIdentity != null) {
+            if (!privateMode && content.text.isNotBlank() && selectedIdentity != null) {
                 app.repository.saveDraft(content.text, selectedIdentity!!.id)
             }
             onDismiss()
         }
     }
 
+    fun discardAndDismiss() {
+        pendingComposeReminder = null
+        scope.launch {
+            if (!privateMode) {
+                app.repository.clearDraft()
+            }
+            preparedImagePaths.forEach { path ->
+                val f = File(path)
+                if (f.exists()) f.delete()
+            }
+            preparedImagePaths = emptyList()
+            if (privateMode) {
+                onExitPrivateMode()
+            } else {
+                onDismiss()
+            }
+        }
+    }
+
+    fun handleBack() {
+        val hasContent = content.text.isNotBlank() || preparedImagePaths.isNotEmpty()
+        when {
+            privateMode -> onExitPrivateMode()
+            !hasContent -> {
+                scope.launch {
+                    app.repository.clearDraft()
+                    onDismiss()
+                }
+            }
+            composeBackAction == com.pocketweibo.data.prefs.UiPreferences.COMPOSE_BACK_SAVE_DRAFT -> saveDraftAndDismiss()
+            composeBackAction == com.pocketweibo.data.prefs.UiPreferences.COMPOSE_BACK_ASK -> showDiscardConfirm = true
+            else -> discardAndDismiss() // default: discard
+        }
+    }
+
     LaunchedEffect(activeIdentity) {
-        if (selectedIdentity == null && activeIdentity != null) {
-            selectedIdentity = activeIdentity
+        if (selectedIdentityId == null && activeIdentity != null) {
+            selectedIdentityId = activeIdentity!!.id
         }
     }
 
     fun performSend() {
         if (selectedIdentity == null) return
-        if (!content.text.isNotBlank() && preparedImageFiles.isEmpty()) return
+        if (!content.text.isNotBlank() && preparedImagePaths.isEmpty()) return
         if (isSending || isPreparingImages) return
         isSending = true
         lastPostedAt = SystemClock.elapsedRealtime()
@@ -380,7 +463,7 @@ fun ComposeScreen(
                             Manifest.permission.POST_NOTIFICATIONS
                         ) != PackageManager.PERMISSION_GRANTED
                     ) {
-                        postIdAwaitingReminderPermission = newPostId to (fireAt to rule)
+                        setPostIdAwaitingReminderPermission(newPostId to (fireAt to rule))
                         notifyPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
                         app.repository.schedulePostReminder(newPostId, fireAt, rule)
@@ -392,7 +475,7 @@ fun ComposeScreen(
                     }
                 }
                 app.repository.clearDraft()
-                preparedImageFiles = emptyList()
+                preparedImagePaths = emptyList()
                 onPublished(newPostId)
                 onDismiss()
             } finally {
@@ -402,7 +485,7 @@ fun ComposeScreen(
     }
 
     val canQuickSend =
-        (content.text.isNotBlank() || preparedImageFiles.isNotEmpty()) &&
+        (content.text.isNotBlank() || preparedImagePaths.isNotEmpty()) &&
             selectedIdentity != null &&
             !isSending &&
             !isPreparingImages
@@ -410,7 +493,7 @@ fun ComposeScreen(
     val performSendAction by rememberUpdatedState(newValue = { performSend() })
 
     ShakeToSendEffect(
-        canSend = (content.text.isNotBlank() || preparedImageFiles.isNotEmpty()) &&
+        canSend = (content.text.isNotBlank() || preparedImagePaths.isNotEmpty()) &&
             selectedIdentity != null &&
             !isSending &&
             !isPreparingImages,
@@ -422,7 +505,8 @@ fun ComposeScreen(
 
     val formScrollState = rememberScrollState()
 
-    Surface(
+    SwipeBackHandler(onSwipeBack = { handleBack() }, enabled = !privateMode) {
+        Surface(
         modifier = modifier
             .fillMaxSize()
             .imePadding(),
@@ -449,6 +533,7 @@ fun ComposeScreen(
                     if (privateMode) {
                         onExitPrivateMode()
                     } else {
+                        // X close keeps a draft (explicit "save for later").
                         if (content.text.isNotBlank()) {
                             scope.launch { app.repository.saveDraft(content.text, selectedIdentity?.id ?: 0L) }
                         }
@@ -567,7 +652,7 @@ fun ComposeScreen(
                                                 shape = CircleShape
                                             )
                                             .clickable {
-                                                selectedIdentity = identity
+                                                selectedIdentityId = identity.id
                                                 showIdentityPicker = false
                                             },
                                         contentAlignment = Alignment.Center
@@ -695,8 +780,8 @@ fun ComposeScreen(
                                         IconButton(
                                             onClick = {
                                                 if (file.exists()) file.delete()
-                                                preparedImageFiles =
-                                                    preparedImageFiles.filter { it.absolutePath != file.absolutePath }
+                                                preparedImagePaths =
+                                                    preparedImagePaths.filter { it != file.absolutePath }
                                             },
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
@@ -721,7 +806,7 @@ fun ComposeScreen(
                                                 if (index > 0) {
                                                     IconButton(
                                                         onClick = {
-                                                            preparedImageFiles = preparedImageFiles.toMutableList()
+                                                            preparedImagePaths = preparedImagePaths.toMutableList()
                                                                 .apply { add(index - 1, removeAt(index)) }
                                                         },
                                                         modifier = Modifier
@@ -741,7 +826,7 @@ fun ComposeScreen(
                                                 if (index < preparedImageFiles.lastIndex) {
                                                     IconButton(
                                                         onClick = {
-                                                            preparedImageFiles = preparedImageFiles.toMutableList()
+                                                            preparedImagePaths = preparedImagePaths.toMutableList()
                                                                 .apply { add(index + 1, removeAt(index)) }
                                                         },
                                                         modifier = Modifier
@@ -842,7 +927,7 @@ fun ComposeScreen(
                         showRemindPicker = false
                         val canPublishNow =
                             selectedIdentity != null &&
-                                (content.text.isNotBlank() || preparedImageFiles.isNotEmpty()) &&
+                                (content.text.isNotBlank() || preparedImagePaths.isNotEmpty()) &&
                                 !isSending &&
                                 !isPreparingImages
                         if (canPublishNow) {
@@ -862,6 +947,28 @@ fun ComposeScreen(
                 additionalHint = stringResource(R.string.compose_remind_after_publish_hint)
             )
         }
+    }
+
+    if (showDiscardConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDiscardConfirm = false },
+            title = { Text(stringResource(R.string.compose_discard_confirm_title)) },
+            text = { Text(stringResource(R.string.compose_discard_confirm_message)) },
+            confirmButton = {
+                Button(onClick = {
+                    showDiscardConfirm = false
+                    discardAndDismiss()
+                }) {
+                    Text(stringResource(R.string.compose_discard_confirm_discard))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardConfirm = false }) {
+                    Text(stringResource(R.string.compose_discard_confirm_keep))
+                }
+            }
+        )
+    }
     }
 }
 

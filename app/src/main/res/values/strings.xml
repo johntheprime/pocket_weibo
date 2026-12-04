@@ -34,6 +34,15 @@
     <string name="settings_shake_reminder_morning_title">次日早晨提醒时刻</string>
     <string name="settings_shake_reminder_morning_subtitle">当晚间时刻已过时的提醒时间：%1$s（次日）。</string>
     <string name="toast_shake_reminder_set_fmt">已设置提醒：%1$s</string>
+    <string name="settings_compose_section_title">发微博 · 返回时</string>
+    <string name="settings_compose_back_desc">在编辑页按系统返回键或侧滑返回时如何处理未发送的内容；点右上角 × 关闭仍会保存草稿。</string>
+    <string name="settings_compose_back_discard">直接丢弃</string>
+    <string name="settings_compose_back_ask">先询问</string>
+    <string name="settings_compose_back_save_draft">保存草稿</string>
+    <string name="compose_discard_confirm_title">丢弃这条草稿？</string>
+    <string name="compose_discard_confirm_message">未发送的文字和图片都会被删除，此操作无法撤销。</string>
+    <string name="compose_discard_confirm_discard">丢弃</string>
+    <string name="compose_discard_confirm_keep">继续编辑</string>
     <string name="settings_calendar_sync_section_title">系统日历提醒</string>
     <string name="settings_calendar_sync_section_desc">开启后，提醒会同时写入系统日历；即使不打开本应用，系统日历也能按时提醒。</string>
     <string name="settings_calendar_sync_toggle_title">同步到系统日历</string>

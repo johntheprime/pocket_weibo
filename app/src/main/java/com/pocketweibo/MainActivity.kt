@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -140,26 +141,26 @@ fun MainScreen(
     val topicListState = rememberLazyListState()
     val topicTimelineListState = rememberLazyListState()
     val todoListState = rememberLazyListState()
-    var selectedTab by remember { mutableStateOf(MainTab.HOME) }
-    var selectedTopicKey by remember { mutableStateOf<String?>(null) }
-    var showTopicManage by remember { mutableStateOf(false) }
-    var topicQuery by remember { mutableStateOf("") }
+    var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
+    var selectedTopicKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var showTopicManage by rememberSaveable { mutableStateOf(false) }
+    var topicQuery by rememberSaveable { mutableStateOf("") }
     /** Home search survives opening a post and coming back (cursor position included). */
     var homeSearch by remember { mutableStateOf(com.pocketweibo.ui.screens.home.HomeSearchState()) }
-    var topicSection by remember { mutableStateOf(TopicsSection.TOPICS) }
-    var showTopicCompleted by remember { mutableStateOf(false) }
+    var topicSection by rememberSaveable { mutableStateOf(TopicsSection.TOPICS) }
+    var showTopicCompleted by rememberSaveable { mutableStateOf(false) }
     /** Topic a “Post again” draft came from; return there after publishing. */
-    var topicComposeOriginKey by remember { mutableStateOf<String?>(null) }
-    var showCompose by remember { mutableStateOf(false) }
+    var topicComposeOriginKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var showCompose by rememberSaveable { mutableStateOf(false) }
     /** True only for the isolated launcher-shortcut compose flow; never shows the feed. */
-    var privateCompose by remember { mutableStateOf(false) }
+    var privateCompose by rememberSaveable { mutableStateOf(false) }
     /** Set after a private publish so only the new post is shown before exiting. */
-    var publishedPostId by remember { mutableStateOf<Long?>(null) }
-    var showIdentityList by remember { mutableStateOf(false) }
-    var identityDetailId by remember { mutableStateOf<Long?>(null) }
-    var postDetailId by remember { mutableStateOf<Long?>(null) }
-    var showMeSettings by remember { mutableStateOf(false) }
-    var showIdentitySchedule by remember { mutableStateOf(false) }
+    var publishedPostId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showIdentityList by rememberSaveable { mutableStateOf(false) }
+    var identityDetailId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var postDetailId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showMeSettings by rememberSaveable { mutableStateOf(false) }
+    var showIdentitySchedule by rememberSaveable { mutableStateOf(false) }
     var homeScrollToLatestSignal by remember { mutableStateOf(0) }
     /** Last `homeScrollToLatestSignal` value for which HomeScreen already ran the refresh affordance. */
     var homeScrollToLatestConsumed by remember { mutableStateOf(0) }
@@ -233,7 +234,7 @@ fun MainScreen(
             showTopicManage -> showTopicManage = false
             identityDetailId != null -> identityDetailId = null
             showIdentityList -> showIdentityList = false
-            showCompose -> showCompose = false
+            // showCompose is handled by ComposeScreen (it may confirm/save/discard based on setting).
             showIdentitySchedule -> showIdentitySchedule = false
             showMeSettings -> showMeSettings = false
             // Collapsing search keeps the query/range so it can be cleared explicitly later.
@@ -242,8 +243,9 @@ fun MainScreen(
     }
 
     // Private mode disables in-app Back/swipe entirely: system Back finishes the isolated task.
-    val canSwipeBack = !privateCompose && (postDetailId != null || selectedTopicKey != null ||
-        showTopicManage || identityDetailId != null || showIdentityList || showCompose ||
+    // Compose owns its own back handling (setting-driven discard/ask/save).
+    val canSwipeBack = !privateCompose && !showCompose && (postDetailId != null || selectedTopicKey != null ||
+        showTopicManage || identityDetailId != null || showIdentityList ||
         showIdentitySchedule || showMeSettings || homeSearch.open)
 
     /** Opens a topic referenced by a hashtag; back returns to the list/search it came from. */
