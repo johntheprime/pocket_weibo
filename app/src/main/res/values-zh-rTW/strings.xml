@@ -105,6 +105,7 @@
     <string name="settings_section_reminders">提醒</string>
     <string name="settings_section_data_backup">資料與備份</string>
     <string name="settings_section_advanced">進階</string>
+    <string name="settings_section_about">關於</string>
     <string name="settings_language_section">介面語言</string>
     <string name="settings_language_system">跟隨系統</string>
     <string name="settings_language_zh">简体中文</string>

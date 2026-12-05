@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +28,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Divider
@@ -377,6 +381,7 @@ fun MeSettingsScreen(
 
     var showExportDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
+    var advancedExpanded by remember { mutableStateOf(false) }
 
     // Restores only post reminders + identity schedules from any backup file (JSON / ZIP / .pwb).
     val restoreTimersLauncher = rememberLauncherForActivityResult(
@@ -432,7 +437,10 @@ fun MeSettingsScreen(
 
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
-                SettingsSectionHeader(title = stringResource(R.string.settings_section_general))
+                SettingsSectionHeader(
+                    title = stringResource(R.string.settings_section_general),
+                    topSpacing = false
+                )
                 LanguagePreferenceSection(
                     onApplied = { context.findActivity()?.recreate() }
                 )
@@ -498,18 +506,30 @@ fun MeSettingsScreen(
             }
 
             item {
-                SettingsSectionHeader(title = stringResource(R.string.settings_section_advanced))
-                ComposeBackSettingsSection()
+                SettingsSectionHeader(
+                    title = stringResource(R.string.settings_section_advanced),
+                    collapsible = true,
+                    expanded = advancedExpanded,
+                    onToggle = { advancedExpanded = !advancedExpanded }
+                )
             }
-            item {
-                Divider()
-                StorageSettingsSection()
-            }
-            item {
-                Divider()
-                DiagnosticLogSection()
+            if (advancedExpanded) {
+                item {
+                    ComposeBackSettingsSection()
+                }
+                item {
+                    Divider()
+                    StorageSettingsSection()
+                }
+                item {
+                    Divider()
+                    DiagnosticLogSection()
+                }
             }
 
+            item {
+                SettingsSectionHeader(title = stringResource(R.string.settings_section_about))
+            }
             item {
                 AboutSection(
                     versionLabel = rememberAppVersionLabel(context),
@@ -524,6 +544,9 @@ fun MeSettingsScreen(
                         )
                     }
                 )
+            }
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -1214,16 +1237,52 @@ private fun AboutSection(
 }
 
 @Composable
-private fun SettingsSectionHeader(title: String) {
-    Text(
-        text = title,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = GrayMiddle,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 6.dp)
-    )
+private fun SettingsSectionHeader(
+    title: String,
+    topSpacing: Boolean = true,
+    collapsible: Boolean = false,
+    expanded: Boolean = true,
+    onToggle: (() -> Unit)? = null
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (topSpacing) {
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp)
+                    .background(Background)
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (collapsible && onToggle != null) {
+                        Modifier.clickable(onClick = onToggle)
+                    } else {
+                        Modifier
+                    }
+                )
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = GrayMiddle,
+                modifier = Modifier.weight(1f)
+            )
+            if (collapsible) {
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = GrayMiddle,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
 }
 
 @Composable
