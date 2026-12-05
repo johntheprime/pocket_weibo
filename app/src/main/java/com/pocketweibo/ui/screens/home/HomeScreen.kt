@@ -132,7 +132,8 @@ fun HomeScreen(
         factory = HomeViewModel.Factory(app.repository)
     )
 
-    val posts by app.repository.allPosts.collectAsStateWithLifecycle(initialValue = emptyList())
+    // null = not loaded yet; avoids flashing the empty state when HomeScreen remounts.
+    val posts by app.repository.allPosts.collectAsStateWithLifecycle(initialValue = null)
     val commentSearchRows by app.repository.allCommentsForSearch.collectAsStateWithLifecycle(initialValue = emptyList())
     val identities by app.repository.allIdentities.collectAsStateWithLifecycle(initialValue = emptyList())
     val pendingReminders by app.repository.observePostReminders()
@@ -231,7 +232,7 @@ fun HomeScreen(
     }
 
     val postsByIdentity = remember(posts) {
-        posts.groupBy { it.identityId }.mapValues { (_, list) ->
+        posts.orEmpty().groupBy { it.identityId }.mapValues { (_, list) ->
             // BUG-006: pinned first, same order as the main feed.
             list.sortedWith(compareByDescending<PostWithIdentity> { it.isPinned }.thenByDescending { it.createdAt })
         }
@@ -278,7 +279,8 @@ fun HomeScreen(
     val feedThumbnails by com.pocketweibo.data.prefs.UiPreferences.feedThumbnailsFlow(context.applicationContext)
         .collectAsStateWithLifecycle(initialValue = true)
     val filteredPosts = remember(posts, searchQuery, search.range, homeIdentityFilterId, commentSearchRows) {
-        val byIdentity = homeIdentityFilterId?.let { fid -> posts.filter { it.identityId == fid } } ?: posts
+        val allPosts = posts.orEmpty()
+        val byIdentity = homeIdentityFilterId?.let { fid -> allPosts.filter { it.identityId == fid } } ?: allPosts
         filterHomeSearch(byIdentity, searchQuery, search.range, commentSearchRows)
     }
 
@@ -438,7 +440,11 @@ fun HomeScreen(
                     .pullRefresh(pullRefreshState)
             ) {
                 when {
-                    posts.isEmpty() -> EmptyFeed(onCompose = onCompose)
+                    posts == null -> {
+                        // First Room emission not received yet; keep the background stable.
+                        Box(modifier = Modifier.fillMaxSize())
+                    }
+                    posts?.isEmpty() == true -> EmptyFeed(onCompose = onCompose)
                     filteredPosts.isEmpty() && search.isActive -> EmptySearch(
                         onClear = { onSearchChange(HomeSearchState()) }
                     )
