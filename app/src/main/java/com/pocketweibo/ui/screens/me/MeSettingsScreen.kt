@@ -431,6 +431,18 @@ fun MeSettingsScreen(
 
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
+                SettingsSectionHeader(title = stringResource(R.string.settings_section_general))
+                LanguagePreferenceSection(
+                    onApplied = { context.findActivity()?.recreate() }
+                )
+            }
+            item {
+                Divider()
+                DisplaySettingsSection()
+            }
+
+            item {
+                SettingsSectionHeader(title = stringResource(R.string.settings_section_identities))
                 MenuItem(
                     title = stringResource(R.string.me_identity_title),
                     subtitle = stringResource(R.string.me_identity_subtitle),
@@ -445,8 +457,18 @@ fun MeSettingsScreen(
                     onClick = onOpenSchedule
                 )
             }
+
+            item {
+                SettingsSectionHeader(title = stringResource(R.string.settings_section_reminders))
+                ShakeReminderSettingsSection()
+            }
             item {
                 Divider()
+                CalendarSyncSettingsSection()
+            }
+
+            item {
+                SettingsSectionHeader(title = stringResource(R.string.settings_section_data_backup))
                 MenuItem(
                     title = stringResource(R.string.settings_export_title),
                     subtitle = stringResource(R.string.settings_export_subtitle),
@@ -471,29 +493,12 @@ fun MeSettingsScreen(
             }
             item {
                 Divider()
-                LanguagePreferenceSection(
-                    onApplied = { context.findActivity()?.recreate() }
-                )
-            }
-            item {
-                Divider()
-                ShakeReminderSettingsSection()
-            }
-            item {
-                Divider()
-                ComposeBackSettingsSection()
-            }
-            item {
-                Divider()
-                CalendarSyncSettingsSection()
-            }
-            item {
-                Divider()
                 AutoBackupSettingsSection()
             }
+
             item {
-                Divider()
-                DisplaySettingsSection()
+                SettingsSectionHeader(title = stringResource(R.string.settings_section_advanced))
+                ComposeBackSettingsSection()
             }
             item {
                 Divider()
@@ -503,8 +508,8 @@ fun MeSettingsScreen(
                 Divider()
                 DiagnosticLogSection()
             }
+
             item {
-                Divider()
                 AboutSection(
                     versionLabel = rememberAppVersionLabel(context),
                     onOpenRepo = {
@@ -1171,6 +1176,19 @@ private fun AboutSection(
             }
         }
     }
+}
+
+@Composable
+private fun SettingsSectionHeader(title: String) {
+    Text(
+        text = title,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = GrayMiddle,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 6.dp)
+    )
 }
 
 @Composable
