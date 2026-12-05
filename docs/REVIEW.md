@@ -239,3 +239,37 @@ Former section numbers used in code comments and ledgers:
 | `BUG-0xx`, `OBS-0x` | Defects | §4 |
 | `ROADMAP Phase n` | Plan | §6 |
 | `FP P1/P2/P3` | Feature proposals | `FEATURE.md` → Proposed backlog |
+
+---
+
+## 8. Settings refactor plan (active, 2026-12-06)
+
+Request: reorganize Settings screen (grouping, ordering, naming, confusing items). Each topic = separate commit.
+
+### Decisions (confirmed)
+1. Diagnostic log stays, but moves into an **Advanced** group; Compose back behavior also moves to Advanced.
+2. License is shown as a **link** (MIT, GitHub LICENSE URL).
+3. “Restore reminders & schedules” remains a **separate** action (not merged into Import).
+4. Work tracked here; mark progress during execution.
+
+### Problems
+- Flat list with no grouping/headers; unrelated items interleaved.
+- Language selection buried (should be near top).
+- Identity management and identity switch schedule not clearly grouped.
+- Export/import/auto-backup/restore-timers split apart.
+- “Related links / 相关链接” naming vague; About has no license.
+- Diagnostic log is functional (`DiagnosticLogBuffer` capture/export/clear) but prominent and reads like “analysis”.
+
+### Target structure
+1. **General / 通用** — Language (top), Display.
+2. **Identities / 身份** — Identity management, Identity switch schedule.
+3. **Reminders / 提醒** — Shake reminder, System calendar reminders.
+4. **Data & backup / 数据与备份** — Export data, Import data, Restore reminders & schedules (separate), Automatic text backup.
+5. **Advanced / 高级** — Compose back behavior, Diagnostic log (troubleshooting).
+6. **About / 关于** — App/version/description/authors, MIT License (link), Project link (repo).
+
+### Topics / commits
+- [x] T1 — Plan recorded in `docs/REVIEW.md`.
+- [ ] T2 — Regroup/reorder settings UI + section headers; move language to top; group identities/reminders/data-backup; move compose-back + diagnostic log into Advanced.
+- [ ] T3 — About fixes: project link label, MIT license link row; string updates (zh/en/zh-TW parity).
+- [ ] T4 — Version bump + `docs/FIX.md` entry + final verification + mark plan done.
