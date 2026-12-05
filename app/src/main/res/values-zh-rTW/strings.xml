@@ -421,6 +421,8 @@
 
     <string name="identity_filter_all">全部</string>
     <string name="identity_activate">啟用</string>
+    <string name="identity_set_current">設為目前身分</string>
+    <string name="identity_current_badge">目前身分</string>
     <string name="identity_current_suffix"> · 當前</string>
 
     <string name="identity_add_title">新增身分</string>

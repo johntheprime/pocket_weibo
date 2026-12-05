@@ -175,7 +175,9 @@ fun IdentityDetailScreen(
     var bio by remember { mutableStateOf("") }
     
     val identities by app.repository.allIdentities.collectAsStateWithLifecycle(initialValue = emptyList())
+    val activeIdentity by app.repository.activeIdentity.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
+    val isCurrentIdentity = identityId > 0 && activeIdentity?.id == identityId
 
     var pendingAvatarUri by remember { mutableStateOf<Uri?>(null) }
     var preferCustomAvatar by remember { mutableStateOf(false) }
@@ -366,6 +368,36 @@ fun IdentityDetailScreen(
                                 color = GrayMiddle,
                                 modifier = Modifier.padding(top = 8.dp)
                             )
+                        } else if (identityId > 0) {
+                            if (isCurrentIdentity) {
+                                Text(
+                                    text = stringResource(R.string.identity_current_badge),
+                                    fontSize = 13.sp,
+                                    color = WeiboOrange,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier
+                                        .padding(top = 10.dp)
+                                        .background(
+                                            WeiboOrange.copy(alpha = 0.1f),
+                                            shape = RoundedCornerShape(4.dp)
+                                        )
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            } else {
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) {
+                                                app.repository.setActiveIdentity(identityId)
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.padding(top = 10.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = WeiboOrange)
+                                ) {
+                                    Text(stringResource(R.string.identity_set_current))
+                                }
+                            }
                         }
                     }
                 }

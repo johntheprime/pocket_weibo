@@ -421,6 +421,8 @@
 
     <string name="identity_filter_all">All</string>
     <string name="identity_activate">Activate</string>
+    <string name="identity_set_current">Set as current identity</string>
+    <string name="identity_current_badge">Current identity</string>
     <string name="identity_current_suffix"> · current</string>
 
     <string name="identity_add_title">Add identity</string>

@@ -8,6 +8,7 @@ This file records **resolved requirements** and the **standard process** for eve
 
 | Date (UTC) | Requirement | Resolution | Verified | Commit |
 |-------------|---------------|------------|----------|--------|
+| 2026-12-06 | **身份详情页缺少切换当前身份入口**：身份列表可激活，但进入身份详情页后看不到当前状态，也无法直接设为当前身份 | 身份详情页（查看模式、已有身份）展示当前状态：当前身份显示“当前身份”徽标，非当前身份显示“设为当前身份”按钮并调用 `setActiveIdentity` 切换；新增身份/编辑模式不展示。三语言字符串同步。版本 **3.80.4 (238)**。 | `./gradlew test lint assembleDebug assembleRelease` — BUILD SUCCESSFUL | `PENDING` |
 | 2026-12-06 | **设置页分组间距与高级项折叠**：分组之间仅有细线/标题，区分不明显；高级项常驻展开造成视觉干扰 | 设置分组标题增加明显的背景间距（首组除外）以强化分组分隔；「高级」改为默认折叠的可展开分组（发微博返回行为/存储空间/诊断日志收起），「关于」单独成组显示。三语言字符串同步。版本 **3.80.3 (237)**。 | `./gradlew test lint assembleDebug assembleRelease` — BUILD SUCCESSFUL | `2f76bff` |
 | 2026-12-06 | **设置页整理**：设置项堆在一起缺少分组；语言不在顶部；身份管理与身份切换定时、导出/导入/自动备份/定时恢复分散；“相关链接”命名含糊且关于页缺少许可证；诊断日志位置过于显眼且文案像“分析” | 设置页按分组重排并加分组标题：通用（语言置顶、显示）、身份（身份管理/身份切换定时）、提醒（摇一摇/系统日历）、数据与备份（导出/导入/恢复提醒与定时/自动文本备份）、高级（发微博返回行为/存储空间/诊断日志）。关于页“相关链接”改为“项目主页”，新增 MIT License 链接；诊断日志文案改为“排查问题”并保留原有导出/清空功能。字符串三语言同步。版本 **3.80.2 (236)**。 | `./gradlew test lint assembleDebug assembleRelease` — BUILD SUCCESSFUL | `1acb33f` |
 | 2026-12-06 | **从非首页页面跳回首页时短暂闪现“写第一条微博”空状态**：从详情、设置、发现/我的等页面返回首页，会先闪一下空列表首发引导再恢复正常时间线 | 根因：`MainScreen` 用 `when` 分支切换页面，离开首页会销毁 `HomeScreen`；重建时 `allPosts` 以 `initialValue = emptyList()` 收集，首帧被误判为空列表。修复：`HomeScreen` 改为 `initialValue = null` 作为“未加载”哨兵，计算用 `posts.orEmpty()`，在首个 Room 数据到达前仅保持背景占位，不再展示空状态。版本 **3.80.1 (235)**。 | `./gradlew test lint assembleDebug` — BUILD SUCCESSFUL | `52f0708` |
