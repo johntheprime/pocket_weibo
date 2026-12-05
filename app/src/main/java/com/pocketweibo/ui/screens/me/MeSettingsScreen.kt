@@ -87,6 +87,7 @@ import java.util.Calendar
 import java.util.Locale
 
 private const val RepoUrl = "https://github.com/johntheprime/pocket_weibo"
+private const val RepoLicenseUrl = "https://github.com/johntheprime/pocket_weibo/blob/main/LICENSE"
 
 @Composable
 private fun ShakeReminderSettingsSection() {
@@ -515,6 +516,11 @@ fun MeSettingsScreen(
                     onOpenRepo = {
                         context.startActivity(
                             Intent(Intent.ACTION_VIEW, Uri.parse(RepoUrl))
+                        )
+                    },
+                    onOpenLicense = {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(RepoLicenseUrl))
                         )
                     }
                 )
@@ -1105,7 +1111,8 @@ private fun rememberAppVersionLabel(context: android.content.Context): String {
 @Composable
 private fun AboutSection(
     versionLabel: String,
-    onOpenRepo: () -> Unit
+    onOpenRepo: () -> Unit,
+    onOpenLicense: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -1163,6 +1170,34 @@ private fun AboutSection(
                     )
                     Text(
                         text = RepoUrl,
+                        fontSize = 12.sp,
+                        color = WeiboOrange,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = GrayLight
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+                    .clickable(onClick = onOpenLicense),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.about_license_title),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = GrayDark
+                    )
+                    Text(
+                        text = stringResource(R.string.about_license_value),
                         fontSize = 12.sp,
                         color = WeiboOrange,
                         modifier = Modifier.padding(top = 4.dp)

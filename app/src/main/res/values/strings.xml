@@ -112,7 +112,7 @@
     <string name="settings_language_en">English</string>
 
     <string name="settings_diagnostic_section">诊断日志</string>
-    <string name="settings_diagnostic_subtitle">开启后将提醒等相关日志写入内存；可随时导出为文本文件分析。关闭或清空后不再累积；进程重启后缓冲清空。</string>
+    <string name="settings_diagnostic_subtitle">开启后将提醒等相关日志写入内存；可随时导出为文本文件排查问题。关闭或清空后不再累积；进程重启后缓冲清空。</string>
     <string name="settings_diagnostic_capture_label">记录到内存</string>
     <string name="settings_diagnostic_export">导出日志</string>
     <string name="settings_diagnostic_clear">清空缓冲</string>
@@ -127,7 +127,9 @@
     <string name="about_version_format">版本 %1$s（%2$s）</string>
     <string name="about_desc">本地微博风格笔记与多身份内容管理；数据保存在本机。</string>
     <string name="about_authors">作者与贡献者信息见 GitHub 仓库说明与提交历史；欢迎提交 Issue 与 PR。</string>
-    <string name="about_links_title">相关链接</string>
+    <string name="about_links_title">项目主页</string>
+    <string name="about_license_title">开源许可</string>
+    <string name="about_license_value">MIT License</string>
     <string name="settings_done">完成</string>
 
     <string name="import_title">导入数据</string>

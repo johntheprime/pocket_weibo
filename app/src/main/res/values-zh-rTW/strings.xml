@@ -112,7 +112,7 @@
     <string name="settings_language_en">English</string>
 
     <string name="settings_diagnostic_section">診斷日誌</string>
-    <string name="settings_diagnostic_subtitle">開啟後將提醒等相關日誌寫入記憶體；可隨時匯出為文字檔案分析。關閉或清空後不再累積；程序重啟後緩衝清空。</string>
+    <string name="settings_diagnostic_subtitle">開啟後將提醒等相關日誌寫入記憶體；可隨時匯出為文字檔排查問題。關閉或清空後不再累積；程序重啟後緩衝清空。</string>
     <string name="settings_diagnostic_capture_label">記錄到記憶體</string>
     <string name="settings_diagnostic_export">匯出日誌</string>
     <string name="settings_diagnostic_clear">清空緩衝</string>
@@ -127,7 +127,9 @@
     <string name="about_version_format">版本 %1$s（%2$s）</string>
     <string name="about_desc">本地微博風格筆記與多身分內容管理；資料儲存在本機。</string>
     <string name="about_authors">作者與貢獻者資訊見 GitHub 倉庫說明與提交歷史；歡迎提交 Issue 與 PR。</string>
-    <string name="about_links_title">相關連結</string>
+    <string name="about_links_title">專案首頁</string>
+    <string name="about_license_title">開源授權</string>
+    <string name="about_license_value">MIT License</string>
     <string name="settings_done">完成</string>
 
     <string name="import_title">匯入資料</string>

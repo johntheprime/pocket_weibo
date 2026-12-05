@@ -112,7 +112,7 @@
     <string name="settings_language_en">English</string>
 
     <string name="settings_diagnostic_section">Diagnostic log</string>
-    <string name="settings_diagnostic_subtitle">When enabled, reminder-related diagnostics are kept in memory; export as a text file anytime. Turning off or clearing stops accumulation; the buffer is empty after a process restart.</string>
+    <string name="settings_diagnostic_subtitle">When enabled, reminder-related diagnostics are kept in memory; export as a text file for troubleshooting. Turning off or clearing stops accumulation; the buffer is empty after a process restart.</string>
     <string name="settings_diagnostic_capture_label">Capture to memory</string>
     <string name="settings_diagnostic_export">Export log</string>
     <string name="settings_diagnostic_clear">Clear buffer</string>
@@ -127,7 +127,9 @@
     <string name="about_version_format">Version %1$s (%2$s)</string>
     <string name="about_desc">A local, Weibo-style feed with multiple identities. Data stays on your device.</string>
     <string name="about_authors">Authors and contributors are listed on GitHub. Issues and PRs are welcome.</string>
-    <string name="about_links_title">Links</string>
+    <string name="about_links_title">Project</string>
+    <string name="about_license_title">License</string>
+    <string name="about_license_value">MIT License</string>
     <string name="settings_done">Done</string>
 
     <string name="import_title">Import data</string>

@@ -271,5 +271,5 @@ Request: reorganize Settings screen (grouping, ordering, naming, confusing items
 ### Topics / commits
 - [x] T1 — Plan recorded in `docs/REVIEW.md`.
 - [x] T2 — Regroup/reorder settings UI + section headers; move language to top; group identities/reminders/data-backup; move compose-back + diagnostic log into Advanced.
-- [ ] T3 — About fixes: project link label, MIT license link row; string updates (zh/en/zh-TW parity).
+- [x] T3 — About fixes: project link label, MIT license link row; string updates (zh/en/zh-TW parity).
 - [ ] T4 — Version bump + `docs/FIX.md` entry + final verification + mark plan done.
