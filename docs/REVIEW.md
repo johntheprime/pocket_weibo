@@ -242,7 +242,7 @@ Former section numbers used in code comments and ledgers:
 
 ---
 
-## 8. Settings refactor plan (active, 2026-12-06)
+## 8. Settings refactor plan (done, 2026-12-06)
 
 Request: reorganize Settings screen (grouping, ordering, naming, confusing items). Each topic = separate commit.
 
@@ -272,4 +272,4 @@ Request: reorganize Settings screen (grouping, ordering, naming, confusing items
 - [x] T1 — Plan recorded in `docs/REVIEW.md`.
 - [x] T2 — Regroup/reorder settings UI + section headers; move language to top; group identities/reminders/data-backup; move compose-back + diagnostic log into Advanced.
 - [x] T3 — About fixes: project link label, MIT license link row; string updates (zh/en/zh-TW parity).
-- [ ] T4 — Version bump + `docs/FIX.md` entry + final verification + mark plan done.
+- [x] T4 — Version bump + `docs/FIX.md` entry + final verification + mark plan done.
