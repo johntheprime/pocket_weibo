@@ -439,7 +439,7 @@ fun MeSettingsScreen(
             item {
                 SettingsSectionHeader(
                     title = stringResource(R.string.settings_section_general),
-                    topSpacing = false
+                    first = true
                 )
                 LanguagePreferenceSection(
                     onApplied = { context.findActivity()?.recreate() }
@@ -1239,19 +1239,18 @@ private fun AboutSection(
 @Composable
 private fun SettingsSectionHeader(
     title: String,
-    topSpacing: Boolean = true,
+    first: Boolean = false,
     collapsible: Boolean = false,
     expanded: Boolean = true,
     onToggle: (() -> Unit)? = null
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        if (topSpacing) {
-            Spacer(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-                    .background(Background)
-            )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Background)
+    ) {
+        if (!first) {
+            Spacer(modifier = Modifier.height(16.dp))
         }
         Row(
             modifier = Modifier
@@ -1263,7 +1262,7 @@ private fun SettingsSectionHeader(
                         Modifier
                     }
                 )
-                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
