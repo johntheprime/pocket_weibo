@@ -45,6 +45,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  
 ```
 
 - Use `install-release` when the phone already has a release-signed build; debug and release signatures cannot upgrade over each other.
+- **Never take screenshots (snapshots) of the release build.** If a screenshot of the app is needed, install a debug build first and capture from that — preferably the side-by-side debug build (`./scripts/adb-wireless.sh install-debug`, or `./gradlew assembleDebug -PscreenshotSuffix=.shots`), so the release install on the phone is left untouched.
 - CI (`.github/workflows/ci.yml`) runs `./gradlew test assembleDebug` on pull requests and pushes to `main`. It does not lint; a green run does not replace the local `./gradlew test assembleDebug` check.
 - Releases (`.github/workflows/build-apk.yml`) run only on `v*` tag pushes or manual dispatch. A tag must match `versionName` (`v3.60.0` for `3.60.0`). Pushing to `main` never publishes a release; do not push or tag unless the user asks.
 
