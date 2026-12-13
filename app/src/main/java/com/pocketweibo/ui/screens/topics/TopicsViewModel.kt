@@ -45,16 +45,75 @@ private class TopicAccumulator(
 ) {
     var postCount: Int = 1
     val displayNames = mutableListOf<String>()
+
+    /** Spellings written exactly as [key]; a merge target keeps this name. */
+    val ownDisplayNames = mutableListOf<String>()
     val sourceKeys = mutableSetOf(key)
 
-    fun toTopicItem() = TopicItem(
-        key = key,
-        displayName = stableTopicDisplayName(displayNames),
-        postCount = postCount,
-        firstAt = firstAt,
-        lastAt = lastAt,
-        identityCount = identityIds.size,
-        sourceKeys = sourceKeys.toSet()
+    fun toTopicItem(): TopicItem {
+        // Merging A into B must make A disappear and leave B in the list, so a topic that
+        // absorbed merges keeps its own spelling. Only fall back to the most frequent
+        // spelling when the target itself has never been written in posts.
+        val absorbedMerge = sourceKeys.any { it != key }
+        val names = if (absorbedMerge && ownDisplayNames.isNotEmpty()) ownDisplayNames else displayNames
+        return TopicItem(
+            key = key,
+            displayName = stableTopicDisplayName(names),
+            postCount = postCount,
+            firstAt = firstAt,
+            lastAt = lastAt,
+            identityCount = identityIds.size,
+            sourceKeys = sourceKeys.toSet()
+        )
+    }
+}
+
+/**
+ * Folds hashtag spellings into topics. Merge aliases decide which topic a spelling belongs to,
+ * so a merged source key never shows up as a topic of its own.
+ */
+internal fun deriveTopics(
+    posts: List<PostWithIdentity>,
+    aliases: Map<String, String>,
+    exclusions: Set<Pair<String, Long>>
+): List<TopicItem> {
+    val grouped = LinkedHashMap<String, TopicAccumulator>()
+    for (post in posts) {
+        // Resolve aliases before de-duplicating so `#AI #ai` counts once after a merge.
+        val resolvedTags = extractTopicTags(post.content)
+            .map { it to resolveTopicKey(it.key, aliases) }
+        for ((tag, key) in resolvedTags.distinctBy { it.second }) {
+            if (isReservedTopicKey(tag.key)) continue
+            if ((key to post.id) in exclusions) continue
+            val current = grouped[key]
+            if (current == null) {
+                grouped[key] = TopicAccumulator(
+                    key = key,
+                    firstAt = post.createdAt,
+                    lastAt = post.createdAt,
+                    identityIds = mutableSetOf(post.identityId ?: -1L)
+                ).also {
+                    it.displayNames.add(tag.displayName)
+                    it.sourceKeys.add(tag.key)
+                }
+            } else {
+                current.postCount += 1
+                current.displayNames.add(tag.displayName)
+                current.sourceKeys.add(tag.key)
+                current.firstAt = minOf(current.firstAt, post.createdAt)
+                current.lastAt = maxOf(current.lastAt, post.createdAt)
+                current.identityIds.add(post.identityId ?: -1L)
+            }
+            // The target spelling is often de-duplicated away above, but it still names the topic.
+            resolvedTags.firstOrNull { it.first.key == key }?.let { (own, _) ->
+                grouped.getValue(key).ownDisplayNames.add(own.displayName)
+            }
+        }
+    }
+    return grouped.values.map { it.toTopicItem() }.sortedWith(
+        compareByDescending<TopicItem> { it.lastAt }
+            .thenByDescending { it.postCount }
+            .thenBy { it.displayName }
     )
 }
 
@@ -109,47 +168,9 @@ class TopicsViewModel(private val repository: WeiboRepository) : ViewModel() {
                 _allPosts.value = snapshot.posts
                 _topicAliases.value = snapshot.aliases
                 _topicExclusions.value = snapshot.exclusions
-                _topics.value = buildTopics(snapshot)
+                _topics.value = deriveTopics(snapshot.posts, snapshot.aliases, snapshot.exclusions)
             }
         }
-    }
-
-    private fun buildTopics(snapshot: TopicSnapshot): List<TopicItem> {
-        val grouped = LinkedHashMap<String, TopicAccumulator>()
-        for (post in snapshot.posts) {
-            // Resolve aliases before de-duplicating so `#AI #ai` counts once after a merge.
-            val resolvedTags = extractTopicTags(post.content)
-                .map { it to resolveTopicKey(it.key, snapshot.aliases) }
-                .distinctBy { it.second }
-            for ((tag, key) in resolvedTags) {
-                if (isReservedTopicKey(tag.key)) continue
-                if ((key to post.id) in snapshot.exclusions) continue
-                val current = grouped[key]
-                if (current == null) {
-                    grouped[key] = TopicAccumulator(
-                        key = key,
-                        firstAt = post.createdAt,
-                        lastAt = post.createdAt,
-                        identityIds = mutableSetOf(post.identityId ?: -1L)
-                    ).also {
-                        it.displayNames.add(tag.displayName)
-                        it.sourceKeys.add(tag.key)
-                    }
-                } else {
-                    current.postCount += 1
-                    current.displayNames.add(tag.displayName)
-                    current.sourceKeys.add(tag.key)
-                    current.firstAt = minOf(current.firstAt, post.createdAt)
-                    current.lastAt = maxOf(current.lastAt, post.createdAt)
-                    current.identityIds.add(post.identityId ?: -1L)
-                }
-            }
-        }
-        return grouped.values.map { it.toTopicItem() }.sortedWith(
-            compareByDescending<TopicItem> { it.lastAt }
-                .thenByDescending { it.postCount }
-                .thenBy { it.displayName }
-        )
     }
 
     private fun observeReminderFirings() {
