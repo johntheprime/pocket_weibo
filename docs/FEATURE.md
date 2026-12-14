@@ -107,6 +107,7 @@ Follow [RULES.md](RULES.md) §0 (plan → implement → verify → record → co
 | F-085 | **新增繁體中文界面語言**：设置 → 界面语言新增第四种选择「繁體中文」（与跟随系统 / 简体中文 / English 并排两行显示），语言码 `zh-TW` 经 DataStore 与启动镜像持久化，应用启动时同步应用 `zh-TW` locale；新增完整的 `values-zh-rTW` 字符串与复数资源，所有 494 个文案与默认语言逐键对齐；`StringParityTest` 扩展为校验全部三种语言资源目录的键一致性。版本 **3.78.0 (230)**。 | ✅ Done · `8e010ce` 2026-11-27 |
 | F-086 | **字号独立设置**：设置 → 显示新增两组四档字号选择（小 / 标准 / 大 / 特大，对应 85% / 100% / 115% / 130%）。「界面文字大小」通过根 `LocalDensity` 的 `fontScale` 缩放全应用 `sp` 文案（菜单、设置、标签等），「微博正文大小」独立缩放首页/详情/话题列表/私密预览/图片说明的正文与长按复制弹窗，以及评论正文，行高同步缩放；两项设置分别存于 DataStore 并自动纠正非法值。新增 `FontScaleTest`，三种语言补齐文案并通过 `StringParityTest`。版本 **3.79.0 (231)**。 | ✅ Done · `c5ebd3e` 2026-11-29 |
 | F-087 | **独立使用指引（how-to）模块**：把散落在各页面的说明/提示文案集中到一个统一入口（如设置中的「使用指引」或按需弹出的帮助面板），包含搜索多关键词 `\|` 用法、日期范围、提醒权限与省电策略、附图/语音等；首页搜索占位符当前只保留「搜索」，详细规则待迁入该模块。三种语言同步，入口按需展示，不占用主流程空间。版本待定。 | ⬜ Todo |
+| F-088 | **屏幕方向设置**：设置 → 显示新增「屏幕方向」三档选择（跟随系统 / 竖屏 / 横屏）。选择竖屏或横屏后通过 `Activity.requestedOrientation` 锁定主窗口方向，选择即时生效并跨重启保留（DataStore + SharedPreferences 同步镜像，`MainActivity.onCreate` 同步读取，避免主线程 `runBlocking`）；默认跟随系统自动旋转。三种语言同步，版本 **3.81.0 (241)**。 | ✅ Done · `PENDING` 2026-12-14 |
 _Add new rows for upcoming work; keep IDs incrementing. F-001–F-003 predate the git history (initial import) and have no commit reference. F-077–F-079 shipped on feature branches and reached `main` through the integration commit `da004bd`._
 
 ---

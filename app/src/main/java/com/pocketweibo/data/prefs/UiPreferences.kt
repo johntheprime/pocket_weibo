@@ -1,6 +1,8 @@
 package com.pocketweibo.data.prefs
 
+import android.app.Activity
 import android.content.Context
+import android.content.pm.ActivityInfo
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.datastore.core.DataStore
@@ -24,6 +26,7 @@ private val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
 private val KEY_UI_FONT_SCALE = intPreferencesKey("ui_font_scale_percent")
 private val KEY_POST_FONT_SCALE = intPreferencesKey("post_font_scale_percent")
 private val KEY_COMPOSE_BACK_ACTION = stringPreferencesKey("compose_back_action")
+private val KEY_ORIENTATION_MODE = stringPreferencesKey("orientation_mode")
 
 private val KEY_SHAKE_EV_H = intPreferencesKey("shake_rem_evening_h")
 private val KEY_SHAKE_EV_M = intPreferencesKey("shake_rem_evening_m")
@@ -48,6 +51,7 @@ object UiPreferences {
     // runBlocking on DataStore. DataStore stays the source of truth.
     private const val SYNC_PREFS = "ui_prefs_sync"
     private const val SYNC_KEY_LANGUAGE = "app_language"
+    private const val SYNC_KEY_ORIENTATION = "orientation_mode"
 
     private fun writeLanguageMirror(context: Context, code: String) {
         context.getSharedPreferences(SYNC_PREFS, Context.MODE_PRIVATE)
@@ -158,6 +162,57 @@ object UiPreferences {
     const val COMPOSE_BACK_DISCARD = "discard"
     const val COMPOSE_BACK_ASK = "ask"
     const val COMPOSE_BACK_SAVE_DRAFT = "save_draft"
+
+    // Screen orientation. Stored as `system` (auto-rotate), `portrait`, or `landscape`.
+    const val ORIENTATION_SYSTEM = "system"
+    const val ORIENTATION_PORTRAIT = "portrait"
+    const val ORIENTATION_LANDSCAPE = "landscape"
+
+    /** Locked orientation choice for the main window; default follows the system. */
+    fun orientationModeFlow(context: Context): Flow<String> =
+        context.uiPreferencesDataStore.data.map { prefs ->
+            normalizeOrientationMode(prefs[KEY_ORIENTATION_MODE])
+        }
+
+    suspend fun getOrientationMode(context: Context): String = orientationModeFlow(context).first()
+
+    suspend fun setOrientationMode(context: Context, mode: String) {
+        val value = normalizeOrientationMode(mode)
+        // Mirror first: MainActivity reads it synchronously in onCreate and the activity may be
+        // recreated by this change before the DataStore edit finishes.
+        writeOrientationMirror(context, value)
+        context.uiPreferencesDataStore.edit { it[KEY_ORIENTATION_MODE] = value }
+    }
+
+    fun normalizeOrientationMode(value: String?): String = when (value) {
+        ORIENTATION_PORTRAIT -> ORIENTATION_PORTRAIT
+        ORIENTATION_LANDSCAPE -> ORIENTATION_LANDSCAPE
+        else -> ORIENTATION_SYSTEM
+    }
+
+    private fun writeOrientationMirror(context: Context, value: String) {
+        context.getSharedPreferences(SYNC_PREFS, Context.MODE_PRIVATE)
+            .edit().putString(SYNC_KEY_ORIENTATION, value).apply()
+    }
+
+    /** Orientation from the sync mirror; `system` when unset. Safe to call on the main thread. */
+    fun orientationModeFromMirror(context: Context): String =
+        normalizeOrientationMode(
+            context.getSharedPreferences(SYNC_PREFS, Context.MODE_PRIVATE)
+                .getString(SYNC_KEY_ORIENTATION, null)
+        )
+
+    /** Applies a stored orientation to [activity] (no-op when it already matches). */
+    fun applyScreenOrientation(activity: Activity, mode: String) {
+        val requested = when (normalizeOrientationMode(mode)) {
+            ORIENTATION_PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            ORIENTATION_LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+        if (activity.requestedOrientation != requested) {
+            activity.requestedOrientation = requested
+        }
+    }
 
     /** Shake on post detail: default “today evening” and “next morning” reminder anchors. */
     fun shakeReminderSettingsFlow(context: Context): Flow<ShakeReminderSettings> =

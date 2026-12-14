@@ -549,6 +549,11 @@
     <string name="settings_font_size_default">标准</string>
     <string name="settings_font_size_large">大</string>
     <string name="settings_font_size_xlarge">特大</string>
+    <string name="settings_orientation_title">屏幕方向</string>
+    <string name="settings_orientation_desc">锁定竖屏或横屏，或跟随系统自动旋转</string>
+    <string name="settings_orientation_system">跟随系统</string>
+    <string name="settings_orientation_portrait">竖屏</string>
+    <string name="settings_orientation_landscape">横屏</string>
     <string name="settings_feed_thumbnails_title">首页显示配图缩略图</string>
     <string name="settings_feed_thumbnails_desc">每条微博最多显示 3 张小图，关闭后只显示配图图标</string>
     <string name="settings_dynamic_color_title">跟随壁纸配色</string>

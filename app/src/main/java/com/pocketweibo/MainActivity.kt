@@ -73,9 +73,18 @@ class MainActivity : AppCompatActivity() {
             finish()
             return
         }
+        // Apply the saved screen orientation before the first frame. The choice is mirrored into
+        // SharedPreferences so this stays a cheap synchronous read (no runBlocking).
+        val initialOrientation = UiPreferences.orientationModeFromMirror(applicationContext)
+        UiPreferences.applyScreenOrientation(this, initialOrientation)
         enableEdgeToEdge()
         setContent {
             val darkTheme = isSystemInDarkTheme()
+            val orientationMode by UiPreferences.orientationModeFlow(applicationContext)
+                .collectAsStateWithLifecycle(initialValue = initialOrientation)
+            LaunchedEffect(orientationMode) {
+                UiPreferences.applyScreenOrientation(this@MainActivity, orientationMode)
+            }
             val dynamicColor by UiPreferences.dynamicColorFlow(applicationContext)
                 .collectAsStateWithLifecycle(initialValue = false)
             val uiFontPercent by UiPreferences.uiFontScalePercentFlow(applicationContext)

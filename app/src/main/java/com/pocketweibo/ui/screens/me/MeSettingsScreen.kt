@@ -1518,6 +1518,9 @@ private fun DisplaySettingsSection() {
         .collectAsStateWithLifecycle(initialValue = FontScale.DEFAULT)
     val postFontPercent by UiPreferences.postFontScalePercentFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = FontScale.DEFAULT)
+    val initialOrientation = remember(appCtx) { UiPreferences.orientationModeFromMirror(appCtx) }
+    val orientation by UiPreferences.orientationModeFlow(appCtx)
+        .collectAsStateWithLifecycle(initialValue = initialOrientation)
     val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     Surface(modifier = Modifier.fillMaxWidth(), color = Color.White) {
@@ -1538,6 +1541,9 @@ private fun DisplaySettingsSection() {
                 description = stringResource(R.string.settings_font_size_post_desc),
                 selectedPercent = postFontPercent
             ) { percent -> scope.launch { UiPreferences.setPostFontScalePercent(appCtx, percent) } }
+            OrientationSettingRow(selected = orientation) { mode ->
+                scope.launch { UiPreferences.setOrientationMode(appCtx, mode) }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -1606,6 +1612,50 @@ private fun FontScaleSettingRow(
                 FilterChip(
                     selected = selectedPercent == percent,
                     onClick = { onSelect(percent) },
+                    label = {
+                        Text(
+                            text = label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 11.sp
+                        )
+                    },
+                    modifier = Modifier.weight(1f).heightIn(min = 36.dp)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OrientationSettingRow(
+    selected: String,
+    onSelect: (String) -> Unit
+) {
+    val options = listOf(
+        UiPreferences.ORIENTATION_SYSTEM to stringResource(R.string.settings_orientation_system),
+        UiPreferences.ORIENTATION_PORTRAIT to stringResource(R.string.settings_orientation_portrait),
+        UiPreferences.ORIENTATION_LANDSCAPE to stringResource(R.string.settings_orientation_landscape),
+    )
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Text(
+            text = stringResource(R.string.settings_orientation_title),
+            fontSize = 15.sp,
+            color = GrayDark
+        )
+        Text(
+            text = stringResource(R.string.settings_orientation_desc),
+            fontSize = 12.sp, color = GrayMiddle, modifier = Modifier.padding(top = 2.dp)
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            options.forEach { (value, label) ->
+                FilterChip(
+                    selected = selected == value,
+                    onClick = { onSelect(value) },
                     label = {
                         Text(
                             text = label,

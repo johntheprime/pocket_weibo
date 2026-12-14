@@ -549,6 +549,11 @@
     <string name="settings_font_size_default">Default</string>
     <string name="settings_font_size_large">Large</string>
     <string name="settings_font_size_xlarge">X-Large</string>
+    <string name="settings_orientation_title">Screen orientation</string>
+    <string name="settings_orientation_desc">Lock portrait or landscape, or follow system auto-rotate</string>
+    <string name="settings_orientation_system">System</string>
+    <string name="settings_orientation_portrait">Portrait</string>
+    <string name="settings_orientation_landscape">Landscape</string>
     <string name="settings_feed_thumbnails_title">Image thumbnails in feed</string>
     <string name="settings_feed_thumbnails_desc">Show up to 3 small images per post; off shows only an image icon</string>
     <string name="settings_dynamic_color_title">Wallpaper colors</string>
