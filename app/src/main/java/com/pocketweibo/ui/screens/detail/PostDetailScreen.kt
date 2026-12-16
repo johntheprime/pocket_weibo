@@ -86,8 +86,12 @@ import com.pocketweibo.data.media.VoiceRecordingController
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pocketweibo.R
 import com.pocketweibo.PocketWeiboApp
+import com.pocketweibo.data.export.PostExport
+import com.pocketweibo.data.export.PostExportComment
+import com.pocketweibo.data.export.PostExportData
 import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.data.local.entity.PostReminderEntity
+import com.pocketweibo.data.media.ShareCache
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.data.prefs.nextShakeReminderFireAtMillis
 import com.pocketweibo.data.media.PostAttachmentStorage
@@ -259,6 +263,75 @@ fun PostDetailScreen(
     var imageViewer by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }
     val detailListState = rememberLazyListState()
     var scrollToNewestCommentAfterSend by remember { mutableStateOf(false) }
+
+    val exportLabels = remember(context) { PostExport.labels(context) }
+
+    fun currentExportData(): PostExportData? {
+        val current = post ?: return null
+        return PostExportData(
+            author = context.identityDisplayName(current.identityName),
+            time = context.resources.formatExactTime(current.createdAt),
+            body = current.content,
+            images = PostAttachmentStorage.parseStoredPaths(current.imageUris)
+                .map { PostAttachmentStorage.fileForRelativePath(context, it) }
+                .filter { it.exists() },
+            comments = visibleComments.map { comment ->
+                PostExportComment(
+                    author = context.identityDisplayName(comment.identityName),
+                    time = context.resources.formatExactTime(comment.createdAt),
+                    body = postOrCommentBodyForDisplay(
+                        comment.content,
+                        comment.audioPath,
+                        context.getString(R.string.comment_body_voice_only),
+                    ),
+                )
+            },
+        )
+    }
+
+    fun showExportFailure() {
+        Toast.makeText(
+            context,
+            context.getString(R.string.post_export_failed),
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+
+    fun exportPost(mime: String, extension: String, render: (PostExportData) -> ByteArray) {
+        val data = currentExportData() ?: return
+        val file = ShareCache.file(context, "pocket_weibo_post.$extension")
+        scope.launch {
+            val written = withContext(Dispatchers.IO) {
+                runCatching {
+                    PostExport.writeFile(file, render(data))
+                }.isSuccess
+            }
+            if (!written) {
+                showExportFailure()
+                return@launch
+            }
+            runCatching {
+                PostExport.shareFile(
+                    context,
+                    file,
+                    mime,
+                    context.getString(R.string.post_export_share_title),
+                    context.getString(R.string.post_export_share_subject),
+                )
+            }.onFailure { showExportFailure() }
+        }
+    }
+
+    fun printPostAsPdf() {
+        val data = currentExportData() ?: return
+        scope.launch {
+            val rendered = withContext(Dispatchers.IO) {
+                runCatching { PostExport.renderPdf(exportLabels, data) }.getOrNull()
+            }
+            val started = rendered != null && PostExport.print(context, exportLabels, rendered)
+            if (!started) showExportFailure()
+        }
+    }
 
     LaunchedEffect(comments.size, comments.firstOrNull()?.id) {
         if (scrollToNewestCommentAfterSend && comments.isNotEmpty()) {
@@ -462,6 +535,17 @@ fun PostDetailScreen(
                                     toast = context.getString(R.string.toast_clipboard_copied)
                                 )
                             },
+                            onExportPdf = {
+                                exportPost(PostExport.PDF_MIME, "pdf") { data ->
+                                    PostExport.renderPdf(exportLabels, data).bytes
+                                }
+                            },
+                            onExportPng = {
+                                exportPost(PostExport.PNG_MIME, "png") { data ->
+                                    PostExport.renderPng(exportLabels, data)
+                                }
+                            },
+                            onPrint = { printPostAsPdf() },
                             onDeletePost = { viewModel.deletePost(onBack) },
                             onTogglePin = { viewModel.togglePin() },
                             todoLastFiredAt = todoLastFiredAt,
@@ -541,6 +625,9 @@ private fun PostDetailCard(
     onShareClick: () -> Unit,
     onPostImageClick: (Int) -> Unit,
     onCopyPost: () -> Unit,
+    onExportPdf: () -> Unit,
+    onExportPng: () -> Unit,
+    onPrint: () -> Unit,
     onDeletePost: () -> Unit,
     onTogglePin: () -> Unit,
     todoLastFiredAt: Long?,
@@ -617,6 +704,27 @@ private fun PostDetailCard(
                             onClick = {
                                 moreExpanded = false
                                 onShareClick()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.post_detail_menu_export_pdf)) },
+                            onClick = {
+                                moreExpanded = false
+                                onExportPdf()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.post_detail_menu_export_png)) },
+                            onClick = {
+                                moreExpanded = false
+                                onExportPng()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.post_detail_menu_print)) },
+                            onClick = {
+                                moreExpanded = false
+                                onPrint()
                             }
                         )
                         DropdownMenuItem(

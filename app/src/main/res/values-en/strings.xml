@@ -570,4 +570,16 @@
     <string name="home_search_range_custom">Pick dates</string>
     <string name="home_search_range_apply">OK</string>
     <string name="home_search_result_count">%1$d posts found</string>
+    <!-- Post export / print -->
+    <string name="post_detail_menu_export_pdf">Export as PDF</string>
+    <string name="post_detail_menu_export_png">Export as PNG image</string>
+    <string name="post_detail_menu_print">Print / Save as PDF</string>
+    <string name="post_export_doc_title">Post</string>
+    <string name="post_export_comments_title">Comments</string>
+    <string name="post_export_page_fmt">Page %1$d</string>
+    <string name="post_export_truncated">Content is too long; only the beginning was exported.</string>
+    <string name="post_export_print_job">Post</string>
+    <string name="post_export_share_title">Share post file</string>
+    <string name="post_export_share_subject">Post</string>
+    <string name="post_export_failed">Export failed. Please try again.</string>
 </resources>
