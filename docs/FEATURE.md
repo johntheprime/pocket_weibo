@@ -108,7 +108,7 @@ Follow [RULES.md](RULES.md) §0 (plan → implement → verify → record → co
 | F-086 | **字号独立设置**：设置 → 显示新增两组四档字号选择（小 / 标准 / 大 / 特大，对应 85% / 100% / 115% / 130%）。「界面文字大小」通过根 `LocalDensity` 的 `fontScale` 缩放全应用 `sp` 文案（菜单、设置、标签等），「微博正文大小」独立缩放首页/详情/话题列表/私密预览/图片说明的正文与长按复制弹窗，以及评论正文，行高同步缩放；两项设置分别存于 DataStore 并自动纠正非法值。新增 `FontScaleTest`，三种语言补齐文案并通过 `StringParityTest`。版本 **3.79.0 (231)**。 | ✅ Done · `c5ebd3e` 2026-11-29 |
 | F-087 | **独立使用指引（how-to）模块**：把散落在各页面的说明/提示文案集中到一个统一入口（如设置中的「使用指引」或按需弹出的帮助面板），包含搜索多关键词 `\|` 用法、日期范围、提醒权限与省电策略、附图/语音等；首页搜索占位符当前只保留「搜索」，详细规则待迁入该模块。三种语言同步，入口按需展示，不占用主流程空间。版本待定。 | ⬜ Todo |
 | F-088 | **屏幕方向设置**：设置 → 显示新增「屏幕方向」三档选择（跟随系统 / 竖屏 / 横屏）。选择竖屏或横屏后通过 `Activity.requestedOrientation` 锁定主窗口方向，选择即时生效并跨重启保留（DataStore + SharedPreferences 同步镜像，`MainActivity.onCreate` 同步读取，避免主线程 `runBlocking`）；默认跟随系统自动旋转。三种语言同步，版本 **3.81.0 (241)**。 | ✅ Done · `c173e04` 2026-12-14 |
-| F-089 | **微博导出 PDF / PNG 与打印**：详情页 ⋮ 新增「导出为 PDF」「导出为 PNG 图片」「打印 / 存为 PDF」。同一套排版渲染作者、绝对时间、正文、配图与可见评论；PDF 自动分页，PNG 为长图（过长时仅导出前面部分并注明）；PDF/PNG 写入 `cache/shared` 后经系统分享，打印走系统打印服务（可在打印面板另存为 PDF）。不新增依赖，三种语言同步。版本 **3.82.0 (242)**。 | ✅ Done · `6497260` 2026-12-16 |
+| F-089 | **微博导出 PDF / PNG 与打印**：详情页 ⋮ 新增「导出为 PDF」「导出为 PNG 图片」「打印 / 存为 PDF」。同一套排版渲染作者、绝对时间、正文、配图与可见评论；PDF 自动分页，PNG 为长图（过长时仅导出前面部分并注明）；PDF/PNG 写入 `cache/shared` 后经系统分享，打印走系统打印服务（可在打印面板另存为 PDF）。不新增依赖，三种语言同步。版本 **3.82.0 (242)**。 | ✅ Done · `61fd023` 2026-12-16 |
 _Add new rows for upcoming work; keep IDs incrementing. F-001–F-003 predate the git history (initial import) and have no commit reference. F-077–F-079 shipped on feature branches and reached `main` through the integration commit `da004bd`._
 
 ---
