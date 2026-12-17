@@ -373,6 +373,7 @@ fun MeSettingsScreen(
     onBack: () -> Unit,
     onOpenIdentities: () -> Unit = {},
     onOpenSchedule: () -> Unit = {},
+    onOpenExportSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -483,10 +484,12 @@ fun MeSettingsScreen(
                     subtitle = stringResource(R.string.settings_export_subtitle),
                     onClick = { showExportDialog = true }
                 )
-            }
-            item {
                 Divider()
-                ExportBrandingSettingsSection()
+                MenuItem(
+                    title = stringResource(R.string.settings_export_settings_title),
+                    subtitle = stringResource(R.string.settings_export_settings_subtitle),
+                    onClick = onOpenExportSettings
+                )
             }
             item {
                 Divider()
@@ -1241,7 +1244,7 @@ private fun AboutSection(
 }
 
 @Composable
-private fun SettingsSectionHeader(
+internal fun SettingsSectionHeader(
     title: String,
     first: Boolean = false,
     collapsible: Boolean = false,
@@ -1289,7 +1292,7 @@ private fun SettingsSectionHeader(
 }
 
 @Composable
-private fun MenuItem(
+internal fun MenuItem(
     title: String,
     subtitle: String,
     onClick: () -> Unit
@@ -1508,77 +1511,6 @@ private fun ExportDialog(
             }
         }
     )
-}
-
-/** F-090: branding switches for single-post PDF / PNG export. */
-@Composable
-private fun ExportBrandingSettingsSection() {
-    val context = LocalContext.current
-    val appCtx = context.applicationContext
-    val scope = rememberCoroutineScope()
-    val header by UiPreferences.exportHeaderAppNameFlow(appCtx)
-        .collectAsStateWithLifecycle(initialValue = true)
-    val footer by UiPreferences.exportFooterAppNameFlow(appCtx)
-        .collectAsStateWithLifecycle(initialValue = false)
-
-    Surface(modifier = Modifier.fillMaxWidth(), color = Color.White) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(
-                text = stringResource(R.string.settings_export_style_title),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = GrayDark,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.settings_export_header_app_name_title),
-                        fontSize = 15.sp,
-                        color = GrayDark,
-                    )
-                    Text(
-                        stringResource(R.string.settings_export_header_app_name_desc),
-                        fontSize = 12.sp,
-                        color = GrayMiddle,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-                Switch(
-                    checked = header,
-                    onCheckedChange = { value ->
-                        scope.launch { UiPreferences.setExportHeaderAppName(appCtx, value) }
-                    },
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.settings_export_footer_app_name_title),
-                        fontSize = 15.sp,
-                        color = GrayDark,
-                    )
-                    Text(
-                        stringResource(R.string.settings_export_footer_app_name_desc),
-                        fontSize = 12.sp,
-                        color = GrayMiddle,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-                Switch(
-                    checked = footer,
-                    onCheckedChange = { value ->
-                        scope.launch { UiPreferences.setExportFooterAppName(appCtx, value) }
-                    },
-                )
-            }
-        }
-    }
 }
 
 /** Settings → Display. Text sizes, feed thumbnails and Material You colors. */

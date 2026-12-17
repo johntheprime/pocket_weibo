@@ -39,6 +39,7 @@ import com.pocketweibo.ui.screens.topics.TopicsSection
 import com.pocketweibo.ui.screens.home.HomeScreen
 import com.pocketweibo.ui.screens.identity.IdentityDetailScreen
 import com.pocketweibo.ui.screens.identity.IdentityListScreen
+import com.pocketweibo.ui.screens.me.ExportSettingsScreen
 import com.pocketweibo.ui.screens.me.MeScreen
 import com.pocketweibo.ui.screens.me.IdentityScheduleScreen
 import com.pocketweibo.ui.screens.me.MeSettingsScreen
@@ -169,6 +170,7 @@ fun MainScreen(
     var identityDetailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var postDetailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showMeSettings by rememberSaveable { mutableStateOf(false) }
+    var showExportSettings by rememberSaveable { mutableStateOf(false) }
     var showIdentitySchedule by rememberSaveable { mutableStateOf(false) }
     var homeScrollToLatestSignal by remember { mutableStateOf(0) }
     /** Last `homeScrollToLatestSignal` value for which HomeScreen already ran the refresh affordance. */
@@ -220,6 +222,7 @@ fun MainScreen(
         topicComposeOriginKey = null
         showIdentitySchedule = false
         showMeSettings = false
+        showExportSettings = false
         showCompose = true
     }
     LaunchedEffect(openPostId, privateCompose) {
@@ -245,6 +248,10 @@ fun MainScreen(
             showIdentityList -> showIdentityList = false
             // showCompose is handled by ComposeScreen (it may confirm/save/discard based on setting).
             showIdentitySchedule -> showIdentitySchedule = false
+            showExportSettings -> {
+                showExportSettings = false
+                showMeSettings = true
+            }
             showMeSettings -> showMeSettings = false
             // Collapsing search keeps the query/range so it can be cleared explicitly later.
             homeSearch.open -> homeSearch = homeSearch.close()
@@ -255,7 +262,7 @@ fun MainScreen(
     // Compose owns its own back handling (setting-driven discard/ask/save).
     val canSwipeBack = !privateCompose && !showCompose && (postDetailId != null || selectedTopicKey != null ||
         showTopicManage || identityDetailId != null || showIdentityList ||
-        showIdentitySchedule || showMeSettings || homeSearch.open)
+        showIdentitySchedule || showExportSettings || showMeSettings || homeSearch.open)
 
     /** Opens a topic referenced by a hashtag; back returns to the list/search it came from. */
     fun openTopic(displayName: String) {
@@ -269,7 +276,7 @@ fun MainScreen(
         bottomBar = {
             if (!privateCompose && publishedPostId == null && !showCompose && !showIdentityList &&
                 identityDetailId == null && postDetailId == null && selectedTopicKey == null &&
-                !showTopicManage && !showIdentitySchedule && !showMeSettings
+                !showTopicManage && !showIdentitySchedule && !showExportSettings && !showMeSettings
             ) {
                 WeiboBottomTabBar(
                     selectedTab = selectedTab,
@@ -378,6 +385,15 @@ fun MainScreen(
                         modifier = Modifier.padding(paddingValues)
                     )
                 }
+                showExportSettings -> {
+                    ExportSettingsScreen(
+                        onBack = {
+                            showExportSettings = false
+                            showMeSettings = true
+                        },
+                        modifier = Modifier.padding(paddingValues)
+                    )
+                }
                 showMeSettings -> {
                     MeSettingsScreen(
                         onBack = { showMeSettings = false },
@@ -388,6 +404,10 @@ fun MainScreen(
                         onOpenSchedule = {
                             showMeSettings = false
                             showIdentitySchedule = true
+                        },
+                        onOpenExportSettings = {
+                            showMeSettings = false
+                            showExportSettings = true
                         },
                         modifier = Modifier.padding(paddingValues)
                     )

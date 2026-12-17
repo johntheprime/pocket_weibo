@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.pocketweibo.data.export.PngResolution
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -29,6 +30,7 @@ private val KEY_COMPOSE_BACK_ACTION = stringPreferencesKey("compose_back_action"
 private val KEY_ORIENTATION_MODE = stringPreferencesKey("orientation_mode")
 private val KEY_EXPORT_HEADER_APP_NAME = booleanPreferencesKey("export_header_app_name")
 private val KEY_EXPORT_FOOTER_APP_NAME = booleanPreferencesKey("export_footer_app_name")
+private val KEY_EXPORT_PNG_RESOLUTION = stringPreferencesKey("export_png_resolution")
 
 private val KEY_SHAKE_EV_H = intPreferencesKey("shake_rem_evening_h")
 private val KEY_SHAKE_EV_M = intPreferencesKey("shake_rem_evening_m")
@@ -139,6 +141,16 @@ object UiPreferences {
 
     suspend fun setExportFooterAppName(context: Context, enabled: Boolean) {
         context.uiPreferencesDataStore.edit { it[KEY_EXPORT_FOOTER_APP_NAME] = enabled }
+    }
+
+    /** F-091: PNG long-image pixel width (default ultra 2160 px). */
+    fun exportPngResolutionFlow(context: Context): Flow<PngResolution> =
+        context.uiPreferencesDataStore.data.map { prefs ->
+            PngResolution.fromStorage(prefs[KEY_EXPORT_PNG_RESOLUTION])
+        }
+
+    suspend fun setExportPngResolution(context: Context, resolution: PngResolution) {
+        context.uiPreferencesDataStore.edit { it[KEY_EXPORT_PNG_RESOLUTION] = resolution.storageValue }
     }
 
     /** UI text size (percent). Scales every `sp` value through the root LocalDensity. */

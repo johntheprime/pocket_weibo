@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.pocketweibo.R
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -57,4 +58,35 @@ class PostExportTest {
         assertTrue(bytes.size > signature.size)
         assertTrue(signature.contentEquals(bytes.copyOf(signature.size)))
     }
+
+    @Test
+    fun renderPng_honorsConfiguredResolution() {
+        val labels = PostExport.labels(context, PostExportOptions(true, false))
+        val standard = PostExport.renderPng(labels, samplePost(), PngResolution.STANDARD)
+        val ultra = PostExport.renderPng(labels, samplePost(), PngResolution.ULTRA)
+        assertEquals(1080, pngWidth(standard))
+        assertEquals(2160, pngWidth(ultra))
+    }
+
+    @Test
+    fun exportFileName_includesTimestampAndExtension() {
+        val pdf = PostExport.exportFileName("pdf", 1_700_000_000_000L)
+        val png = PostExport.exportFileName("png", 1_700_000_000_000L)
+        assertTrue(Regex("pocket_weibo_post_\\d{8}_\\d{6}\\.pdf").matches(pdf))
+        assertTrue(png.endsWith(".png"))
+    }
+
+    @Test
+    fun pngResolution_parsesStorageAndDefaultsToUltra() {
+        assertEquals(PngResolution.ULTRA, PngResolution.fromStorage(null))
+        assertEquals(PngResolution.STANDARD, PngResolution.fromStorage("1080"))
+        assertEquals(PngResolution.HIGH, PngResolution.fromStorage("1620"))
+        assertEquals(PngResolution.ULTRA, PngResolution.fromStorage("bogus"))
+    }
+
+    private fun pngWidth(bytes: ByteArray): Int =
+        ((bytes[16].toInt() and 0xFF) shl 24) or
+            ((bytes[17].toInt() and 0xFF) shl 16) or
+            ((bytes[18].toInt() and 0xFF) shl 8) or
+            (bytes[19].toInt() and 0xFF)
 }

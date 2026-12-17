@@ -86,13 +86,16 @@ import com.pocketweibo.data.media.VoiceRecordingController
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pocketweibo.R
 import com.pocketweibo.PocketWeiboApp
+import com.pocketweibo.data.export.PngResolution
 import com.pocketweibo.data.export.PostExport
 import com.pocketweibo.data.export.PostExportComment
 import com.pocketweibo.data.export.PostExportData
+import com.pocketweibo.data.export.PostExportFormat
 import com.pocketweibo.data.export.PostExportOptions
+import com.pocketweibo.data.export.PostExportPreview
+import com.pocketweibo.data.export.PostExportPreviewState
 import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.data.local.entity.PostReminderEntity
-import com.pocketweibo.data.media.ShareCache
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.data.prefs.nextShakeReminderFireAtMillis
 import com.pocketweibo.data.media.PostAttachmentStorage
@@ -122,6 +125,8 @@ import com.pocketweibo.ui.theme.TodoPending
 import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.theme.postTextSize
 import com.pocketweibo.ui.util.formatExactTime
+import com.pocketweibo.ui.util.formatExportCommentTime
+import com.pocketweibo.ui.util.formatExportPostTime
 import com.pocketweibo.ui.util.isTodoMarked
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -265,23 +270,26 @@ fun PostDetailScreen(
     val detailListState = rememberLazyListState()
     var scrollToNewestCommentAfterSend by remember { mutableStateOf(false) }
 
-    // F-090: export branding follows the same settings used everywhere else in the app.
+    // F-090/F-091: export branding, PNG resolution, and preview follow app settings.
     val exportHeaderName by UiPreferences.exportHeaderAppNameFlow(app)
         .collectAsStateWithLifecycle(initialValue = true)
     val exportFooterName by UiPreferences.exportFooterAppNameFlow(app)
         .collectAsStateWithLifecycle(initialValue = false)
+    val exportPngResolution by UiPreferences.exportPngResolutionFlow(app)
+        .collectAsStateWithLifecycle(initialValue = PngResolution.DEFAULT)
     val exportLabels = remember(context, exportHeaderName, exportFooterName) {
         PostExport.labels(
             context,
             PostExportOptions(exportHeaderName, exportFooterName),
         )
     }
+    var exportPreviewState by remember { mutableStateOf<PostExportPreviewState?>(null) }
 
     fun currentExportData(): PostExportData? {
         val current = post ?: return null
         return PostExportData(
             author = context.identityDisplayName(current.identityName),
-            time = context.resources.formatExactTime(current.createdAt),
+            time = context.resources.formatExportPostTime(current.createdAt),
             body = current.content,
             images = PostAttachmentStorage.parseStoredPaths(current.imageUris)
                 .map { PostAttachmentStorage.fileForRelativePath(context, it) }
@@ -289,7 +297,7 @@ fun PostDetailScreen(
             comments = visibleComments.map { comment ->
                 PostExportComment(
                     author = context.identityDisplayName(comment.identityName),
-                    time = context.resources.formatExactTime(comment.createdAt),
+                    time = context.resources.formatExportCommentTime(comment.createdAt),
                     body = postOrCommentBodyForDisplay(
                         comment.content,
                         comment.audioPath,
@@ -308,16 +316,44 @@ fun PostDetailScreen(
         ).show()
     }
 
-    fun exportPost(mime: String, extension: String, render: (PostExportData) -> ByteArray) {
+    fun startExportPreview(format: PostExportFormat) {
         val data = currentExportData() ?: return
-        val file = ShareCache.file(context, "pocket_weibo_post.$extension")
+        exportPreviewState = PostExportPreviewState.Loading(format)
         scope.launch {
-            val written = withContext(Dispatchers.IO) {
+            val rendered = withContext(Dispatchers.IO) {
                 runCatching {
-                    PostExport.writeFile(file, render(data))
-                }.isSuccess
+                    when (format) {
+                        PostExportFormat.PDF -> {
+                            val pdf = PostExport.renderPdf(exportLabels, data)
+                            PostExportPreview.Pdf(
+                                bytes = pdf.bytes,
+                                previewFile = PostExport.writePreviewPdf(context, pdf.bytes),
+                                pageCount = pdf.pageCount,
+                            )
+                        }
+                        PostExportFormat.PNG -> PostExportPreview.Png(
+                            PostExport.renderPng(exportLabels, data, exportPngResolution),
+                        )
+                    }
+                }.getOrNull()
             }
-            if (!written) {
+            exportPreviewState = if (rendered == null) {
+                showExportFailure()
+                null
+            } else {
+                PostExportPreviewState.Ready(format, rendered)
+            }
+        }
+    }
+
+    fun sharePreview(format: PostExportFormat, bytes: ByteArray) {
+        scope.launch {
+            val file = withContext(Dispatchers.IO) {
+                runCatching {
+                    PostExport.writeExportFile(context, format.extension, bytes)
+                }.getOrNull()
+            }
+            if (file == null) {
                 showExportFailure()
                 return@launch
             }
@@ -325,7 +361,7 @@ fun PostDetailScreen(
                 PostExport.shareFile(
                     context,
                     file,
-                    mime,
+                    format.mimeType,
                     context.getString(R.string.post_export_share_title),
                     context.getString(R.string.post_export_share_subject),
                 )
@@ -546,16 +582,8 @@ fun PostDetailScreen(
                                     toast = context.getString(R.string.toast_clipboard_copied)
                                 )
                             },
-                            onExportPdf = {
-                                exportPost(PostExport.PDF_MIME, "pdf") { data ->
-                                    PostExport.renderPdf(exportLabels, data).bytes
-                                }
-                            },
-                            onExportPng = {
-                                exportPost(PostExport.PNG_MIME, "png") { data ->
-                                    PostExport.renderPng(exportLabels, data)
-                                }
-                            },
+                            onExportPdf = { startExportPreview(PostExportFormat.PDF) },
+                            onExportPng = { startExportPreview(PostExportFormat.PNG) },
                             onPrint = { printPostAsPdf() },
                             onDeletePost = { viewModel.deletePost(onBack) },
                             onTogglePin = { viewModel.togglePin() },
@@ -625,6 +653,12 @@ fun PostDetailScreen(
                 onDismiss = { imageViewer = null }
             )
         }
+
+        PostExportPreviewDialog(
+            state = exportPreviewState,
+            onDismiss = { exportPreviewState = null },
+            onShare = { format, bytes -> sharePreview(format, bytes) },
+        )
     }
 }
 

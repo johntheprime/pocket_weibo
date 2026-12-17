@@ -24,9 +24,12 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.core.content.FileProvider
 import com.pocketweibo.R
+import com.pocketweibo.data.media.ShareCache
 import com.pocketweibo.ui.util.findActivity
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.min
@@ -53,6 +56,26 @@ data class PostExportOptions(
     val footerAppName: Boolean,
 )
 
+/** Configurable PNG long-image width; PDF output stays vector and scale-independent. */
+enum class PngResolution(val widthPx: Int, val storageValue: String) {
+    STANDARD(1080, "1080"),
+    HIGH(1620, "1620"),
+    ULTRA(2160, "2160");
+
+    companion object {
+        val DEFAULT = ULTRA
+
+        fun fromStorage(value: String?): PngResolution =
+            entries.firstOrNull { it.storageValue == value } ?: DEFAULT
+    }
+}
+
+/** Single-post export formats; also carries the MIME type and filename extension. */
+enum class PostExportFormat(val extension: String, val mimeType: String) {
+    PDF("pdf", PostExport.PDF_MIME),
+    PNG("png", PostExport.PNG_MIME),
+}
+
 data class PostExportLabels(
     val headerAppName: String?,
     val footerAppName: String?,
@@ -72,7 +95,7 @@ object PostExport {
     const val PDF_MIME = "application/pdf"
     const val PNG_MIME = "image/png"
 
-    // Logical page units are PDF points; PNG uses the same coordinates scaled to 1080 px wide.
+    // Logical page units are PDF points; PNG uses the same coordinates scaled to its pixel width.
     private const val PAGE_WIDTH = 595
     private const val PAGE_HEIGHT = 842
     private const val LEFT = 40f
@@ -82,15 +105,16 @@ object PostExport {
     private const val BOTTOM = 806f
     private const val FOOTER_RULE_Y = 812f
     private const val FOOTER_BASELINE = 825f
-    private const val PNG_WIDTH = 1080
-    private const val PNG_SCALE = PNG_WIDTH / PAGE_WIDTH.toFloat()
     private const val PNG_MAX_HEIGHT = 12_000
+    // Memory guard: ARGB_8888 bitmap stays under ~96 MB even for long posts at 2160 px.
+    private const val PNG_MAX_PIXELS = 24_000_000L
     private const val IMAGE_MAX_HEIGHT = 260f
+    private const val EXPORT_FILE_PREFIX = "pocket_weibo_post"
+    private const val PREVIEW_DIR = "export_preview"
 
     private val PAPER = Color.parseColor("#FFFCF7")
     private val INK = Color.parseColor("#1F2328")
     private val SECONDARY = Color.parseColor("#5B6470")
-    private val MUTED = Color.parseColor("#6B7280")
     private val ACCENT = Color.parseColor("#B93F13")
     private val ACCENT_SOFT = Color.parseColor("#FBEDE6")
     private val DIVIDER = Color.parseColor("#E4DED4")
@@ -112,7 +136,8 @@ object PostExport {
     }
 
     fun renderPdf(labels: PostExportLabels, data: PostExportData): RenderedPdf {
-        val ops = buildOps(labels, data, maxContentHeight = null)
+        // Decode attached photos at ~3x page points (~216 dpi) so printed PDFs stay sharp.
+        val ops = buildOps(labels, data, maxContentHeight = null, pixelScale = 3f)
         val pages = paginate(ops)
         val document = PdfDocument()
         val pagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -120,7 +145,7 @@ object PostExport {
             style = Paint.Style.FILL
         }
         val rulePaint = rulePaint(0.5f)
-        val footerPaint = textPaint(8f, MUTED, bold = false)
+        val footerPaint = textPaint(8f, SECONDARY, bold = false)
 
         pages.forEachIndexed { index, range ->
             val page = document.startPage(
@@ -151,29 +176,41 @@ object PostExport {
         return RenderedPdf(out.toByteArray(), pages.size)
     }
 
-    fun renderPng(labels: PostExportLabels, data: PostExportData): ByteArray {
+    fun renderPng(
+        labels: PostExportLabels,
+        data: PostExportData,
+        resolution: PngResolution = PngResolution.DEFAULT,
+    ): ByteArray {
+        val scale = resolution.widthPx / PAGE_WIDTH.toFloat()
+        val maxHeightPx = min(PNG_MAX_HEIGHT, (PNG_MAX_PIXELS / resolution.widthPx).toInt())
+        val maxLogicalHeight = maxHeightPx / scale
         val reserve = if (labels.footerAppName == null) 22f else 34f
-        val maxLogicalHeight = PNG_MAX_HEIGHT / PNG_SCALE
         val ops = buildOps(
             labels,
             data,
             maxContentHeight = maxLogicalHeight - TOP - reserve - 26f,
+            pixelScale = scale,
         )
         val contentHeight = ops.sumOf { it.height.toDouble() }.toFloat()
         val logicalHeight = min(maxLogicalHeight, TOP + contentHeight + reserve)
-        val bitmapHeight = ceil(logicalHeight * PNG_SCALE).toInt().coerceAtMost(PNG_MAX_HEIGHT)
-        val bitmap = Bitmap.createBitmap(PNG_WIDTH, bitmapHeight, Bitmap.Config.ARGB_8888)
+        val bitmapHeight = ceil(logicalHeight * scale).toInt().coerceIn(1, maxHeightPx)
+        val bitmap = Bitmap.createBitmap(resolution.widthPx, bitmapHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(PAPER)
         canvas.save()
-        canvas.scale(PNG_SCALE, PNG_SCALE)
+        canvas.scale(scale, scale)
         var y = TOP
         ops.forEach { op ->
             op.draw(canvas, LEFT, y)
             y += op.height
         }
         labels.footerAppName?.let {
-            canvas.drawText(it, LEFT, logicalHeight - 12f, textPaint(8f, MUTED, bold = false))
+            canvas.drawText(
+                it,
+                LEFT,
+                bitmapHeight / scale - 12f,
+                textPaint(8f, SECONDARY, bold = false),
+            )
         }
         canvas.restore()
 
@@ -193,6 +230,7 @@ object PostExport {
         val manager = activity.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return false
         val bytes = rendered.bytes
         val pageCount = rendered.pageCount
+        val documentName = exportFileName("pdf")
         val adapter = object : PrintDocumentAdapter() {
             override fun onLayout(
                 oldAttributes: PrintAttributes?,
@@ -205,7 +243,7 @@ object PostExport {
                     callback.onLayoutCancelled()
                     return
                 }
-                val info = PrintDocumentInfo.Builder("pocket_weibo_post.pdf")
+                val info = PrintDocumentInfo.Builder(documentName)
                     .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
                     .setPageCount(pageCount)
                     .build()
@@ -234,6 +272,49 @@ object PostExport {
         }
         manager.print(labels.printJob, adapter, null)
         return true
+    }
+
+    /** Timestamped export name so successive exports never overwrite each other. */
+    fun exportFileName(extension: String, now: Long = System.currentTimeMillis()): String {
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(now))
+        return "${EXPORT_FILE_PREFIX}_$stamp.$extension"
+    }
+
+    /** Picks a cache/shared file with the timestamped name, adding a suffix on collision. */
+    fun uniqueExportFile(
+        context: Context,
+        extension: String,
+        now: Long = System.currentTimeMillis(),
+    ): File {
+        val base = exportFileName(extension, now).removeSuffix(".$extension")
+        var file = ShareCache.file(context, "$base.$extension")
+        var suffix = 2
+        while (file.exists()) {
+            file = ShareCache.file(context, "${base}_$suffix.$extension")
+            suffix++
+        }
+        return file
+    }
+
+    fun writeExportFile(
+        context: Context,
+        extension: String,
+        bytes: ByteArray,
+        now: Long = System.currentTimeMillis(),
+    ): File {
+        val file = uniqueExportFile(context, extension, now)
+        writeFile(file, bytes)
+        return file
+    }
+
+    /** Writes a PDF copy to app-private cache purely for in-app preview (not shared). */
+    fun writePreviewPdf(context: Context, bytes: ByteArray): File {
+        val dir = File(context.cacheDir, PREVIEW_DIR).apply { mkdirs() }
+        val cutoff = System.currentTimeMillis() - 60 * 60 * 1000L
+        dir.listFiles()?.forEach { stale -> if (stale.lastModified() < cutoff) stale.delete() }
+        val file = File(dir, "preview_${System.currentTimeMillis()}.pdf")
+        file.writeBytes(bytes)
+        return file
     }
 
     fun writeFile(file: File, bytes: ByteArray) {
@@ -304,12 +385,13 @@ object PostExport {
         labels: PostExportLabels,
         data: PostExportData,
         maxContentHeight: Float?,
+        pixelScale: Float = 1f,
     ): List<DrawOp> {
         val ops = mutableListOf<DrawOp>()
         val rule = rulePaint(0.75f)
         val headerPaint = textPaint(9f, ACCENT, bold = true)
         val authorPaint = textPaint(16f, INK, bold = true)
-        val metaPaint = textPaint(9.5f, SECONDARY, bold = false)
+        val postTimePaint = textPaint(9f, SECONDARY, bold = false)
         val bodyPaint = textPaint(12f, INK, bold = false)
         val sectionPaint = textPaint(10.5f, ACCENT, bold = true)
         val commentAuthorPaint = textPaint(10.5f, INK, bold = true)
@@ -383,13 +465,34 @@ object PostExport {
             }))
         }
 
+        // Author + clean, weekday-free timestamp. Right-align the date when it fits; otherwise
+        // tuck it under the author name so long names never collide with the date.
         val authorBaseline = -authorPaint.fontMetrics.ascent
-        add(DrawOp(24f, { canvas, x, y ->
-            canvas.drawRect(x, y + 2f, x + 3f, y + 22f, accentFill)
-            canvas.drawText(data.author, x + 13f, y + authorBaseline, authorPaint)
-        }))
-        addText(data.time, metaPaint, 1.35f, dx = 13f)
-        addGap(10f)
+        val postTimeBaseline = -postTimePaint.fontMetrics.ascent
+        val authorWidth = authorPaint.measureText(data.author)
+        val postTimeWidth = postTimePaint.measureText(data.time)
+        val dateBesideAuthor = 13f + authorWidth + 16f + postTimeWidth <= CONTENT_WIDTH
+        if (dateBesideAuthor) {
+            add(DrawOp(28f, { canvas, x, y ->
+                canvas.drawRect(x, y + 2f, x + 3f, y + 22f, accentFill)
+                canvas.drawText(data.author, x + 13f, y + authorBaseline, authorPaint)
+                canvas.drawText(
+                    data.time,
+                    x + CONTENT_WIDTH - postTimeWidth,
+                    y + authorBaseline,
+                    postTimePaint,
+                )
+            }))
+        } else {
+            add(DrawOp(24f, { canvas, x, y ->
+                canvas.drawRect(x, y + 2f, x + 3f, y + 22f, accentFill)
+                canvas.drawText(data.author, x + 13f, y + authorBaseline, authorPaint)
+            }))
+            add(DrawOp(16f, { canvas, x, y ->
+                canvas.drawText(data.time, x + 13f, y + postTimeBaseline, postTimePaint)
+            }))
+        }
+        addGap(12f)
         addText(data.body, bodyPaint, 1.55f)
 
         if (data.images.isNotEmpty()) {
@@ -403,7 +506,7 @@ object PostExport {
                 val dstHeight = bounds.outHeight * fit
                 if (index > 0) addGap(12f)
                 add(DrawOp(dstHeight, { canvas, x, y ->
-                    drawImage(canvas, file, x, y, dstWidth, dstHeight)
+                    drawImage(canvas, file, x, y, dstWidth, dstHeight, pixelScale)
                 }))
             }
             addGap(20f)
@@ -415,23 +518,40 @@ object PostExport {
             }))
             addGap(14f)
             addText(labels.commentsTitle, sectionPaint, 1.3f)
-            addGap(10f)
-            data.comments.forEach { comment ->
+            addGap(12f)
+            data.comments.forEachIndexed { index, comment ->
                 val group = nextGroup++
-                val authorMetaBaseline = -commentAuthorPaint.fontMetrics.ascent
-                val timeBaseline = -commentTimePaint.fontMetrics.ascent
-                add(DrawOp(14f, { canvas, x, y ->
-                    canvas.drawText(comment.author, x, y + authorMetaBaseline, commentAuthorPaint)
-                    val time = comment.time
-                    val timeX = x + CONTENT_WIDTH - 120f - commentTimePaint.measureText(time)
-                    canvas.drawText(time, timeX, y + timeBaseline, commentTimePaint)
-                }, group))
+                val commentAuthorBaseline = -commentAuthorPaint.fontMetrics.ascent
+                val commentTimeBaseline = -commentTimePaint.fontMetrics.ascent
+                val commentAuthorWidth = commentAuthorPaint.measureText(comment.author)
+                val commentTimeWidth = commentTimePaint.measureText(comment.time)
+                val timeBesideAuthor = commentAuthorWidth + 12f + commentTimeWidth <= CONTENT_WIDTH
+                if (timeBesideAuthor) {
+                    add(DrawOp(16f, { canvas, x, y ->
+                        canvas.drawText(comment.author, x, y + commentAuthorBaseline, commentAuthorPaint)
+                        canvas.drawText(
+                            comment.time,
+                            x + CONTENT_WIDTH - commentTimeWidth,
+                            y + commentAuthorBaseline,
+                            commentTimePaint,
+                        )
+                    }, group))
+                } else {
+                    add(DrawOp(15f, { canvas, x, y ->
+                        canvas.drawText(comment.author, x, y + commentAuthorBaseline, commentAuthorPaint)
+                    }, group))
+                    add(DrawOp(14f, { canvas, x, y ->
+                        canvas.drawText(comment.time, x, y + commentTimeBaseline, commentTimePaint)
+                    }, group))
+                }
                 addText(comment.body, commentBodyPaint, 1.45f, groupId = group)
-                addGap(8f, group)
-                add(DrawOp(0.5f, { canvas, x, y ->
-                    canvas.drawLine(x, y, x + CONTENT_WIDTH, y, rulePaint(0.5f))
-                }, group))
-                addGap(8f, group)
+                if (index < data.comments.lastIndex) {
+                    addGap(8f, group)
+                    add(DrawOp(0.5f, { canvas, x, y ->
+                        canvas.drawLine(x, y, x + CONTENT_WIDTH, y, rulePaint(0.5f))
+                    }, group))
+                    addGap(10f, group)
+                }
             }
         }
 
@@ -451,8 +571,9 @@ object PostExport {
         y: Float,
         width: Float,
         height: Float,
+        pixelScale: Float,
     ) {
-        val bitmap = decodeScaled(file, width, height) ?: return
+        val bitmap = decodeScaled(file, width * pixelScale, height * pixelScale) ?: return
         val rect = RectF(x, y, x + width, y + height)
         val path = Path().apply { addRoundRect(rect, 8f, 8f, Path.Direction.CW) }
         canvas.save()

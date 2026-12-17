@@ -57,6 +57,26 @@ fun Resources.formatRelativeTime(timestamp: Long, preset: RelativeTimePreset): S
 fun Resources.formatExactTime(timestamp: Long): String =
     SimpleDateFormat(getString(R.string.time_full_format), appLocale()).format(Date(timestamp))
 
+/**
+ * F-091: export timestamps omit the noisy weekday (e.g. Chinese “星期三”) and use a
+ * calmer editorial format that follows the app locale.
+ */
+fun Resources.formatExportPostTime(timestamp: Long): String =
+    SimpleDateFormat(getString(R.string.post_export_time_post_format), appLocale()).format(Date(timestamp))
+
+/** Comment timestamps are compact; older years fall back to the full date to avoid ambiguity. */
+fun Resources.formatExportCommentTime(timestamp: Long): String {
+    val commentYear = java.util.Calendar.getInstance().apply { timeInMillis = timestamp }
+        .get(java.util.Calendar.YEAR)
+    val nowYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+    val format = if (commentYear == nowYear) {
+        R.string.post_export_time_comment_format
+    } else {
+        R.string.post_export_time_post_format
+    }
+    return SimpleDateFormat(getString(format), appLocale()).format(Date(timestamp))
+}
+
 /** Absolute date-time for reminder toasts (follows app locale / [R.string.time_full_format]). */
 fun Resources.formatReminderFireToastTime(fireAtMillis: Long): String =
     SimpleDateFormat(getString(R.string.time_full_format), appLocale()).format(Date(fireAtMillis))
