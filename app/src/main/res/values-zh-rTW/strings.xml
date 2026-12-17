@@ -574,12 +574,17 @@
     <string name="post_detail_menu_export_pdf">匯出為 PDF</string>
     <string name="post_detail_menu_export_png">匯出為 PNG 圖片</string>
     <string name="post_detail_menu_print">列印 / 存為 PDF</string>
-    <string name="post_export_doc_title">微博詳情</string>
     <string name="post_export_comments_title">留言</string>
-    <string name="post_export_page_fmt">第 %1$d 頁</string>
-    <string name="post_export_truncated">內容過長，僅匯出前面部分。</string>
+    <string name="post_export_page_fmt">第 %1$d / %2$d 頁</string>
+    <string name="post_export_truncated">… 內容過長，已截斷</string>
+    <string name="post_export_footer_app_name">由%1$s匯出</string>
     <string name="post_export_print_job">微博詳情</string>
     <string name="post_export_share_title">分享微博檔案</string>
     <string name="post_export_share_subject">微博詳情</string>
     <string name="post_export_failed">匯出失敗，請重試</string>
+    <string name="settings_export_style_title">匯出樣式</string>
+    <string name="settings_export_header_app_name_title">匯出頁眉顯示應用程式名稱</string>
+    <string name="settings_export_header_app_name_desc">PDF / PNG 首頁頂端顯示應用程式名稱，不影響本文</string>
+    <string name="settings_export_footer_app_name_title">匯出頁尾顯示應用程式名稱</string>
+    <string name="settings_export_footer_app_name_desc">在每頁 PDF 或長圖底部加入一行來源說明</string>
 </resources>

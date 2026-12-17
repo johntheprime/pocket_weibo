@@ -27,6 +27,8 @@ private val KEY_UI_FONT_SCALE = intPreferencesKey("ui_font_scale_percent")
 private val KEY_POST_FONT_SCALE = intPreferencesKey("post_font_scale_percent")
 private val KEY_COMPOSE_BACK_ACTION = stringPreferencesKey("compose_back_action")
 private val KEY_ORIENTATION_MODE = stringPreferencesKey("orientation_mode")
+private val KEY_EXPORT_HEADER_APP_NAME = booleanPreferencesKey("export_header_app_name")
+private val KEY_EXPORT_FOOTER_APP_NAME = booleanPreferencesKey("export_footer_app_name")
 
 private val KEY_SHAKE_EV_H = intPreferencesKey("shake_rem_evening_h")
 private val KEY_SHAKE_EV_M = intPreferencesKey("shake_rem_evening_m")
@@ -121,6 +123,22 @@ object UiPreferences {
 
     suspend fun setDynamicColor(context: Context, enabled: Boolean) {
         context.uiPreferencesDataStore.edit { it[KEY_DYNAMIC_COLOR] = enabled }
+    }
+
+    /** F-090: show the app name as a small eyebrow header on exported PDFs/PNGs (default on). */
+    fun exportHeaderAppNameFlow(context: Context): Flow<Boolean> =
+        context.uiPreferencesDataStore.data.map { prefs -> prefs[KEY_EXPORT_HEADER_APP_NAME] ?: true }
+
+    suspend fun setExportHeaderAppName(context: Context, enabled: Boolean) {
+        context.uiPreferencesDataStore.edit { it[KEY_EXPORT_HEADER_APP_NAME] = enabled }
+    }
+
+    /** F-090: optional app-name footnote on exported PDFs/PNGs (default off). */
+    fun exportFooterAppNameFlow(context: Context): Flow<Boolean> =
+        context.uiPreferencesDataStore.data.map { prefs -> prefs[KEY_EXPORT_FOOTER_APP_NAME] == true }
+
+    suspend fun setExportFooterAppName(context: Context, enabled: Boolean) {
+        context.uiPreferencesDataStore.edit { it[KEY_EXPORT_FOOTER_APP_NAME] = enabled }
     }
 
     /** UI text size (percent). Scales every `sp` value through the root LocalDensity. */

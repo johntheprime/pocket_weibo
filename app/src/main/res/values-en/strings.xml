@@ -574,12 +574,17 @@
     <string name="post_detail_menu_export_pdf">Export as PDF</string>
     <string name="post_detail_menu_export_png">Export as PNG image</string>
     <string name="post_detail_menu_print">Print / Save as PDF</string>
-    <string name="post_export_doc_title">Post</string>
     <string name="post_export_comments_title">Comments</string>
-    <string name="post_export_page_fmt">Page %1$d</string>
-    <string name="post_export_truncated">Content is too long; only the beginning was exported.</string>
+    <string name="post_export_page_fmt">Page %1$d / %2$d</string>
+    <string name="post_export_truncated">… content truncated</string>
+    <string name="post_export_footer_app_name">Exported from %1$s</string>
     <string name="post_export_print_job">Post</string>
     <string name="post_export_share_title">Share post file</string>
     <string name="post_export_share_subject">Post</string>
     <string name="post_export_failed">Export failed. Please try again.</string>
+    <string name="settings_export_style_title">Export style</string>
+    <string name="settings_export_header_app_name_title">Show app name in export header</string>
+    <string name="settings_export_header_app_name_desc">Small app-name eyebrow at the top of the first PDF page or PNG</string>
+    <string name="settings_export_footer_app_name_title">Show app name in export footer</string>
+    <string name="settings_export_footer_app_name_desc">Add a source line to every PDF page or the bottom of the PNG</string>
 </resources>

@@ -7,7 +7,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.os.Bundle
 import android.os.CancellationSignal
@@ -25,6 +27,9 @@ import com.pocketweibo.R
 import com.pocketweibo.ui.util.findActivity
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.min
 
 /** One visible comment, rendered below the post body in exported documents. */
 data class PostExportComment(
@@ -42,8 +47,15 @@ data class PostExportData(
     val comments: List<PostExportComment>,
 )
 
+/** F-090: user-controlled branding in the exported document. */
+data class PostExportOptions(
+    val headerAppName: Boolean,
+    val footerAppName: Boolean,
+)
+
 data class PostExportLabels(
-    val title: String,
+    val headerAppName: String?,
+    val footerAppName: String?,
     val commentsTitle: String,
     val pageFormat: String,
     val truncated: String,
@@ -53,104 +65,125 @@ data class PostExportLabels(
 data class RenderedPdf(val bytes: ByteArray, val pageCount: Int)
 
 /**
- * Renders one post as a PDF or a tall PNG, or sends it to the system print service.
- * All formats share the same measured ops so the print preview matches the exported PDF.
+ * Renders one post as a warm-paper, editorial-style PDF or tall PNG, or sends it to the system
+ * print service. All formats share the same measured ops so print preview matches the PDF.
  */
 object PostExport {
     const val PDF_MIME = "application/pdf"
     const val PNG_MIME = "image/png"
 
-    private const val PDF_PAGE_WIDTH = 595
-    private const val PDF_PAGE_HEIGHT = 842
-    private const val PDF_MARGIN = 36f
+    // Logical page units are PDF points; PNG uses the same coordinates scaled to 1080 px wide.
+    private const val PAGE_WIDTH = 595
+    private const val PAGE_HEIGHT = 842
+    private const val LEFT = 40f
+    private const val RIGHT = (PAGE_WIDTH - 40).toFloat()
+    private const val CONTENT_WIDTH = RIGHT - LEFT
+    private const val TOP = 40f
+    private const val BOTTOM = 806f
+    private const val FOOTER_RULE_Y = 812f
+    private const val FOOTER_BASELINE = 825f
     private const val PNG_WIDTH = 1080
-    private const val PNG_MARGIN = 56f
-    private const val PNG_MAX_CONTENT_HEIGHT = 12_000f
+    private const val PNG_SCALE = PNG_WIDTH / PAGE_WIDTH.toFloat()
+    private const val PNG_MAX_HEIGHT = 12_000
+    private const val IMAGE_MAX_HEIGHT = 260f
 
-    fun labels(context: Context): PostExportLabels = PostExportLabels(
-        title = context.getString(R.string.post_export_doc_title),
-        commentsTitle = context.getString(R.string.post_export_comments_title),
-        pageFormat = context.getString(R.string.post_export_page_fmt),
-        truncated = context.getString(R.string.post_export_truncated),
-        printJob = context.getString(R.string.post_export_print_job),
-    )
+    private val PAPER = Color.parseColor("#FFFCF7")
+    private val INK = Color.parseColor("#1F2328")
+    private val SECONDARY = Color.parseColor("#5B6470")
+    private val MUTED = Color.parseColor("#6B7280")
+    private val ACCENT = Color.parseColor("#B93F13")
+    private val ACCENT_SOFT = Color.parseColor("#FBEDE6")
+    private val DIVIDER = Color.parseColor("#E4DED4")
+
+    fun labels(context: Context, options: PostExportOptions): PostExportLabels {
+        val appName = context.getString(R.string.app_name)
+        return PostExportLabels(
+            headerAppName = if (options.headerAppName) appName.uppercase(Locale.getDefault()) else null,
+            footerAppName = if (options.footerAppName) {
+                context.getString(R.string.post_export_footer_app_name, appName)
+            } else {
+                null
+            },
+            commentsTitle = context.getString(R.string.post_export_comments_title),
+            pageFormat = context.getString(R.string.post_export_page_fmt),
+            truncated = context.getString(R.string.post_export_truncated),
+            printJob = context.getString(R.string.post_export_print_job),
+        )
+    }
 
     fun renderPdf(labels: PostExportLabels, data: PostExportData): RenderedPdf {
-        val contentWidth = (PDF_PAGE_WIDTH - 2 * PDF_MARGIN).toFloat()
-        val ops = buildOps(
-            labels = labels,
-            data = data,
-            scale = 1f,
-            contentWidth = contentWidth,
-            maxImageHeight = 300f,
-            maxContentHeight = null,
-        )
+        val ops = buildOps(labels, data, maxContentHeight = null)
+        val pages = paginate(ops)
         val document = PdfDocument()
-        val footerPaint = textPaint(9f, Color.GRAY, bold = false)
-        var pageNumber = 1
-        var page = document.startPage(
-            PdfDocument.PageInfo.Builder(PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, pageNumber).create()
-        )
-        var canvas = page.canvas
-        var y = PDF_MARGIN
+        val pagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = PAPER
+            style = Paint.Style.FILL
+        }
+        val rulePaint = rulePaint(0.5f)
+        val footerPaint = textPaint(8f, MUTED, bold = false)
 
-        fun finishPage(target: PdfDocument.Page, targetCanvas: Canvas, number: Int) {
-            targetCanvas.drawText(
-                String.format(labels.pageFormat, number),
-                PDF_MARGIN,
-                PDF_PAGE_HEIGHT - PDF_MARGIN / 2f,
+        pages.forEachIndexed { index, range ->
+            val page = document.startPage(
+                PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, index + 1).create(),
+            )
+            val canvas = page.canvas
+            canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), PAGE_HEIGHT.toFloat(), pagePaint)
+            var y = TOP
+            for (i in range) {
+                ops[i].draw(canvas, LEFT, y)
+                y += ops[i].height
+            }
+            canvas.drawLine(LEFT, FOOTER_RULE_Y, RIGHT, FOOTER_RULE_Y, rulePaint)
+            labels.footerAppName?.let { canvas.drawText(it, LEFT, FOOTER_BASELINE, footerPaint) }
+            val pageNumber = String.format(labels.pageFormat, index + 1, pages.size)
+            canvas.drawText(
+                pageNumber,
+                RIGHT - footerPaint.measureText(pageNumber),
+                FOOTER_BASELINE,
                 footerPaint,
             )
-            document.finishPage(target)
+            document.finishPage(page)
         }
-
-        ops.forEach { op ->
-            if (y + op.height > PDF_PAGE_HEIGHT - PDF_MARGIN && y > PDF_MARGIN) {
-                finishPage(page, canvas, pageNumber)
-                pageNumber += 1
-                page = document.startPage(
-                    PdfDocument.PageInfo.Builder(PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, pageNumber).create()
-                )
-                canvas = page.canvas
-                y = PDF_MARGIN
-            }
-            op.draw(canvas, PDF_MARGIN, y)
-            y += op.height
-        }
-        finishPage(page, canvas, pageNumber)
 
         val out = ByteArrayOutputStream()
         document.writeTo(out)
         document.close()
-        return RenderedPdf(out.toByteArray(), pageNumber)
+        return RenderedPdf(out.toByteArray(), pages.size)
     }
 
     fun renderPng(labels: PostExportLabels, data: PostExportData): ByteArray {
-        val contentWidth = (PNG_WIDTH - 2 * PNG_MARGIN).toFloat()
+        val reserve = if (labels.footerAppName == null) 22f else 34f
+        val maxLogicalHeight = PNG_MAX_HEIGHT / PNG_SCALE
         val ops = buildOps(
-            labels = labels,
-            data = data,
-            scale = 2.4f,
-            contentWidth = contentWidth,
-            maxImageHeight = 760f,
-            maxContentHeight = PNG_MAX_CONTENT_HEIGHT,
+            labels,
+            data,
+            maxContentHeight = maxLogicalHeight - TOP - reserve - 26f,
         )
-        val height = (PNG_MARGIN * 2 + ops.sumOf { it.height.toDouble() }).toInt()
-        val bitmap = Bitmap.createBitmap(PNG_WIDTH, height, Bitmap.Config.ARGB_8888)
+        val contentHeight = ops.sumOf { it.height.toDouble() }.toFloat()
+        val logicalHeight = min(maxLogicalHeight, TOP + contentHeight + reserve)
+        val bitmapHeight = ceil(logicalHeight * PNG_SCALE).toInt().coerceAtMost(PNG_MAX_HEIGHT)
+        val bitmap = Bitmap.createBitmap(PNG_WIDTH, bitmapHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(Color.WHITE)
-        var y = PNG_MARGIN
+        canvas.drawColor(PAPER)
+        canvas.save()
+        canvas.scale(PNG_SCALE, PNG_SCALE)
+        var y = TOP
         ops.forEach { op ->
-            op.draw(canvas, PNG_MARGIN, y)
+            op.draw(canvas, LEFT, y)
             y += op.height
         }
+        labels.footerAppName?.let {
+            canvas.drawText(it, LEFT, logicalHeight - 12f, textPaint(8f, MUTED, bold = false))
+        }
+        canvas.restore()
+
         val out = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         bitmap.recycle()
         return out.toByteArray()
     }
 
-    /** Starts the system print flow. Returns the rendered page count, or null if printing is unavailable. */
+    /** Starts the system print flow using the same PDF layout as [renderPdf]. */
     fun print(
         context: Context,
         labels: PostExportLabels,
@@ -219,33 +252,76 @@ object PostExport {
         context.startActivity(Intent.createChooser(intent, chooserTitle))
     }
 
-    private data class DrawOp(val height: Float, val draw: (Canvas, Float, Float) -> Unit)
+    private data class DrawOp(
+        val height: Float,
+        val draw: (Canvas, Float, Float) -> Unit,
+        val groupId: Int = -1,
+    )
 
     private fun textPaint(size: Float, color: Int, bold: Boolean) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size
         this.color = color
-        isFakeBoldText = bold
+        typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+    }
+
+    private fun rulePaint(width: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DIVIDER
+        strokeWidth = width
+    }
+
+    private fun fillPaint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color
+        style = Paint.Style.FILL
+    }
+
+    /** Keeps ops with the same non-negative group id on one page (comment rows, etc.). */
+    private fun paginate(ops: List<DrawOp>): List<IntRange> {
+        val pages = mutableListOf<IntRange>()
+        var start = 0
+        var y = TOP
+        var i = 0
+        while (i < ops.size) {
+            val groupId = ops[i].groupId
+            var groupEnd = i + 1
+            if (groupId >= 0) {
+                while (groupEnd < ops.size && ops[groupEnd].groupId == groupId) groupEnd++
+            }
+            val blockHeight = (i until groupEnd).sumOf { ops[it].height.toDouble() }.toFloat()
+            if (y + blockHeight > BOTTOM && y > TOP + 0.5f) {
+                pages += start until i
+                start = i
+                y = TOP
+                continue
+            }
+            y += ops[i].height
+            i++
+        }
+        pages += start until ops.size
+        return pages.filter { it.first < it.last }.ifEmpty { listOf(0 until 0) }
     }
 
     private fun buildOps(
         labels: PostExportLabels,
         data: PostExportData,
-        scale: Float,
-        contentWidth: Float,
-        maxImageHeight: Float,
         maxContentHeight: Float?,
     ): List<DrawOp> {
         val ops = mutableListOf<DrawOp>()
-        val titlePaint = textPaint(18f * scale, Color.rgb(0x22, 0x22, 0x22), bold = true)
-        val bodyPaint = textPaint(13f * scale, Color.rgb(0x22, 0x22, 0x22), bold = false)
-        val metaPaint = textPaint(11f * scale, Color.GRAY, bold = false)
-        val commentPaint = textPaint(12f * scale, Color.rgb(0x33, 0x33, 0x33), bold = false)
-        val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.LTGRAY
-            strokeWidth = 1f
-        }
+        val rule = rulePaint(0.75f)
+        val headerPaint = textPaint(9f, ACCENT, bold = true)
+        val authorPaint = textPaint(16f, INK, bold = true)
+        val metaPaint = textPaint(9.5f, SECONDARY, bold = false)
+        val bodyPaint = textPaint(12f, INK, bold = false)
+        val sectionPaint = textPaint(10.5f, ACCENT, bold = true)
+        val commentAuthorPaint = textPaint(10.5f, INK, bold = true)
+        val commentTimePaint = textPaint(8.5f, SECONDARY, bold = false)
+        val commentBodyPaint = textPaint(10.5f, INK, bold = false)
+        val truncationPaint = textPaint(9f, ACCENT, bold = true)
+        val accentFill = fillPaint(ACCENT)
+        val bannerFill = fillPaint(ACCENT_SOFT)
+
         var used = 0f
         var truncated = false
+        var nextGroup = 1
 
         fun add(op: DrawOp) {
             if (maxContentHeight != null && used + op.height > maxContentHeight) {
@@ -256,11 +332,23 @@ object PostExport {
             used += op.height
         }
 
-        fun textOps(text: String, paint: TextPaint): List<DrawOp> {
+        fun addGap(height: Float, groupId: Int = -1) {
+            add(DrawOp(height, { _, _, _ -> Unit }, groupId))
+        }
+
+        fun textOps(
+            text: String,
+            paint: TextPaint,
+            spacing: Float,
+            width: Float = CONTENT_WIDTH,
+            dx: Float = 0f,
+            alignment: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL,
+            groupId: Int = -1,
+        ): List<DrawOp> {
             if (text.isBlank()) return emptyList()
-            val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, contentWidth.toInt())
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                .setLineSpacing(0f, 1.12f)
+            val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt())
+                .setAlignment(alignment)
+                .setLineSpacing(0f, spacing)
                 .setIncludePad(false)
                 .build()
             return (0 until layout.lineCount).map { index ->
@@ -268,60 +356,111 @@ object PostExport {
                 val end = layout.getLineEnd(index)
                 val baselineOffset = -layout.getLineAscent(index)
                 val lineHeight = (layout.getLineBottom(index) - layout.getLineTop(index)).toFloat()
-                DrawOp(lineHeight) { canvas, x, y ->
-                    canvas.drawText(text, start, end, x, y + baselineOffset, paint)
-                }
+                DrawOp(lineHeight, { canvas, x, y ->
+                    canvas.drawText(text, start, end, x + dx, y + baselineOffset, paint)
+                }, groupId)
             }
         }
 
-        fun addParagraph(text: String, paint: TextPaint) {
-            textOps(text, paint).forEach { add(it) }
+        fun addText(
+            text: String,
+            paint: TextPaint,
+            spacing: Float,
+            width: Float = CONTENT_WIDTH,
+            dx: Float = 0f,
+            alignment: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL,
+            groupId: Int = -1,
+        ) {
+            textOps(text, paint, spacing, width, dx, alignment, groupId).forEach { add(it) }
         }
 
-        fun addGap(height: Float) {
-            add(DrawOp(height) { _, _, _ -> Unit })
+        // Brand eyebrow: page 1 / top of the long image only, never larger than the content.
+        labels.headerAppName?.let { name ->
+            val baselineOffset = -headerPaint.fontMetrics.ascent
+            add(DrawOp(36f, { canvas, x, y ->
+                canvas.drawText(name, x, y + baselineOffset, headerPaint)
+                canvas.drawLine(x, y + 24f, x + CONTENT_WIDTH, y + 24f, rule)
+            }))
         }
 
-        addParagraph(labels.title, titlePaint)
-        addGap(8f * scale)
-        addParagraph(data.author, bodyPaint)
-        addParagraph(data.time, metaPaint)
-        add(DrawOp(8f * scale) { canvas, x, y ->
-            canvas.drawLine(x, y + 4f * scale, x + contentWidth, y + 4f * scale, dividerPaint)
-        })
-        addGap(8f * scale)
-        addParagraph(data.body, bodyPaint)
+        val authorBaseline = -authorPaint.fontMetrics.ascent
+        add(DrawOp(24f, { canvas, x, y ->
+            canvas.drawRect(x, y + 2f, x + 3f, y + 22f, accentFill)
+            canvas.drawText(data.author, x + 13f, y + authorBaseline, authorPaint)
+        }))
+        addText(data.time, metaPaint, 1.35f, dx = 13f)
+        addGap(10f)
+        addText(data.body, bodyPaint, 1.55f)
 
-        data.images.forEach { file ->
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.path, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@forEach
-            val fit = minOf(contentWidth / bounds.outWidth, maxImageHeight / bounds.outHeight)
-            val dstWidth = bounds.outWidth * fit
-            val dstHeight = bounds.outHeight * fit
-            addGap(10f * scale)
-            add(DrawOp(dstHeight) { canvas, x, y ->
-                decodeScaled(file, dstWidth, dstHeight)?.let { bitmap ->
-                    canvas.drawBitmap(bitmap, null, RectF(x, y, x + dstWidth, y + dstHeight), null)
-                    bitmap.recycle()
-                }
-            })
+        if (data.images.isNotEmpty()) {
+            addGap(16f)
+            data.images.forEachIndexed { index, file ->
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.path, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@forEachIndexed
+                val fit = min(CONTENT_WIDTH / bounds.outWidth, IMAGE_MAX_HEIGHT / bounds.outHeight)
+                val dstWidth = bounds.outWidth * fit
+                val dstHeight = bounds.outHeight * fit
+                if (index > 0) addGap(12f)
+                add(DrawOp(dstHeight, { canvas, x, y ->
+                    drawImage(canvas, file, x, y, dstWidth, dstHeight)
+                }))
+            }
+            addGap(20f)
         }
 
         if (data.comments.isNotEmpty()) {
-            addGap(16f * scale)
-            addParagraph(labels.commentsTitle, titlePaint)
+            add(DrawOp(1f, { canvas, x, y ->
+                canvas.drawLine(x, y + 0.5f, x + CONTENT_WIDTH, y + 0.5f, rule)
+            }))
+            addGap(14f)
+            addText(labels.commentsTitle, sectionPaint, 1.3f)
+            addGap(10f)
             data.comments.forEach { comment ->
-                addGap(10f * scale)
-                addParagraph("${comment.author}  ${comment.time}", metaPaint)
-                addParagraph(comment.body, commentPaint)
+                val group = nextGroup++
+                val authorMetaBaseline = -commentAuthorPaint.fontMetrics.ascent
+                val timeBaseline = -commentTimePaint.fontMetrics.ascent
+                add(DrawOp(14f, { canvas, x, y ->
+                    canvas.drawText(comment.author, x, y + authorMetaBaseline, commentAuthorPaint)
+                    val time = comment.time
+                    val timeX = x + CONTENT_WIDTH - 120f - commentTimePaint.measureText(time)
+                    canvas.drawText(time, timeX, y + timeBaseline, commentTimePaint)
+                }, group))
+                addText(comment.body, commentBodyPaint, 1.45f, groupId = group)
+                addGap(8f, group)
+                add(DrawOp(0.5f, { canvas, x, y ->
+                    canvas.drawLine(x, y, x + CONTENT_WIDTH, y, rulePaint(0.5f))
+                }, group))
+                addGap(8f, group)
             }
         }
 
         if (truncated) {
-            ops.addAll(textOps(labels.truncated, metaPaint))
+            ops += DrawOp(26f, { canvas, x, y ->
+                canvas.drawRoundRect(RectF(x, y, x + CONTENT_WIDTH, y + 24f), 6f, 6f, bannerFill)
+                canvas.drawText(labels.truncated, x + 10f, y + 16f, truncationPaint)
+            })
         }
         return ops
+    }
+
+    private fun drawImage(
+        canvas: Canvas,
+        file: File,
+        x: Float,
+        y: Float,
+        width: Float,
+        height: Float,
+    ) {
+        val bitmap = decodeScaled(file, width, height) ?: return
+        val rect = RectF(x, y, x + width, y + height)
+        val path = Path().apply { addRoundRect(rect, 8f, 8f, Path.Direction.CW) }
+        canvas.save()
+        canvas.clipPath(path)
+        canvas.drawBitmap(bitmap, null, rect, null)
+        canvas.restore()
+        canvas.drawRoundRect(rect, 8f, 8f, rulePaint(0.5f))
+        bitmap.recycle()
     }
 
     private fun decodeScaled(file: File, targetWidth: Float, targetHeight: Float): Bitmap? {

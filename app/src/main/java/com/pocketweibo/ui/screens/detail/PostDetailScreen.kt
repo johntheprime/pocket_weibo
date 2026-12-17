@@ -89,6 +89,7 @@ import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.data.export.PostExport
 import com.pocketweibo.data.export.PostExportComment
 import com.pocketweibo.data.export.PostExportData
+import com.pocketweibo.data.export.PostExportOptions
 import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.data.local.entity.PostReminderEntity
 import com.pocketweibo.data.media.ShareCache
@@ -264,7 +265,17 @@ fun PostDetailScreen(
     val detailListState = rememberLazyListState()
     var scrollToNewestCommentAfterSend by remember { mutableStateOf(false) }
 
-    val exportLabels = remember(context) { PostExport.labels(context) }
+    // F-090: export branding follows the same settings used everywhere else in the app.
+    val exportHeaderName by UiPreferences.exportHeaderAppNameFlow(app)
+        .collectAsStateWithLifecycle(initialValue = true)
+    val exportFooterName by UiPreferences.exportFooterAppNameFlow(app)
+        .collectAsStateWithLifecycle(initialValue = false)
+    val exportLabels = remember(context, exportHeaderName, exportFooterName) {
+        PostExport.labels(
+            context,
+            PostExportOptions(exportHeaderName, exportFooterName),
+        )
+    }
 
     fun currentExportData(): PostExportData? {
         val current = post ?: return null
