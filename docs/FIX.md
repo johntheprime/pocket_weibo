@@ -8,6 +8,7 @@ This file records **resolved requirements** and the **standard process** for eve
 
 | Date (UTC) | Requirement | Resolution | Verified | Commit |
 |-------------|---------------|------------|----------|--------|
+| 2026-12-18 | **导出预览点击「自定义」没有反应**：按钮已切换面板状态，但界面仍停留在预览，无法调整作者、时间或品牌选项 | 根因：自定义 `ModalBottomSheet` 组合在全屏预览 `Dialog` 外部，其独立窗口被预览窗口遮挡。将面板移入预览 `Dialog` 内容层级，使面板显示在当前预览之上；实时重绘与面板开关状态保持不变。版本 **3.85.1 (246)**。 | `./gradlew test lint assembleDebug` + `./gradlew assembleRelease` — BUILD SUCCESSFUL（109 项测试通过） | `PENDING` |
 | 2026-12-13 | **话题合并方向相反**：把 A 合并到 B 后，列表里留下的是 A 的名字、B 反而消失，看起来像 B 被并进了 A | 根因：合并只记录 `A → B` 的别名，话题按目标键合并后，显示名仍按「出现次数最多」选取；当 A 的帖子更多时，合并后的唯一话题被命名为 A，B 名称从列表消失（详情页还会显示「已合并：#B」）。修复：已有别名并入的话题优先使用目标自身的写法作为显示名，仅当目标写法从未在正文出现时才退回按出现次数选取；未合并话题的显示名规则不变，取消合并后恢复原样。新增 `TopicsDerivationTest` 覆盖合并/取消合并/链式合并的显示名与帖子归属。版本 **3.80.6 (240)**。 | `./gradlew test lint assembleDebug assembleRelease` — BUILD SUCCESSFUL | `6bf9fce` |
 | 2026-12-06 | **设置页分组分隔与标题间距仍不清晰**：分组间隔不够明显，分组标题上下留白不均匀 | 设置分组标题改为统一的背景标签行：标题文字上下留白对称（垂直 12dp），非首组在标题前增加 16dp 背景间距形成清晰组间分隔，首组不额外加间距；分组内容保持白色卡片，组与组之间通过背景底色留白分隔，不再依赖细线。版本 **3.80.5 (239)**。 | `./gradlew test lint assembleDebug assembleRelease` — BUILD SUCCESSFUL | `2a0962e` |
 | 2026-12-06 | **身份详情页缺少切换当前身份入口**：身份列表可激活，但进入身份详情页后看不到当前状态，也无法直接设为当前身份 | 身份详情页（查看模式、已有身份）展示当前状态：当前身份显示“当前身份”徽标，非当前身份显示“设为当前身份”按钮并调用 `setActiveIdentity` 切换；新增身份/编辑模式不展示。三语言字符串同步。版本 **3.80.4 (238)**。 | `./gradlew test lint assembleDebug assembleRelease` — BUILD SUCCESSFUL | `9ca9a7f` |

@@ -171,37 +171,6 @@ private fun PreviewContentDialog(
         }
     }
 
-    if (showStyleSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showStyleSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 24.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.post_export_preview_style_title),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF1F2328),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-                ExportOptionsContent(
-                    settings = settings,
-                    showResolution = state.format == PostExportFormat.PNG,
-                    onHeaderAppNameChange = onHeaderAppNameChange,
-                    onFooterAppNameChange = onFooterAppNameChange,
-                    onShowAuthorChange = onShowAuthorChange,
-                    onTimeFormatChange = onTimeFormatChange,
-                    onPngResolutionChange = onPngResolutionChange,
-                )
-            }
-        }
-    }
-
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -286,6 +255,39 @@ private fun PreviewContentDialog(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // Compose the sheet inside the full-screen dialog's content. When it lived outside,
+        // its separate window opened behind the preview and Customize appeared to do nothing.
+        if (showStyleSheet) {
+            ModalBottomSheet(
+                onDismissRequest = { showStyleSheet = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 24.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.post_export_preview_style_title),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF1F2328),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    ExportOptionsContent(
+                        settings = settings,
+                        showResolution = state.format == PostExportFormat.PNG,
+                        onHeaderAppNameChange = onHeaderAppNameChange,
+                        onFooterAppNameChange = onFooterAppNameChange,
+                        onShowAuthorChange = onShowAuthorChange,
+                        onTimeFormatChange = onTimeFormatChange,
+                        onPngResolutionChange = onPngResolutionChange,
+                    )
                 }
             }
         }
