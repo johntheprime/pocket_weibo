@@ -50,10 +50,27 @@ data class PostExportData(
     val comments: List<PostExportComment>,
 )
 
-/** F-090: user-controlled branding in the exported document. */
+/** F-092: configurable export timestamp style; [HIDDEN] drops timestamps entirely. */
+enum class ExportTimeFormat(val storageValue: String) {
+    FULL("full"),
+    DATE_ONLY("date"),
+    TIME_ONLY("time"),
+    HIDDEN("hidden");
+
+    companion object {
+        val DEFAULT = FULL
+
+        fun fromStorage(value: String?): ExportTimeFormat =
+            entries.firstOrNull { it.storageValue == value } ?: DEFAULT
+    }
+}
+
+/** F-090 / F-092: user-controlled content and branding in the exported document. */
 data class PostExportOptions(
     val headerAppName: Boolean,
     val footerAppName: Boolean,
+    val showAuthor: Boolean = true,
+    val timeFormat: ExportTimeFormat = ExportTimeFormat.DEFAULT,
 )
 
 /** Configurable PNG long-image width; PDF output stays vector and scale-independent. */
@@ -466,31 +483,46 @@ object PostExport {
         }
 
         // Author + clean, weekday-free timestamp. Right-align the date when it fits; otherwise
-        // tuck it under the author name so long names never collide with the date.
+        // tuck it under the author name so long names never collide with the date. F-092: either
+        // the author or the timestamp may be blank (hidden in export settings).
+        val hasAuthor = data.author.isNotBlank()
+        val hasTime = data.time.isNotBlank()
         val authorBaseline = -authorPaint.fontMetrics.ascent
         val postTimeBaseline = -postTimePaint.fontMetrics.ascent
         val authorWidth = authorPaint.measureText(data.author)
         val postTimeWidth = postTimePaint.measureText(data.time)
-        val dateBesideAuthor = 13f + authorWidth + 16f + postTimeWidth <= CONTENT_WIDTH
-        if (dateBesideAuthor) {
-            add(DrawOp(28f, { canvas, x, y ->
-                canvas.drawRect(x, y + 2f, x + 3f, y + 22f, accentFill)
-                canvas.drawText(data.author, x + 13f, y + authorBaseline, authorPaint)
-                canvas.drawText(
-                    data.time,
-                    x + CONTENT_WIDTH - postTimeWidth,
-                    y + authorBaseline,
-                    postTimePaint,
-                )
-            }))
-        } else {
-            add(DrawOp(24f, { canvas, x, y ->
-                canvas.drawRect(x, y + 2f, x + 3f, y + 22f, accentFill)
-                canvas.drawText(data.author, x + 13f, y + authorBaseline, authorPaint)
-            }))
-            add(DrawOp(16f, { canvas, x, y ->
-                canvas.drawText(data.time, x + 13f, y + postTimeBaseline, postTimePaint)
-            }))
+        val dateBesideAuthor = hasAuthor && hasTime &&
+            13f + authorWidth + 16f + postTimeWidth <= CONTENT_WIDTH
+        when {
+            dateBesideAuthor -> {
+                add(DrawOp(28f, { canvas, x, y ->
+                    canvas.drawRect(x, y + 2f, x + 3f, y + 22f, accentFill)
+                    canvas.drawText(data.author, x + 13f, y + authorBaseline, authorPaint)
+                    canvas.drawText(
+                        data.time,
+                        x + CONTENT_WIDTH - postTimeWidth,
+                        y + authorBaseline,
+                        postTimePaint,
+                    )
+                }))
+            }
+            hasAuthor -> {
+                add(DrawOp(28f, { canvas, x, y ->
+                    canvas.drawRect(x, y + 2f, x + 3f, y + 22f, accentFill)
+                    canvas.drawText(data.author, x + 13f, y + authorBaseline, authorPaint)
+                }))
+                if (hasTime) {
+                    add(DrawOp(16f, { canvas, x, y ->
+                        canvas.drawText(data.time, x + 13f, y + postTimeBaseline, postTimePaint)
+                    }))
+                }
+            }
+            hasTime -> {
+                add(DrawOp(22f, { canvas, x, y ->
+                    canvas.drawRect(x, y + 5f, x + 3f, y + 16f, accentFill)
+                    canvas.drawText(data.time, x + 13f, y + 14f, postTimePaint)
+                }))
+            }
         }
         addGap(12f)
         addText(data.body, bodyPaint, 1.55f)
@@ -525,24 +557,37 @@ object PostExport {
                 val commentTimeBaseline = -commentTimePaint.fontMetrics.ascent
                 val commentAuthorWidth = commentAuthorPaint.measureText(comment.author)
                 val commentTimeWidth = commentTimePaint.measureText(comment.time)
-                val timeBesideAuthor = commentAuthorWidth + 12f + commentTimeWidth <= CONTENT_WIDTH
-                if (timeBesideAuthor) {
-                    add(DrawOp(16f, { canvas, x, y ->
-                        canvas.drawText(comment.author, x, y + commentAuthorBaseline, commentAuthorPaint)
-                        canvas.drawText(
-                            comment.time,
-                            x + CONTENT_WIDTH - commentTimeWidth,
-                            y + commentAuthorBaseline,
-                            commentTimePaint,
-                        )
-                    }, group))
-                } else {
-                    add(DrawOp(15f, { canvas, x, y ->
-                        canvas.drawText(comment.author, x, y + commentAuthorBaseline, commentAuthorPaint)
-                    }, group))
-                    add(DrawOp(14f, { canvas, x, y ->
-                        canvas.drawText(comment.time, x, y + commentTimeBaseline, commentTimePaint)
-                    }, group))
+                val hasCommentAuthor = comment.author.isNotBlank()
+                val hasCommentTime = comment.time.isNotBlank()
+                val timeBesideAuthor = hasCommentAuthor && hasCommentTime &&
+                    commentAuthorWidth + 12f + commentTimeWidth <= CONTENT_WIDTH
+                when {
+                    timeBesideAuthor -> {
+                        add(DrawOp(16f, { canvas, x, y ->
+                            canvas.drawText(comment.author, x, y + commentAuthorBaseline, commentAuthorPaint)
+                            canvas.drawText(
+                                comment.time,
+                                x + CONTENT_WIDTH - commentTimeWidth,
+                                y + commentAuthorBaseline,
+                                commentTimePaint,
+                            )
+                        }, group))
+                    }
+                    hasCommentAuthor -> {
+                        add(DrawOp(16f, { canvas, x, y ->
+                            canvas.drawText(comment.author, x, y + commentAuthorBaseline, commentAuthorPaint)
+                        }, group))
+                        if (hasCommentTime) {
+                            add(DrawOp(14f, { canvas, x, y ->
+                                canvas.drawText(comment.time, x, y + commentTimeBaseline, commentTimePaint)
+                            }, group))
+                        }
+                    }
+                    hasCommentTime -> {
+                        add(DrawOp(14f, { canvas, x, y ->
+                            canvas.drawText(comment.time, x, y + commentTimeBaseline, commentTimePaint)
+                        }, group))
+                    }
                 }
                 addText(comment.body, commentBodyPaint, 1.45f, groupId = group)
                 if (index < data.comments.lastIndex) {

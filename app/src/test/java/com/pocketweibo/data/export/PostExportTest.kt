@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.pocketweibo.R
+import com.pocketweibo.ui.util.formatExportCommentTime
+import com.pocketweibo.ui.util.formatExportPostTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -83,6 +85,50 @@ class PostExportTest {
         assertEquals(PngResolution.HIGH, PngResolution.fromStorage("1620"))
         assertEquals(PngResolution.ULTRA, PngResolution.fromStorage("bogus"))
     }
+
+    @Test
+    fun renderPng_hidingAuthorAndTimeShrinksLayout() {
+        val labels = PostExport.labels(context, PostExportOptions(true, false))
+        val full = PostExport.renderPng(labels, samplePost(), PngResolution.STANDARD)
+        val hidden = PostExport.renderPng(
+            labels,
+            samplePost().copy(
+                author = "",
+                time = "",
+                comments = listOf(PostExportComment("李白", "", "好诗！")),
+            ),
+            PngResolution.STANDARD,
+        )
+        assertTrue(pngHeight(hidden) < pngHeight(full))
+    }
+
+    @Test
+    fun exportTimeFormat_parsesStorageAndDefaultsToFull() {
+        assertEquals(ExportTimeFormat.FULL, ExportTimeFormat.fromStorage(null))
+        assertEquals(ExportTimeFormat.FULL, ExportTimeFormat.fromStorage("bogus"))
+        assertEquals(ExportTimeFormat.DATE_ONLY, ExportTimeFormat.fromStorage("date"))
+        assertEquals(ExportTimeFormat.TIME_ONLY, ExportTimeFormat.fromStorage("time"))
+        assertEquals(ExportTimeFormat.HIDDEN, ExportTimeFormat.fromStorage("hidden"))
+    }
+
+    @Test
+    fun formatExportTime_respectsConfiguredFormat() {
+        val ts = 1_700_000_000_000L
+        val resources = context.resources
+        assertEquals("", resources.formatExportPostTime(ts, ExportTimeFormat.HIDDEN))
+        assertEquals("", resources.formatExportCommentTime(ts, ExportTimeFormat.HIDDEN))
+        val dateOnly = resources.formatExportPostTime(ts, ExportTimeFormat.DATE_ONLY)
+        val timeOnly = resources.formatExportPostTime(ts, ExportTimeFormat.TIME_ONLY)
+        assertTrue(dateOnly.isNotBlank())
+        assertTrue(timeOnly.isNotBlank())
+        assertTrue(dateOnly != timeOnly)
+    }
+
+    private fun pngHeight(bytes: ByteArray): Int =
+        ((bytes[20].toInt() and 0xFF) shl 24) or
+            ((bytes[21].toInt() and 0xFF) shl 16) or
+            ((bytes[22].toInt() and 0xFF) shl 8) or
+            (bytes[23].toInt() and 0xFF)
 
     private fun pngWidth(bytes: ByteArray): Int =
         ((bytes[16].toInt() and 0xFF) shl 24) or

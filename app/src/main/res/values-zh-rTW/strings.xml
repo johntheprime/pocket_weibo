@@ -584,12 +584,16 @@
     <string name="post_export_failed">匯出失敗，請重試</string>
     <string name="post_export_time_post_format">yyyy年M月d日 HH:mm</string>
     <string name="post_export_time_comment_format">M月d日 HH:mm</string>
+    <string name="post_export_time_date_format">yyyy年M月d日</string>
+    <string name="post_export_time_time_format">HH:mm</string>
     <string name="post_export_preview_title">匯出預覽</string>
     <string name="post_export_preview_generating">正在產生預覽…</string>
     <string name="post_export_preview_share">分享</string>
     <string name="post_export_preview_close">關閉預覽</string>
+    <string name="post_export_preview_customize">自訂</string>
+    <string name="post_export_preview_style_title">匯出樣式</string>
     <string name="settings_export_settings_title">微博匯出設定</string>
-    <string name="settings_export_settings_subtitle">PNG 清晰度、頁首頁尾應用程式名稱</string>
+    <string name="settings_export_settings_subtitle">作者、時間格式、應用程式名稱與 PNG 清晰度</string>
     <string name="settings_export_png_section_title">PNG 圖片清晰度</string>
     <string name="settings_export_png_section_desc">僅影響 PNG 長圖；PDF 為向量格式，縮放後依然清晰。</string>
     <string name="settings_export_png_res_standard">標準 · 1080 px</string>
@@ -603,4 +607,13 @@
     <string name="settings_export_header_app_name_desc">PDF / PNG 首頁頂端顯示應用程式名稱，不影響本文</string>
     <string name="settings_export_footer_app_name_title">匯出頁尾顯示應用程式名稱</string>
     <string name="settings_export_footer_app_name_desc">在每頁 PDF 或長圖底部加入一行來源說明</string>
+    <string name="settings_export_content_section_title">內容</string>
+    <string name="settings_export_show_author_title">顯示作者</string>
+    <string name="settings_export_show_author_desc">在本文上方顯示微博作者暱稱，關閉後本文直接開始</string>
+    <string name="settings_export_time_section_title">時間格式</string>
+    <string name="settings_export_time_format_desc">微博與留言的匯出時間格式；選擇「不顯示」將隱藏所有時間</string>
+    <string name="settings_export_time_format_full">日期時間</string>
+    <string name="settings_export_time_format_date">僅日期</string>
+    <string name="settings_export_time_format_time">僅時間</string>
+    <string name="settings_export_time_format_hidden">不顯示</string>
 </resources>

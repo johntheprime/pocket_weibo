@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.pocketweibo.data.export.ExportTimeFormat
 import com.pocketweibo.data.export.PngResolution
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -31,6 +32,8 @@ private val KEY_ORIENTATION_MODE = stringPreferencesKey("orientation_mode")
 private val KEY_EXPORT_HEADER_APP_NAME = booleanPreferencesKey("export_header_app_name")
 private val KEY_EXPORT_FOOTER_APP_NAME = booleanPreferencesKey("export_footer_app_name")
 private val KEY_EXPORT_PNG_RESOLUTION = stringPreferencesKey("export_png_resolution")
+private val KEY_EXPORT_SHOW_AUTHOR = booleanPreferencesKey("export_show_author")
+private val KEY_EXPORT_TIME_FORMAT = stringPreferencesKey("export_time_format")
 
 private val KEY_SHAKE_EV_H = intPreferencesKey("shake_rem_evening_h")
 private val KEY_SHAKE_EV_M = intPreferencesKey("shake_rem_evening_m")
@@ -151,6 +154,24 @@ object UiPreferences {
 
     suspend fun setExportPngResolution(context: Context, resolution: PngResolution) {
         context.uiPreferencesDataStore.edit { it[KEY_EXPORT_PNG_RESOLUTION] = resolution.storageValue }
+    }
+
+    /** F-092: show the post author in exported PDFs/PNGs (default on). */
+    fun exportShowAuthorFlow(context: Context): Flow<Boolean> =
+        context.uiPreferencesDataStore.data.map { prefs -> prefs[KEY_EXPORT_SHOW_AUTHOR] ?: true }
+
+    suspend fun setExportShowAuthor(context: Context, enabled: Boolean) {
+        context.uiPreferencesDataStore.edit { it[KEY_EXPORT_SHOW_AUTHOR] = enabled }
+    }
+
+    /** F-092: export timestamp format (full date-time by default; can be hidden). */
+    fun exportTimeFormatFlow(context: Context): Flow<ExportTimeFormat> =
+        context.uiPreferencesDataStore.data.map { prefs ->
+            ExportTimeFormat.fromStorage(prefs[KEY_EXPORT_TIME_FORMAT])
+        }
+
+    suspend fun setExportTimeFormat(context: Context, format: ExportTimeFormat) {
+        context.uiPreferencesDataStore.edit { it[KEY_EXPORT_TIME_FORMAT] = format.storageValue }
     }
 
     /** UI text size (percent). Scales every `sp` value through the root LocalDensity. */

@@ -86,6 +86,7 @@ import com.pocketweibo.data.media.VoiceRecordingController
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pocketweibo.R
 import com.pocketweibo.PocketWeiboApp
+import com.pocketweibo.data.export.ExportTimeFormat
 import com.pocketweibo.data.export.PngResolution
 import com.pocketweibo.data.export.PostExport
 import com.pocketweibo.data.export.PostExportComment
@@ -101,6 +102,7 @@ import com.pocketweibo.data.prefs.nextShakeReminderFireAtMillis
 import com.pocketweibo.data.media.PostAttachmentStorage
 import com.pocketweibo.ui.components.Avatar
 import com.pocketweibo.ui.components.CommentVoiceComposerBar
+import com.pocketweibo.ui.components.ExportSettingsUi
 import com.pocketweibo.ui.components.PostAudioPlayerBar
 import com.pocketweibo.ui.components.PostImageFullscreenViewer
 import com.pocketweibo.ui.components.PostImageGallery
@@ -128,6 +130,7 @@ import com.pocketweibo.ui.util.formatExactTime
 import com.pocketweibo.ui.util.formatExportCommentTime
 import com.pocketweibo.ui.util.formatExportPostTime
 import com.pocketweibo.ui.util.isTodoMarked
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -270,26 +273,43 @@ fun PostDetailScreen(
     val detailListState = rememberLazyListState()
     var scrollToNewestCommentAfterSend by remember { mutableStateOf(false) }
 
-    // F-090/F-091: export branding, PNG resolution, and preview follow app settings.
+    // F-090/F-091/F-092: export customization follows app settings and refreshes the preview live.
     val exportHeaderName by UiPreferences.exportHeaderAppNameFlow(app)
         .collectAsStateWithLifecycle(initialValue = true)
     val exportFooterName by UiPreferences.exportFooterAppNameFlow(app)
         .collectAsStateWithLifecycle(initialValue = false)
+    val exportShowAuthor by UiPreferences.exportShowAuthorFlow(app)
+        .collectAsStateWithLifecycle(initialValue = true)
+    val exportTimeFormat by UiPreferences.exportTimeFormatFlow(app)
+        .collectAsStateWithLifecycle(initialValue = ExportTimeFormat.DEFAULT)
     val exportPngResolution by UiPreferences.exportPngResolutionFlow(app)
         .collectAsStateWithLifecycle(initialValue = PngResolution.DEFAULT)
+    val exportSettings = ExportSettingsUi(
+        headerAppName = exportHeaderName,
+        footerAppName = exportFooterName,
+        showAuthor = exportShowAuthor,
+        timeFormat = exportTimeFormat,
+        pngResolution = exportPngResolution,
+    )
     val exportLabels = remember(context, exportHeaderName, exportFooterName) {
         PostExport.labels(
             context,
             PostExportOptions(exportHeaderName, exportFooterName),
         )
     }
+    var exportFormat by remember { mutableStateOf<PostExportFormat?>(null) }
     var exportPreviewState by remember { mutableStateOf<PostExportPreviewState?>(null) }
+    var exportRefreshing by remember { mutableStateOf(false) }
 
     fun currentExportData(): PostExportData? {
         val current = post ?: return null
         return PostExportData(
-            author = context.identityDisplayName(current.identityName),
-            time = context.resources.formatExportPostTime(current.createdAt),
+            author = if (exportShowAuthor) {
+                context.identityDisplayName(current.identityName)
+            } else {
+                ""
+            },
+            time = context.resources.formatExportPostTime(current.createdAt, exportTimeFormat),
             body = current.content,
             images = PostAttachmentStorage.parseStoredPaths(current.imageUris)
                 .map { PostAttachmentStorage.fileForRelativePath(context, it) }
@@ -297,7 +317,7 @@ fun PostDetailScreen(
             comments = visibleComments.map { comment ->
                 PostExportComment(
                     author = context.identityDisplayName(comment.identityName),
-                    time = context.resources.formatExportCommentTime(comment.createdAt),
+                    time = context.resources.formatExportCommentTime(comment.createdAt, exportTimeFormat),
                     body = postOrCommentBodyForDisplay(
                         comment.content,
                         comment.audioPath,
@@ -317,32 +337,59 @@ fun PostDetailScreen(
     }
 
     fun startExportPreview(format: PostExportFormat) {
-        val data = currentExportData() ?: return
+        exportRefreshing = false
+        exportFormat = format
         exportPreviewState = PostExportPreviewState.Loading(format)
-        scope.launch {
-            val rendered = withContext(Dispatchers.IO) {
-                runCatching {
-                    when (format) {
-                        PostExportFormat.PDF -> {
-                            val pdf = PostExport.renderPdf(exportLabels, data)
-                            PostExportPreview.Pdf(
-                                bytes = pdf.bytes,
-                                previewFile = PostExport.writePreviewPdf(context, pdf.bytes),
-                                pageCount = pdf.pageCount,
-                            )
-                        }
-                        PostExportFormat.PNG -> PostExportPreview.Png(
-                            PostExport.renderPng(exportLabels, data, exportPngResolution),
+    }
+
+    // Renders the preview whenever the export starts or any customization option changes, so
+    // the preview always reflects the latest persisted settings without a round trip.
+    LaunchedEffect(
+        exportFormat,
+        exportPreviewState == null,
+        exportHeaderName,
+        exportFooterName,
+        exportShowAuthor,
+        exportTimeFormat,
+        exportPngResolution,
+        post,
+        visibleComments,
+    ) {
+        val format = exportFormat ?: return@LaunchedEffect
+        val data = currentExportData() ?: return@LaunchedEffect
+        val currentState = exportPreviewState
+        if (currentState is PostExportPreviewState.Loading) {
+            exportRefreshing = false
+        } else {
+            exportRefreshing = true
+        }
+        val rendered = withContext(Dispatchers.IO) {
+            runCatching {
+                when (format) {
+                    PostExportFormat.PDF -> {
+                        val pdf = PostExport.renderPdf(exportLabels, data)
+                        PostExportPreview.Pdf(
+                            bytes = pdf.bytes,
+                            previewFile = PostExport.writePreviewPdf(context, pdf.bytes),
+                            pageCount = pdf.pageCount,
                         )
                     }
-                }.getOrNull()
-            }
-            exportPreviewState = if (rendered == null) {
-                showExportFailure()
+                    PostExportFormat.PNG -> PostExportPreview.Png(
+                        PostExport.renderPng(exportLabels, data, exportPngResolution),
+                    )
+                }
+            }.getOrElse { error ->
+                if (error is CancellationException) throw error
                 null
-            } else {
-                PostExportPreviewState.Ready(format, rendered)
             }
+        }
+        exportRefreshing = false
+        if (rendered == null) {
+            exportFormat = null
+            exportPreviewState = null
+            showExportFailure()
+        } else {
+            exportPreviewState = PostExportPreviewState.Ready(format, rendered)
         }
     }
 
@@ -656,7 +703,28 @@ fun PostDetailScreen(
 
         PostExportPreviewDialog(
             state = exportPreviewState,
-            onDismiss = { exportPreviewState = null },
+            settings = exportSettings,
+            refreshing = exportRefreshing,
+            onHeaderAppNameChange = { value ->
+                scope.launch { UiPreferences.setExportHeaderAppName(app, value) }
+            },
+            onFooterAppNameChange = { value ->
+                scope.launch { UiPreferences.setExportFooterAppName(app, value) }
+            },
+            onShowAuthorChange = { value ->
+                scope.launch { UiPreferences.setExportShowAuthor(app, value) }
+            },
+            onTimeFormatChange = { value ->
+                scope.launch { UiPreferences.setExportTimeFormat(app, value) }
+            },
+            onPngResolutionChange = { value ->
+                scope.launch { UiPreferences.setExportPngResolution(app, value) }
+            },
+            onDismiss = {
+                exportFormat = null
+                exportPreviewState = null
+                exportRefreshing = false
+            },
             onShare = { format, bytes -> sharePreview(format, bytes) },
         )
     }

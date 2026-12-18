@@ -584,12 +584,16 @@
     <string name="post_export_failed">导出失败，请重试</string>
     <string name="post_export_time_post_format">yyyy年M月d日 HH:mm</string>
     <string name="post_export_time_comment_format">M月d日 HH:mm</string>
+    <string name="post_export_time_date_format">yyyy年M月d日</string>
+    <string name="post_export_time_time_format">HH:mm</string>
     <string name="post_export_preview_title">导出预览</string>
     <string name="post_export_preview_generating">正在生成预览…</string>
     <string name="post_export_preview_share">分享</string>
     <string name="post_export_preview_close">关闭预览</string>
+    <string name="post_export_preview_customize">自定义</string>
+    <string name="post_export_preview_style_title">导出样式</string>
     <string name="settings_export_settings_title">微博导出设置</string>
-    <string name="settings_export_settings_subtitle">PNG 清晰度、页眉页脚应用名称</string>
+    <string name="settings_export_settings_subtitle">作者、时间格式、应用名称与 PNG 清晰度</string>
     <string name="settings_export_png_section_title">PNG 图片清晰度</string>
     <string name="settings_export_png_section_desc">仅影响 PNG 长图；PDF 为矢量格式，缩放后依然清晰。</string>
     <string name="settings_export_png_res_standard">标准 · 1080 px</string>
@@ -603,4 +607,13 @@
     <string name="settings_export_header_app_name_desc">PDF / PNG 首页顶部显示应用名称，不影响正文</string>
     <string name="settings_export_footer_app_name_title">导出页脚显示应用名称</string>
     <string name="settings_export_footer_app_name_desc">在每页 PDF 或长图底部添加一行来源说明</string>
+    <string name="settings_export_content_section_title">内容</string>
+    <string name="settings_export_show_author_title">显示作者</string>
+    <string name="settings_export_show_author_desc">在正文上方显示微博作者昵称，关闭后正文直接开始</string>
+    <string name="settings_export_time_section_title">时间格式</string>
+    <string name="settings_export_time_format_desc">微博与评论的导出时间格式；选择「不显示」将隐藏所有时间</string>
+    <string name="settings_export_time_format_full">日期时间</string>
+    <string name="settings_export_time_format_date">仅日期</string>
+    <string name="settings_export_time_format_time">仅时间</string>
+    <string name="settings_export_time_format_hidden">不显示</string>
 </resources>

@@ -2,6 +2,7 @@ package com.pocketweibo.ui.util
 
 import android.content.res.Resources
 import com.pocketweibo.R
+import com.pocketweibo.data.export.ExportTimeFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -58,23 +59,43 @@ fun Resources.formatExactTime(timestamp: Long): String =
     SimpleDateFormat(getString(R.string.time_full_format), appLocale()).format(Date(timestamp))
 
 /**
- * F-091: export timestamps omit the noisy weekday (e.g. Chinese “星期三”) and use a
- * calmer editorial format that follows the app locale.
+ * F-091 / F-092: export timestamps omit the noisy weekday (e.g. Chinese “星期三”) and use a
+ * calmer editorial format that follows the app locale. Returns an empty string when hidden.
  */
-fun Resources.formatExportPostTime(timestamp: Long): String =
-    SimpleDateFormat(getString(R.string.post_export_time_post_format), appLocale()).format(Date(timestamp))
+fun Resources.formatExportPostTime(
+    timestamp: Long,
+    format: ExportTimeFormat = ExportTimeFormat.FULL,
+): String {
+    val pattern = when (format) {
+        ExportTimeFormat.FULL -> R.string.post_export_time_post_format
+        ExportTimeFormat.DATE_ONLY -> R.string.post_export_time_date_format
+        ExportTimeFormat.TIME_ONLY -> R.string.post_export_time_time_format
+        ExportTimeFormat.HIDDEN -> return ""
+    }
+    return SimpleDateFormat(getString(pattern), appLocale()).format(Date(timestamp))
+}
 
 /** Comment timestamps are compact; older years fall back to the full date to avoid ambiguity. */
-fun Resources.formatExportCommentTime(timestamp: Long): String {
-    val commentYear = java.util.Calendar.getInstance().apply { timeInMillis = timestamp }
-        .get(java.util.Calendar.YEAR)
-    val nowYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
-    val format = if (commentYear == nowYear) {
-        R.string.post_export_time_comment_format
-    } else {
-        R.string.post_export_time_post_format
+fun Resources.formatExportCommentTime(
+    timestamp: Long,
+    format: ExportTimeFormat = ExportTimeFormat.FULL,
+): String {
+    val pattern = when (format) {
+        ExportTimeFormat.FULL -> {
+            val commentYear = java.util.Calendar.getInstance().apply { timeInMillis = timestamp }
+                .get(java.util.Calendar.YEAR)
+            val nowYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+            if (commentYear == nowYear) {
+                R.string.post_export_time_comment_format
+            } else {
+                R.string.post_export_time_post_format
+            }
+        }
+        ExportTimeFormat.DATE_ONLY -> R.string.post_export_time_date_format
+        ExportTimeFormat.TIME_ONLY -> R.string.post_export_time_time_format
+        ExportTimeFormat.HIDDEN -> return ""
     }
-    return SimpleDateFormat(getString(format), appLocale()).format(Date(timestamp))
+    return SimpleDateFormat(getString(pattern), appLocale()).format(Date(timestamp))
 }
 
 /** Absolute date-time for reminder toasts (follows app locale / [R.string.time_full_format]). */

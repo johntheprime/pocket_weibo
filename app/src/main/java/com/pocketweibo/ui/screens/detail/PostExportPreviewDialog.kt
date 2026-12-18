@@ -31,14 +31,22 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,11 +59,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pocketweibo.R
+import com.pocketweibo.data.export.ExportTimeFormat
+import com.pocketweibo.data.export.PngResolution
 import com.pocketweibo.data.export.PostExportFormat
 import com.pocketweibo.data.export.PostExportPreview
 import com.pocketweibo.data.export.PostExportPreviewState
 import com.pocketweibo.data.export.decodePngPreview
 import com.pocketweibo.data.export.renderPdfPreviewPage
+import com.pocketweibo.ui.components.ExportOptionsContent
+import com.pocketweibo.ui.components.ExportSettingsUi
 import com.pocketweibo.ui.components.WeiboTitleBar
 import com.pocketweibo.ui.theme.Background
 import com.pocketweibo.ui.theme.GrayMiddle
@@ -74,12 +86,20 @@ private sealed interface PreviewLoad {
 }
 
 /**
- * F-091: full-screen preview for a rendered post export (PNG long image or paginated PDF),
- * with a share action that writes a timestamped file.
+ * F-091 / F-092: full-screen preview for a rendered post export (PNG long image or paginated
+ * PDF), with a share action that writes a timestamped file and an in-preview customization
+ * sheet that re-renders the preview whenever a setting changes.
  */
 @Composable
 fun PostExportPreviewDialog(
     state: PostExportPreviewState?,
+    settings: ExportSettingsUi,
+    refreshing: Boolean,
+    onHeaderAppNameChange: (Boolean) -> Unit,
+    onFooterAppNameChange: (Boolean) -> Unit,
+    onShowAuthorChange: (Boolean) -> Unit,
+    onTimeFormatChange: (ExportTimeFormat) -> Unit,
+    onPngResolutionChange: (PngResolution) -> Unit,
     onDismiss: () -> Unit,
     onShare: (PostExportFormat, ByteArray) -> Unit,
 ) {
@@ -88,6 +108,13 @@ fun PostExportPreviewDialog(
         is PostExportPreviewState.Loading -> PreviewLoadingDialog()
         is PostExportPreviewState.Ready -> PreviewContentDialog(
             state = state,
+            settings = settings,
+            refreshing = refreshing,
+            onHeaderAppNameChange = onHeaderAppNameChange,
+            onFooterAppNameChange = onFooterAppNameChange,
+            onShowAuthorChange = onShowAuthorChange,
+            onTimeFormatChange = onTimeFormatChange,
+            onPngResolutionChange = onPngResolutionChange,
             onDismiss = onDismiss,
             onShare = onShare,
         )
@@ -122,16 +149,56 @@ private fun PreviewLoadingDialog() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PreviewContentDialog(
     state: PostExportPreviewState.Ready,
+    settings: ExportSettingsUi,
+    refreshing: Boolean,
+    onHeaderAppNameChange: (Boolean) -> Unit,
+    onFooterAppNameChange: (Boolean) -> Unit,
+    onShowAuthorChange: (Boolean) -> Unit,
+    onTimeFormatChange: (ExportTimeFormat) -> Unit,
+    onPngResolutionChange: (PngResolution) -> Unit,
     onDismiss: () -> Unit,
     onShare: (PostExportFormat, ByteArray) -> Unit,
 ) {
     val preview = state.preview
+    var showStyleSheet by remember { mutableStateOf(false) }
     DisposableEffect(preview) {
         onDispose {
             if (preview is PostExportPreview.Pdf) preview.cleanup()
+        }
+    }
+
+    if (showStyleSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showStyleSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 24.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.post_export_preview_style_title),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF1F2328),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+                ExportOptionsContent(
+                    settings = settings,
+                    showResolution = state.format == PostExportFormat.PNG,
+                    onHeaderAppNameChange = onHeaderAppNameChange,
+                    onFooterAppNameChange = onFooterAppNameChange,
+                    onShowAuthorChange = onShowAuthorChange,
+                    onTimeFormatChange = onTimeFormatChange,
+                    onPngResolutionChange = onPngResolutionChange,
+                )
+            }
         }
     }
 
@@ -168,29 +235,56 @@ private fun PreviewContentDialog(
                         is PostExportPreview.Png -> PngPreview(preview)
                         is PostExportPreview.Pdf -> PdfPreview(preview)
                     }
+                    if (refreshing) {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.TopCenter),
+                            color = WeiboOrange,
+                        )
+                    }
                 }
                 Surface(color = Color.White) {
-                    Button(
-                        onClick = { onShare(state.format, preview.bytes) },
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = WeiboOrange,
-                            contentColor = Color.White,
-                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.post_export_preview_share),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
+                        OutlinedButton(
+                            onClick = { showStyleSheet = true },
+                            modifier = Modifier.height(44.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.post_export_preview_customize),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                        Button(
+                            onClick = { onShare(state.format, preview.bytes) },
+                            enabled = !refreshing,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = WeiboOrange,
+                                contentColor = Color.White,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.post_export_preview_share),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
                     }
                 }
             }
