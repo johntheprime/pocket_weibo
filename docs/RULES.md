@@ -1,25 +1,19 @@
-# PocketWeibo — project rules for features, fixes, and releases
+# PocketWeibo — project rules and contracts
 
-These rules apply whenever you ship a **new feature** or a **fix**. Keep the app **bilingual** (Chinese default + English) and keep **versioning** aligned with the kind of change.
+Project-specific rules for features, fixes, and releases. The generic development process (plan → implement → verify → record → commit, commit/versioning rules, refactoring rules, ledger format, testing strategy) lives in the reusable **`app-dev-playbook`** skill: start at `.agents/skills/app-dev-playbook/SKILL.md` and read the reference for the current job. This file owns only what is specific to PocketWeibo; `AGENTS.md` is the compact project profile.
 
 ---
 
-## 0. Workflow for every request (fix, feature, or both)
+## 0. Workflow (project-specific constraints)
 
-Treat **each** user request as one delivery unit. **Always** follow this sequence end to end; do not skip verification or logging.
+Follow `app-dev-playbook` (`references/workflow.md`). Applied to this repo:
 
-| Step | What to do |
-|------|------------|
-| **1. Plan** | Restate the goal, scope (files/areas), and risks. For multi-step work, use a **todo list** in the editor and keep it updated. |
-| **2. Implement** | Make the smallest change that satisfies the request; match existing patterns (`RULES.md`, nearby code). |
-| **3. Verify** | Run **`./gradlew test lint assembleDebug`** — the same command CI runs (and `assembleRelease` when signing/release behavior changes). **Fix failures before you commit.** A passing build is required to treat the request as done. |
-| **4. Record** | Update **`FEATURE.md`** for user-facing product changes and **`FIX.md`** for notable fixes, per the tables/workflows in those files. Bump **`versionName` / `versionCode`** in `app/build.gradle.kts` when shipping (see §2). |
-| **5. Commit** | Create **one git commit per user request** (one fix, one feature, or one combined fix+feature if the user asked for both together). Do **not** mix unrelated requests into the same commit. The commit should reflect a **green** verify step. |
-| **6. Todos** | Mark planning/todo items **completed** (or cancelled if dropped) before ending the session so the next session sees an accurate state. |
-
-**Mixed fix + feature:** If a single request includes both, one commit covering that request is correct. If the user sends **separate** requests, use **separate** commits (each passing tests).
-
-When recording, always add the **commit hash and date**: FEATURE.md status `✅ Done · \`<hash>\` <YYYY-MM-DD>`, FIX.md **Commit** column, REVIEW.md status column.
+- **One delivery unit per user request** = one commit, with the follow-up `docs: record ... hash` commit replacing `PENDING` in the ledger row.
+- **Verify** with `./gradlew test lint assembleDebug` before committing; also run `./gradlew assembleRelease` when touching signing, `app/build.gradle.kts`, or CI/release behavior.
+- **Record** user-facing features in `docs/FEATURE.md` and notable fixes in `docs/FIX.md`, with commit hash and date; update `docs/REVIEW.md` when a finding is resolved. Ledgers are written in Chinese.
+- **Version bump** is required for shippable app changes; docs-only and CI-only changes do **not** bump the version.
+- **Device install** is required after every feature/fix commit when a device is available (docs-only excluded); never take screenshots from the phone. See `AGENTS.md` → Standing rules.
+- Do not push or tag unless the user asks.
 
 ---
 
@@ -38,45 +32,43 @@ PocketWeibo ships in **three languages**: default locale strings live in `app/sr
 
 ---
 
-## 2. Version bumps (`app/build.gradle.kts`)
+## 2. Version bumps (project mechanics)
 
-Semantic **`versionName`** is `MAJOR.MINOR.PATCH`. **`versionCode`** is an integer that **must increase** for every Play/CI APK that should upgrade in place over the previous build (same signing key).
+The semantic/versionCode bump rules are canonical in `app-dev-playbook/references/commits-and-versioning.md` (feature → MINOR, fix → PATCH, breaking → MAJOR, every shippable app change bumps `versionCode` +1; docs-only/CI-only/tooling-only changes do not bump the version).
 
-| Change type | Bump `versionName` | Bump `versionCode` |
-|-------------|--------------------|--------------------|
-| **New user-facing feature** (new behavior, new screen area, new setting, i18n coverage for a whole flow, etc.) | **MINOR** (e.g. `3.1.0` → `3.2.0`) | **+1** (e.g. `101` → `102`) |
-| **Patch / fix** (bugfix, regression, typo, small correction; no new product capability) | **PATCH** (e.g. `3.1.0` → `3.1.1`) | **+1** |
-| **Breaking / major product change** (rare; coordinated release) | **MAJOR** | **+1** |
-
-**Rule of thumb:** if you would describe it in release notes as a **feature**, bump **minor**. If you would describe it as a **fix**, bump **patch**. When unsure and the change is mixed, prefer **minor** if any new user-visible capability ships.
-
-Update only `app/build.gradle.kts` (`versionName` / `versionCode`) unless another file documents the same numbers.
+In this repo, update only `app/build.gradle.kts` (`versionName` / `versionCode`) unless another file documents the same numbers. Keep both as single-line literals because CI and `scripts/build-pocketweibo-release.sh` parse them with `sed`.
 
 ---
 
-## 3. Before you finish (checklist)
+## 3. Before you finish (project checklist)
 
-Aligns with **§0**; use this as a quick pass before commit:
+Generic checklist: `app-dev-playbook/references/workflow.md`. Project-specific pass before commit:
 
-1. Strings: **zh + en** parity for all new/changed UI.
-2. Version: bump **minor** or **patch** (and **versionCode**) per section 2.
-3. Build: **`./gradlew test lint assembleDebug`** green (and `assembleRelease` when touching release/signing behavior).
-4. Product log: **`FEATURE.md`** and/or **`FIX.md`** updated when the change is user-visible or notable.
-5. **Git:** one commit per request, after tests pass.
+1. **Strings:** `values/`, `values-en/`, `values-zh-rTW/` parity for all new/changed UI (`StringParityTest`).
+2. **Version:** bump `versionName` (MINOR/PATCH) and `versionCode` +1 for shippable app changes; no bump for docs/CI/tooling-only.
+3. **Build:** `./gradlew test lint assembleDebug` green; `assembleRelease` when touching signing, `app/build.gradle.kts`, or CI/release behavior.
+4. **Ledgers:** `docs/FEATURE.md` and/or `docs/FIX.md` updated in Chinese with `PENDING` then hash follow-up; `docs/REVIEW.md` status updated if a finding is resolved.
+5. **Data:** schema changes have a registered migration; new persisted fields are written/read by every export/import path and round-trip tested (see §5).
+6. **Device:** install the new build on a connected phone after feature/fix commits when available; no phone screenshots; report if no device is available.
+7. **Hygiene:** one commit per request; no `local.properties`, secrets, keystores, or generated build output; do not push/tag unless asked.
 
 ---
 
-## 4. Documentation map (`docs/`)
+## 4. Documentation map
 
-Only these documents are kept; add new material to the matching one instead of creating a new file.
+Only these documents are kept; add new material to the matching owner instead of creating new files.
 
 | File | Owns |
 |---|---|
-| `RULES.md` | Workflow, bilingual rules, versioning, **backup format contract** (§5) |
-| `FEATURE.md` | Shipped feature ledger (F-xxx, with commit + date), F-010–F-020 design notes, **proposed backlog** |
-| `FIX.md` | Fix ledger (with commit), release / CI / signing notes |
-| `REVIEW.md` | Consolidated engineering review: all review passes, bug register (BUG-xxx), decisions, remaining roadmap |
-| `screenshots/` | README images |
+| `AGENTS.md` | Compact project profile: stack, toolchain, commands, standing rules, gotchas |
+| `.agents/skills/app-dev-playbook/` | Reusable, app-agnostic process: index `SKILL.md` + references (workflow, commits/versioning, documentation, testing/verification, code/refactoring, bootstrap-new-app). Tool-neutral canonical location. |
+| `docs/RULES.md` | Project rules & contracts: localization, version mechanics, **backup format contract** (§5) |
+| `docs/FEATURE.md` | Shipped feature ledger (F-xxx, with commit + date), design notes, **proposed backlog**, reusable pieces |
+| `docs/FIX.md` | Fix ledger (with commit), release / CI / signing notes |
+| `docs/REVIEW.md` | Consolidated engineering review: review passes, bug register (BUG-xxx), decisions, roadmap |
+| `docs/screenshots/` | README images |
+
+`docs/` keeps only these four Markdown files. Generic process changes go in the playbook references; PocketWeibo-specific facts go in `AGENTS.md` / `docs/RULES.md`; never duplicate rules across files.
 
 ---
 
@@ -130,6 +122,10 @@ Human-readable only, with an attached-image count per post; no media files.
 
 ---
 
-## 6. Where this is enforced for Cursor
+## 6. Agent wiring (no duplicated rules)
 
-`.cursor/rules/pocket-weibo-shipping.mdc` is set to **always apply** so agents load these expectations on new features and fixes. This file remains the full reference.
+- `AGENTS.md` is the project profile; `.agents/skills/app-dev-playbook/SKILL.md` is the tool-neutral process index (all references are relative to that directory). Tools that do not auto-discover `.agents/skills` get a thin pointer via `AGENTS.md` / `.cursor/rules/pocket-weibo-shipping.mdc`.
+- `.cursor/rules/pocket-weibo-shipping.mdc` is **always apply** and only points to `AGENTS.md`, the playbook skill, and this file.
+- `.github/pull_request_template.md` mirrors only the project checklist and links here; generic process lives in the skill.
+- Temporary tool directories (`.kilo/`, `.workbuddy/`, `.opencode/`, etc.) are gitignored local scratch only; they must hold at most pointers/links to `AGENTS.md`, the playbook skill, and `docs/` — never requirements or long-term memory.
+- To change a generic rule, edit the owning playbook reference and keep project docs as pointers. To change a project fact/contract, edit `AGENTS.md` or this file and update pointers.

@@ -13,3 +13,8 @@ secrets/*
 
 # Local release APKs produced in repo root (e.g. scripts/build-pocketweibo-release.sh)
 /*.apk
+
+# Temporary agent-tool scratch (ignored; keep only pointers to AGENTS.md / .agents/skills / docs)
+.kilo/
+.workbuddy/
+.opencode/

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Compact, repo-specific guidance for coding agents. Read `docs/RULES.md` §0 and `.cursor/rules/pocket-weibo-shipping.mdc` before shipping user-visible work.
+Compact, repo-specific guidance for coding agents. Before any feature, fix, refactor, release, or docs/ledger update, load the **`app-dev-playbook`** skill (`.agents/skills/app-dev-playbook/SKILL.md`; tool-neutral location — any tool can read it) and read only the reference needed for the job. This file is the project profile (stack, commands, standing rules, gotchas); project-specific rules and format contracts live in `docs/RULES.md`.
 
 ## Project shape
 
@@ -32,9 +32,9 @@ Compact, repo-specific guidance for coding agents. Read `docs/RULES.md` §0 and 
 ```bash
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  # macOS direct Gradle only
 
-./gradlew test assembleDebug          # required verification before commit
+./gradlew test lint assembleDebug     # required verification before commit (CI runs the same)
 ./gradlew :app:testDebugUnitTest --tests 'com.pocketweibo.ui.util.ComposeContentTest'  # focused test
-./gradlew assembleRelease             # when touching signing, app/build.gradle.kts, or CI
+./gradlew assembleRelease             # when touching signing, app/build.gradle.kts, or CI/release behavior
 ./gradlew :app:connectedDebugAndroidTest  # needs a connected device; not part of the normal check
 
 ./scripts/build-pocketweibo-release.sh [--no-copy]  # signed release; needs secrets/github-keystore-secrets.local.txt
@@ -44,18 +44,20 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  
 ./scripts/adb-wireless.sh install-release
 ```
 
-- Use `install-release` when the phone already has a release-signed build; debug and release signatures cannot upgrade over each other.
-- **Never take screenshots (snapshots) of the release build.** If a screenshot of the app is needed, install a debug build first and capture from that — preferably the side-by-side debug build (`./scripts/adb-wireless.sh install-debug`, or `./gradlew assembleDebug -PscreenshotSuffix=.shots`), so the release install on the phone is left untouched.
-- CI (`.github/workflows/ci.yml`) runs `./gradlew test assembleDebug` on pull requests and pushes to `main`. It does not lint; a green run does not replace the local `./gradlew test assembleDebug` check.
+- CI (`.github/workflows/ci.yml`) runs `./gradlew test lint assembleDebug` on pull requests and pushes to `main`. It does not publish releases.
 - Releases (`.github/workflows/build-apk.yml`) run only on `v*` tag pushes or manual dispatch. A tag must match `versionName` (`v3.60.0` for `3.60.0`). Pushing to `main` never publishes a release; do not push or tag unless the user asks.
+- Release/signing workflow details are in `docs/FIX.md`.
 
-## Shipping workflow (mandatory for this repo)
+## Standing rules
 
-- One commit per user request; do not bundle unrelated changes.
-- Bump `versionCode` by 1 for every shippable change. Bump `versionName`: MINOR for a new user-facing feature, PATCH for a fix/small correction.
-- Record user-facing features in `docs/FEATURE.md` (next `F-xxx` row) and notable fixes in `docs/FIX.md`, with the commit hash and date. Engineering findings live in `docs/REVIEW.md`; the backup format contract is `docs/RULES.md` §5. Keep `docs/` to these four files. The ledgers are written in Chinese; match the existing table style.
-- Verify with `./gradlew test lint assembleDebug` before committing. Also run `./gradlew assembleRelease` when touching signing, `app/build.gradle.kts`, or CI.
+- **One commit per user request**; do not bundle unrelated changes. Shipping app changes bump `versionName` (MINOR feature, PATCH fix, MAJOR rare) and `versionCode` +1; docs-only/CI-only/tooling-only changes do not bump the version.
+- **Ledger hash convention:** the feature/fix commit adds the ledger row with `PENDING`, then a follow-up docs-only commit (`docs: record ... hash`) replaces it with the short commit hash.
+- Record user-facing features in `docs/FEATURE.md` (next `F-xxx` row) and notable fixes in `docs/FIX.md`; engineering findings live in `docs/REVIEW.md`; the backup format contract is `docs/RULES.md` §5. Ledgers are written in Chinese; match the existing table style.
+- **Device install:** after every feature/fix commit (docs-only excluded), when an Android device is available, install the new build on the device before finishing so the user can test manually. Use `./scripts/adb-wireless.sh connect`, then `install-debug`; if the phone has a release-signed build (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), use `install-release` instead. Debug and release signatures cannot upgrade over each other.
+- **No device screenshots:** never take screenshots from the phone, regardless of debug or release build (standing user rule, 2026-12-16). The user tests manually and reports issues. This supersedes older debug-screenshot guidance.
+- Never `git push`, create tags, or publish releases unless the user explicitly asks.
 - Never commit `local.properties`, `secrets/*`, keystores, passwords, or generated build output. `secrets/README.md` documents the signing layout.
+- Temporary tool directories (`.kilo/`, `.workbuddy/`, `.opencode/`, etc.) are local scratch only and gitignored. They must not hold requirements or long-term memory; keep at most a pointer/link to `AGENTS.md`, the playbook skill, and `docs/`.
 
 ## Data and migration gotchas
 
@@ -63,3 +65,4 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  
 - Do not use `OnConflictStrategy.REPLACE` for identity inserts. SQLite deletes the old row first, which has caused posts/comments to be cascade-deleted in this project; use insert/update paths instead.
 - Posts and comments keep their content when an identity is deleted (`identityId` becomes null); comments cascade when their post is deleted.
 - Media paths are stored relative to app-private storage (`filesDir`), not absolute paths. Backups and imports assume this layout.
+- Every persisted field must be written and read by all export/import paths; see `docs/RULES.md` §5 for the backup contract.

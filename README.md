@@ -218,7 +218,7 @@ Important rules:
 ### Build and test
 
 ```bash
-./gradlew test assembleDebug        # required verification before committing
+./gradlew test lint assembleDebug   # required verification before committing
 ./gradlew assembleRelease           # signed locally when secrets/keystore.properties exists
 ./gradlew :app:testDebugUnitTest --tests 'com.pocketweibo.ui.util.ComposeContentTest'
 ```
@@ -274,13 +274,14 @@ Environment overrides: `DEVICE_IP`, `DEVICE_PORT` (default 5555), `PORT_SCAN_STA
 
 ## Release builds and CI
 
-- **CI** (`.github/workflows/ci.yml`) runs `./gradlew test assembleDebug` on pull requests and pushes
-  to `main`. It does not lint.
+- **CI** (`.github/workflows/ci.yml`) runs `./gradlew test lint assembleDebug` on pull requests and pushes
+  to `main`. It never publishes releases.
 - **Release** (`.github/workflows/build-apk.yml`) runs on `v*` tag pushes or manual dispatch. A tag
   must match `versionName` in `app/build.gradle.kts` (for example `v3.63.4` for `3.63.4`).
   Pushing to `main` never publishes a release.
-- **Versioning**: bump `versionCode` by 1 for every shippable change. Bump `versionName` MINOR for a
-  new user-facing feature, PATCH for a fix.
+- **Versioning**: bump `versionCode` by 1 for every shippable app change. Bump `versionName` MINOR for a
+  new user-facing feature, PATCH for a fix. Docs-only, CI-only, and tooling-only changes do not bump the version.
+  Full workflow/rules: [`.agents/skills/app-dev-playbook/SKILL.md`](.agents/skills/app-dev-playbook/SKILL.md).
 
 ### Local signed release
 
@@ -315,8 +316,9 @@ For Simplified Chinese UI captures, see [README.zh-CN.md](README.zh-CN.md). The 
 
 ## Documentation
 
-- [`AGENTS.md`](AGENTS.md) — compact repo guidance for coding agents
-- [`docs/RULES.md`](docs/RULES.md) — workflow, localization rules, versioning
+- [`AGENTS.md`](AGENTS.md) — compact project profile for coding agents (commands, standing rules, gotchas)
+- [`.agents/skills/app-dev-playbook/SKILL.md`](.agents/skills/app-dev-playbook/SKILL.md) — tool-neutral development playbook (workflow, commits/versioning, ledgers, testing, refactoring; reusable for new apps)
+- [`docs/RULES.md`](docs/RULES.md) — project rules: localization, version mechanics, backup format contract
 - [`docs/FEATURE.md`](docs/FEATURE.md) — shipped feature ledger (F-xxx) and backlog detail
 - [`docs/FIX.md`](docs/FIX.md) — fix ledger, CI/signing notes
 - [`docs/REVIEW.md`](docs/REVIEW.md) — consolidated engineering review, bug register, remaining roadmap

@@ -1,16 +1,12 @@
 ---
-description: Bilingual UI and semver/versionCode whenever shipping features or fixes
+description: Entry point to the project profile and reusable app-dev-playbook for all app changes
 alwaysApply: true
 ---
 
-# PocketWeibo — ship features & fixes
+# PocketWeibo — agent entry point
 
-Read **`docs/RULES.md`** (especially **§0 Workflow**) for the full checklist.
+- Project profile (stack, commands, standing rules, gotchas): `AGENTS.md`.
+- Canonical development process (tool-neutral skill): `.agents/skills/app-dev-playbook/SKILL.md` — load it and read only the reference needed for the job.
+- Project rules and backup contract: `docs/RULES.md`.
 
-**Per request (fix, feature, or both):** **Plan** → **Implement** → **Verify** (`./gradlew test assembleDebug` **must pass**) → **Record** (`docs/FEATURE.md` / `docs/FIX.md`, version bump when shipping) → **Commit**. **One git commit per user request**; do not bundle unrelated work. If you use editor todos, mark them **done** before ending.
-
-**Bilingual (required):** Every user-visible string must exist in **`app/src/main/res/values/strings.xml`** (Chinese default) **and** **`app/src/main/res/values-en/strings.xml`** (English). Use `stringResource` / `getString`; keep keys in parity. Settings-driven locale must keep working.
-
-**Version (`app/build.gradle.kts`):** Increment **`versionCode`** by 1 for every shippable change. Bump **`versionName`**: **MINOR** for new user-facing **features**, **PATCH** for **fixes** / small corrections with no new capability. See `docs/RULES.md` for examples.
-
-**Verify:** `./gradlew test assembleDebug` before commit; note `docs/FEATURE.md` / `docs/FIX.md` when appropriate.
+Do not restate or fork these rules here or in tool-local memory directories; update the owning document instead.

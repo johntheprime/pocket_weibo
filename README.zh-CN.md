@@ -176,7 +176,7 @@ app/src/main/java/com/pocketweibo/
 ### 构建与测试
 
 ```bash
-./gradlew test assembleDebug        # 提交前的必需验证
+./gradlew test lint assembleDebug   # 提交前的必需验证
 ./gradlew assembleRelease           # 存在 secrets/keystore.properties 时本地签名
 ./gradlew :app:testDebugUnitTest --tests 'com.pocketweibo.ui.util.ComposeContentTest'
 ```
@@ -228,9 +228,9 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 ## Release 构建与 CI
 
-- **CI**（`.github/workflows/ci.yml`）在 pull request 和 push 到 `main` 时运行 `./gradlew test assembleDebug`。它不运行 lint。
+- **CI**（`.github/workflows/ci.yml`）在 pull request 和 push 到 `main` 时运行 `./gradlew test lint assembleDebug`，不会发布 release。
 - **Release**（`.github/workflows/build-apk.yml`）在推送 `v*` tag 或手动触发时运行。tag 必须与 `app/build.gradle.kts` 中的 `versionName` 一致（例如 `3.63.4` 对应 `v3.63.4`）。推送到 `main` 不会发布 release。
-- **版本号**：每个可发布变更都要将 `versionCode` +1。新增用户可见功能时提升 `versionName` MINOR，修复时提升 PATCH。
+- **版本号**：每个可发布的应用变更都要将 `versionCode` +1；新增用户可见功能时提升 `versionName` MINOR，修复时提升 PATCH；仅文档、CI 或工具变更不提升版本号。完整流程与规则见 [`.agents/skills/app-dev-playbook/SKILL.md`](.agents/skills/app-dev-playbook/SKILL.md)。
 
 ### 本地签名 Release
 
@@ -260,8 +260,9 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 ## 文档
 
-- [`AGENTS.md`](AGENTS.md) — 面向 coding agent 的精简仓库指南
-- [`docs/RULES.md`](docs/RULES.md) — 工作流、双语规则、版本管理
+- [`AGENTS.md`](AGENTS.md) — 面向 coding agent 的精简项目档案（命令、常驻规则、注意事项）
+- [`.agents/skills/app-dev-playbook/SKILL.md`](.agents/skills/app-dev-playbook/SKILL.md) — 与工具无关的开发手册（流程、提交/版本、台账、测试、重构；可复用于新应用）
+- [`docs/RULES.md`](docs/RULES.md) — 项目规则：本地化、版本机制、备份格式契约
 - [`docs/FEATURE.md`](docs/FEATURE.md) — 已交付功能记录（F-xxx）和 backlog 说明
 - [`docs/FIX.md`](docs/FIX.md) — 修复记录、CI/签名说明
 - [`docs/REVIEW.md`](docs/REVIEW.md) — 工程评审汇总、缺陷清单与后续路线图

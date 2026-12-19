@@ -6,13 +6,12 @@ Use this file for **new product behavior** (not small bugfixes; those go in [FIX
 
 ## Workflow for every new feature
 
-Follow [RULES.md](RULES.md) §0 (plan → implement → verify → record → commit). Feature-specific notes:
+Follow the reusable `app-dev-playbook` skill (`.agents/skills/app-dev-playbook/SKILL.md`): `references/workflow.md` for the request loop and commit/versioning rules, `references/documentation.md` for ledger format. Project-specific rules for this repo:
 
-1. **Plan** — Add a row to the **Proposed backlog** (below the log) or directly to the log with status **Todo**.
-2. **Implement** — Smallest change that matches the row; reuse existing pieces (see **Reusable pieces**).
-3. **Verify** — `./gradlew test lint assembleDebug` (CI runs the same); `assembleRelease` when signing / release build changes. Try UI flows on a device.
-4. **Record** — Set status to `✅ Done · \`<commit>\` <YYYY-MM-DD>` with the version in the row text (`版本 **x.y.z (code)**`). Bump `versionName` MINOR + `versionCode` +1.
-5. **Commit** — One commit per request on a short-lived branch, then PR to `main`.
+1. **Plan** — Add a row to the **Proposed backlog** (below the log) or directly to the log with status `⬜ Todo`; reuse existing pieces (see **Reusable pieces**).
+2. **Implement + Verify** — Follow the skill; this repo's gate is `./gradlew test lint assembleDebug` (plus `assembleRelease` when signing / release build changes). Install on a connected phone after the commit when available; never screenshot the phone.
+3. **Record** — Use the next `F-xxx` ID, include the version in the row text (`版本 **x.y.z (code)**`), set status to `✅ Done · \`PENDING\` <YYYY-MM-DD>`, bump `versionName` MINOR + `versionCode` +1. The follow-up `docs: record ... hash` commit replaces `PENDING` with the short hash.
+4. **Commit** — One commit per user request (see `references/commits-and-versioning.md`), with the ledger row included.
 
 ---
 
