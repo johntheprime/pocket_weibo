@@ -27,12 +27,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Divider
@@ -68,6 +67,8 @@ import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.data.local.entity.Gender
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.ui.components.Avatar
+import com.pocketweibo.ui.components.PocketDropdownMenu
+import com.pocketweibo.ui.components.PocketMenuItem
 import com.pocketweibo.ui.components.WeiboTitleBar
 import com.pocketweibo.ui.theme.Background
 import com.pocketweibo.ui.theme.GrayDark
@@ -269,17 +270,16 @@ fun IdentityDetailScreen(
                             tint = WeiboOrange,
                             modifier = Modifier.size(24.dp)
                         )
-                        DropdownMenu(
+                        PocketDropdownMenu(
                             expanded = titleMenuExpanded,
-                            onDismissRequest = { titleMenuExpanded = false }
+                            onDismissRequest = { titleMenuExpanded = false },
+                            header = stringResource(R.string.identity_detail_menu_header)
                         ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(R.string.identity_delete_title),
-                                        color = Color.Red
-                                    )
-                                },
+                            PocketMenuItem(
+                                text = stringResource(R.string.identity_delete_title),
+                                subtitle = stringResource(R.string.identity_detail_delete_desc),
+                                icon = Icons.Default.DeleteOutline,
+                                destructive = true,
                                 onClick = {
                                     titleMenuExpanded = false
                                     showDeleteIdentityDialog = true

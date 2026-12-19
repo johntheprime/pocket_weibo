@@ -117,6 +117,7 @@ Follow the reusable `app-dev-playbook` skill (`.agents/skills/app-dev-playbook/S
 | F-096 | **下拉菜单统一重设计 · 首页右上角**：新增共享菜单组件 `PocketDropdownMenu` / `PocketMenuItem`（圆角 20dp 面板、细描边与阴影、跟随锚点尾部对齐并在下方空间不足时自动上翻；菜单头、圆角图标底块、可选副标题/数量徽标/选中勾选/危险操作红色态）。首页右上角「更多」菜单改为「快速前往」带图标与副标题（设置：身份、备份与偏好；发现：热门微博与话题）。新增菜单定位计算单元测试，三语言同步，版本 **3.89.0 (250)**。 | ✅ Done · `PENDING` 2026-12-20 |
 | F-097 | **下拉菜单统一重设计 · 首页搜索日期范围**：日期范围菜单改为圆角带图标面板，顶部「日期范围」标题；全部时间 / 今天 / 近 7 天 / 近 30 天逐项显示当前选中勾选与高亮，分隔线后为「选择日期」，自定义范围直接以副标题展示当前起止日期并在选中时高亮。三语言沿用现有文案，版本 **3.90.0 (251)**。 | ✅ Done · `PENDING` 2026-12-20 |
 | F-098 | **下拉菜单统一重设计 · 微博详情操作菜单**：详情 ⋮ 菜单改为圆角带图标面板，标题「微博操作」；复制全文 / 导出 PDF / 导出 PNG / 打印 为第一组，分隔线后置顶或取消置顶，再分隔承载红色危险态「删除微博」，降低误删与扫读成本。三语言同步，版本 **3.91.0 (252)**。 | ✅ Done · `PENDING` 2026-12-20 |
+| F-099 | **下拉菜单统一重设计 · 身份详情菜单**：身份详情右上角 ⋮ 菜单改为圆角带图标面板，标题「身份操作」，唯一操作「删除身份」使用红色危险样式并附带说明「删除后微博与评论仍会保留」，降低误删顾虑。三语言同步，版本 **3.92.0 (253)**。 | ✅ Done · `PENDING` 2026-12-20 |
 _Add new rows for upcoming work; keep IDs incrementing. F-001–F-003 predate the git history (initial import) and have no commit reference. F-077–F-079 shipped on feature branches and reached `main` through the integration commit `da004bd`._
 
 ---

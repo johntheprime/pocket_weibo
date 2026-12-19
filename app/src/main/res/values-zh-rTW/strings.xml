@@ -487,6 +487,8 @@
     <string name="identity_delete_message">確定要刪除「%1$s」嗎？其微博與評論仍會保留（作者顯示為已登出帳號）。此操作不可恢復。</string>
     <string name="identity_delete_cd">刪除身分</string>
     <string name="identity_detail_more_cd">更多選項</string>
+    <string name="identity_detail_menu_header">身分操作</string>
+    <string name="identity_detail_delete_desc">刪除後微博與評論仍會保留</string>
     <string name="identity_edit">編輯</string>
     <string name="add_identity_cd">新增身分</string>
 
