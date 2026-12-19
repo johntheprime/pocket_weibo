@@ -1,6 +1,5 @@
 package com.pocketweibo.ui.screens.me
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -57,9 +55,7 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,6 +88,7 @@ import com.pocketweibo.R
 import com.pocketweibo.data.local.dao.IdentityScheduleWithIdentityName
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.ui.components.Avatar
+import com.pocketweibo.ui.components.PocketTimePickerDialog
 import com.pocketweibo.ui.components.WeiboTitleBar
 import com.pocketweibo.ui.theme.WeiboOrange
 import kotlinx.coroutines.launch
@@ -503,9 +500,11 @@ private fun ScheduleEditorContent(
     }
 
     if (showTimePicker) {
-        ScheduleTimePickerDialog(
+        PocketTimePickerDialog(
+            title = stringResource(R.string.schedule_time_header),
             initialHour = hour,
             initialMinute = minute,
+            confirmLabel = stringResource(R.string.schedule_time_confirm),
             onDismissRequest = { showTimePicker = false },
             onConfirm = { newHour, newMinute ->
                 hour = newHour
@@ -832,87 +831,6 @@ private fun IdentityPickerSheet(
                                     unselectedColor = MaterialTheme.colorScheme.outline
                                 )
                             )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ScheduleTimePickerDialog(
-    initialHour: Int,
-    initialMinute: Int,
-    onDismissRequest: () -> Unit,
-    onConfirm: (hour: Int, minute: Int) -> Unit
-) {
-    val context = LocalContext.current
-    val pickerState = rememberTimePickerState(
-        initialHour = initialHour,
-        initialMinute = initialMinute,
-        is24Hour = DateFormat.is24HourFormat(context)
-    )
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Surface(
-                modifier = Modifier
-                    .widthIn(max = 360.dp)
-                    .fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 6.dp
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 20.dp, bottom = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = stringResource(R.string.schedule_time_header),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    TimePicker(state = pickerState)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(onClick = onDismissRequest) {
-                            Text(
-                                text = stringResource(R.string.cancel),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(modifier = Modifier.size(8.dp))
-                        Button(
-                            onClick = { onConfirm(pickerState.hour, pickerState.minute) },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = WeiboOrange,
-                                contentColor = Color.White
-                            )
-                        ) {
-                            Text(text = stringResource(R.string.schedule_time_confirm))
                         }
                     }
                 }

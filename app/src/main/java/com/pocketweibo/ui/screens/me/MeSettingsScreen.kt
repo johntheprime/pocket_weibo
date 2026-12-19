@@ -2,7 +2,6 @@ package com.pocketweibo.ui.screens.me
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.Manifest
-import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -30,6 +29,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Divider
@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,7 @@ import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.diagnostic.DiagnosticLog
 import com.pocketweibo.diagnostic.DiagnosticLogBuffer
 import com.pocketweibo.reminder.PostReminderCalendarSync
+import com.pocketweibo.ui.components.PocketTimePickerDialog
 import com.pocketweibo.ui.components.WeiboTitleBar
 import com.pocketweibo.ui.theme.Background
 import com.pocketweibo.ui.theme.GrayDark
@@ -98,7 +100,10 @@ private fun ShakeReminderSettingsSection() {
     val context = LocalContext.current
     val app = context.applicationContext as PocketWeiboApp
     val scope = rememberCoroutineScope()
-    val settings by UiPreferences.shakeReminderSettingsFlow(app).collectAsStateWithLifecycle(initialValue = ShakeReminderSettings.Default)
+    val settings by UiPreferences.shakeReminderSettingsFlow(app)
+        .collectAsStateWithLifecycle(initialValue = ShakeReminderSettings.Default)
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    var pickingSlot by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun formatLocalTime(hour: Int, minute: Int): String {
         val cal = Calendar.getInstance()
@@ -112,60 +117,175 @@ private fun ShakeReminderSettingsSection() {
     Column(
         modifier = Modifier.padding(vertical = 8.dp)
     ) {
-        Text(
-            text = stringResource(R.string.settings_shake_reminder_section_title),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
-            color = GrayDark,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-        Text(
-            text = stringResource(R.string.settings_shake_reminder_section_desc),
-            fontSize = 12.sp,
-            color = GrayMiddle,
+        Column(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
-                .padding(top = 4.dp, bottom = 4.dp)
-        )
-        MenuItem(
-            title = stringResource(R.string.settings_shake_reminder_evening_title),
-            subtitle = stringResource(
-                R.string.settings_shake_reminder_evening_subtitle,
-                formatLocalTime(settings.eveningHour, settings.eveningMinute)
+                .padding(top = 6.dp, bottom = 8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_shake_reminder_section_title),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = GrayDark
+            )
+            Text(
+                text = stringResource(R.string.settings_shake_reminder_section_desc),
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = GrayMiddle,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ShakeReminderTimeRow(
+                    title = stringResource(R.string.settings_shake_reminder_evening_title),
+                    subtitle = stringResource(R.string.settings_shake_reminder_evening_subtitle),
+                    timeText = formatLocalTime(settings.eveningHour, settings.eveningMinute),
+                    onClick = { pickingSlot = SLOT_EVENING }
+                )
+                Divider(thickness = 0.5.dp, color = GrayLight.copy(alpha = 0.5f))
+                ShakeReminderTimeRow(
+                    title = stringResource(R.string.settings_shake_reminder_morning_title),
+                    subtitle = stringResource(R.string.settings_shake_reminder_morning_subtitle),
+                    timeText = formatLocalTime(settings.morningHour, settings.morningMinute),
+                    onClick = { pickingSlot = SLOT_MORNING }
+                )
+                Divider(thickness = 0.5.dp, color = GrayLight.copy(alpha = 0.5f))
+                SettingsHintDisclosure(
+                    expanded = showHelp,
+                    onToggle = { showHelp = !showHelp },
+                    hint = stringResource(R.string.settings_shake_reminder_help)
+                )
+            }
+        }
+    }
+
+    val activeSlot = pickingSlot
+    if (activeSlot != null) {
+        val isEvening = activeSlot == SLOT_EVENING
+        PocketTimePickerDialog(
+            title = stringResource(
+                if (isEvening) R.string.settings_shake_reminder_evening_title
+                else R.string.settings_shake_reminder_morning_title
             ),
-            onClick = {
-                val act = context.findActivity() ?: return@MenuItem
-                TimePickerDialog(
-                    act,
-                    { _, h, m ->
-                        scope.launch { UiPreferences.setShakeReminderEvening(app, h, m) }
-                    },
-                    settings.eveningHour,
-                    settings.eveningMinute,
-                    DateFormat.is24HourFormat(act)
-                ).show()
+            initialHour = if (isEvening) settings.eveningHour else settings.morningHour,
+            initialMinute = if (isEvening) settings.eveningMinute else settings.morningMinute,
+            confirmLabel = stringResource(R.string.save),
+            onDismissRequest = { pickingSlot = null },
+            onConfirm = { hour, minute ->
+                pickingSlot = null
+                scope.launch {
+                    if (isEvening) {
+                        UiPreferences.setShakeReminderEvening(app, hour, minute)
+                    } else {
+                        UiPreferences.setShakeReminderMorning(app, hour, minute)
+                    }
+                }
             }
         )
-        Divider()
-        MenuItem(
-            title = stringResource(R.string.settings_shake_reminder_morning_title),
-            subtitle = stringResource(
-                R.string.settings_shake_reminder_morning_subtitle,
-                formatLocalTime(settings.morningHour, settings.morningMinute)
-            ),
-            onClick = {
-                val act = context.findActivity() ?: return@MenuItem
-                TimePickerDialog(
-                    act,
-                    { _, h, m ->
-                        scope.launch { UiPreferences.setShakeReminderMorning(app, h, m) }
-                    },
-                    settings.morningHour,
-                    settings.morningMinute,
-                    DateFormat.is24HourFormat(act)
-                ).show()
-            }
+    }
+}
+
+private const val SLOT_EVENING = "evening"
+private const val SLOT_MORNING = "morning"
+
+@Composable
+private fun ShakeReminderTimeRow(
+    title: String,
+    subtitle: String,
+    timeText: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = GrayDark
+            )
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                color = GrayMiddle,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+        Spacer(modifier = Modifier.size(12.dp))
+        Text(
+            text = timeText,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = WeiboOrange,
+            maxLines = 1
         )
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = GrayLight,
+            modifier = Modifier.padding(start = 2.dp)
+        )
+    }
+}
+
+/** Quiet, collapsed-by-default explanation row so optional details stay out of the main flow. */
+@Composable
+private fun SettingsHintDisclosure(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    hint: String
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = null,
+                tint = GrayMiddle,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.size(6.dp))
+            Text(
+                text = stringResource(
+                    if (expanded) R.string.settings_hint_collapse
+                    else R.string.settings_hint_expand
+                ),
+                fontSize = 12.5.sp,
+                color = GrayMiddle,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = null,
+                tint = GrayMiddle,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        if (expanded) {
+            Text(
+                text = hint,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = GrayMiddle,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+            )
+        }
     }
 }
 
@@ -240,6 +360,7 @@ private fun CalendarSyncSettingsSection() {
     val scope = rememberCoroutineScope()
     var enabled by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         enabled = UiPreferences.isCalendarSyncEnabled(app) &&
@@ -356,12 +477,44 @@ private fun CalendarSyncSettingsSection() {
                     }
                 )
             }
-            if (enabled) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .clickable { showHelp = !showHelp }
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = null,
+                    tint = GrayMiddle,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.size(6.dp))
+                Text(
+                    text = stringResource(
+                        if (showHelp) R.string.settings_hint_collapse
+                        else R.string.settings_hint_expand
+                    ),
+                    fontSize = 12.5.sp,
+                    color = GrayMiddle,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = if (showHelp) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = GrayMiddle,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            if (showHelp) {
                 Text(
                     text = stringResource(R.string.settings_calendar_sync_hint),
                     fontSize = 12.sp,
+                    lineHeight = 17.sp,
                     color = GrayMiddle,
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(bottom = 2.dp)
                 )
             }
         }

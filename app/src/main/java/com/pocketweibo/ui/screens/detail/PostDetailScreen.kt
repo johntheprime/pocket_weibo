@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChatBubbleOutline
@@ -119,6 +120,7 @@ import com.pocketweibo.ui.util.identityDisplayName
 import com.pocketweibo.ui.util.reminderRepeatShortLabel
 import com.pocketweibo.reminder.ReminderRepeatRule
 import com.pocketweibo.ui.reminder.ReminderPickerDialog
+import com.pocketweibo.ui.reminder.isReminderFireTimeValid
 import com.pocketweibo.ui.theme.Background
 import com.pocketweibo.ui.theme.GrayDark
 import com.pocketweibo.ui.theme.GrayMiddle
@@ -208,7 +210,7 @@ fun PostDetailScreen(
     }
 
     val scheduleReminderAt: (Long, String, String?) -> Unit = { fireAt, repeatRule, toastTextOverride ->
-        if (fireAt <= System.currentTimeMillis() + 5000L) {
+        if (!isReminderFireTimeValid(fireAt, System.currentTimeMillis())) {
             Toast.makeText(
                 context,
                 context.getString(R.string.post_detail_remind_time_past),
@@ -465,7 +467,7 @@ fun PostDetailScreen(
                     UiPreferences.getShakeReminderSettings(app)
                 }
                 val fireAt = nextShakeReminderFireAtMillis(settings)
-                if (fireAt <= System.currentTimeMillis() + 5000L) {
+                if (!isReminderFireTimeValid(fireAt, System.currentTimeMillis())) {
                     Toast.makeText(
                         context,
                         context.getString(R.string.post_detail_remind_time_past),
@@ -750,6 +752,7 @@ private fun PostDetailCard(
     onOpenAppDetailsSettings: () -> Unit
 ) {
     val shareLabel = stringResource(R.string.post_detail_action_share)
+    val remindLabel = stringResource(R.string.post_detail_action_remind)
     val commentCd = stringResource(R.string.post_detail_comment_cd)
     val moreCd = stringResource(R.string.post_detail_more_cd)
     val shareCd = stringResource(R.string.post_detail_share_cd)
@@ -841,13 +844,6 @@ private fun PostDetailCard(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.post_detail_menu_remind)) },
-                            onClick = {
-                                moreExpanded = false
-                                showRemindPicker = true
-                            }
-                        )
-                        DropdownMenuItem(
                             text = {
                                 Text(
                                     if (post.isPinned) stringResource(R.string.post_detail_menu_unpin)
@@ -922,6 +918,19 @@ private fun PostDetailCard(
                     },
                     text = shareLabel,
                     onClick = onShareClick
+                )
+                Spacer(modifier = Modifier.width(24.dp))
+                ActionButton(
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Alarm,
+                            contentDescription = remindLabel,
+                            tint = GrayMiddle,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    text = remindLabel,
+                    onClick = { showRemindPicker = true }
                 )
                 Spacer(modifier = Modifier.width(24.dp))
                 ActionButton(

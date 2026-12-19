@@ -98,6 +98,7 @@ import com.pocketweibo.ui.theme.GrayMiddle
 import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.theme.postTextSize
 import com.pocketweibo.ui.reminder.ReminderPickerDialog
+import com.pocketweibo.ui.reminder.isReminderFireTimeValid
 import com.pocketweibo.ui.util.identityDisplayName
 import com.pocketweibo.ui.util.matchesAnySearchKeyword
 import com.pocketweibo.ui.util.parseSearchKeywords
@@ -205,7 +206,7 @@ fun HomeScreen(
     }
 
     fun tryScheduleHomeReminder(postId: Long, fireAt: Long, repeatRule: String) {
-        if (fireAt <= System.currentTimeMillis() + 5000L) {
+        if (!isReminderFireTimeValid(fireAt, System.currentTimeMillis())) {
             Toast.makeText(
                 context,
                 context.getString(R.string.post_detail_remind_time_past),

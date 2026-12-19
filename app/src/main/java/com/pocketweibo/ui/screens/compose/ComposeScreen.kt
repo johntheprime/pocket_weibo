@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -85,6 +87,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -93,9 +96,11 @@ import com.pocketweibo.R
 import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.data.media.PostAttachmentStorage
+import com.pocketweibo.reminder.ReminderRepeatRule
 import com.pocketweibo.ui.components.Avatar
 import com.pocketweibo.ui.components.SwipeBackHandler
 import com.pocketweibo.ui.reminder.ReminderPickerDialog
+import com.pocketweibo.ui.reminder.isReminderFireTimeValid
 import com.pocketweibo.ui.theme.Background
 import com.pocketweibo.ui.theme.GrayDark
 import com.pocketweibo.ui.theme.GrayLight
@@ -105,6 +110,8 @@ import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.util.COMPOSE_MAX_CHARS
 import com.pocketweibo.ui.util.clipComposeText
 import com.pocketweibo.ui.util.findActivity
+import com.pocketweibo.ui.util.formatReminderFireAt
+import com.pocketweibo.ui.util.reminderRepeatShortLabel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -450,7 +457,7 @@ fun ComposeScreen(
                 )
                 if (reminderSpec != null) {
                     val (fireAt, rule) = reminderSpec
-                    if (fireAt <= System.currentTimeMillis() + 5_000L) {
+                    if (!isReminderFireTimeValid(fireAt, System.currentTimeMillis())) {
                         Toast.makeText(
                             context,
                             context.getString(R.string.post_detail_remind_time_past),
@@ -864,6 +871,18 @@ fun ComposeScreen(
                 )
             }
 
+            pendingComposeReminder?.let { (fireAt, rule) ->
+                PendingReminderChip(
+                    fireAtMillis = fireAt,
+                    repeatRule = rule,
+                    onEdit = { showRemindPicker = true },
+                    onRemove = { pendingComposeReminder = null },
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 4.dp)
+                )
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -916,35 +935,29 @@ fun ComposeScreen(
             ReminderPickerDialog(
                 onDismissRequest = { showRemindPicker = false },
                 onScheduleAt = { fireAt, rule ->
-                    if (fireAt <= System.currentTimeMillis() + 5_000L) {
+                    if (!isReminderFireTimeValid(fireAt, System.currentTimeMillis())) {
                         Toast.makeText(
                             context,
                             context.getString(R.string.post_detail_remind_time_past),
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
+                        // Attach to the draft; publishing is always an explicit Send tap.
                         pendingComposeReminder = fireAt to rule
                         showRemindPicker = false
-                        val canPublishNow =
-                            selectedIdentity != null &&
-                                (content.text.isNotBlank() || preparedImagePaths.isNotEmpty()) &&
-                                !isSending &&
-                                !isPreparingImages
-                        if (canPublishNow) {
-                            performSend()
-                        } else {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.compose_reminder_saved_for_publish),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.compose_reminder_attached_toast),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 },
                 onOpenExactAlarmSettings = openExactAlarmSettings,
                 onOpenAppDetailsSettings = openAppDetailsSettings,
                 titleText = stringResource(R.string.compose_remind_title),
-                additionalHint = stringResource(R.string.compose_remind_after_publish_hint)
+                additionalHint = stringResource(R.string.compose_remind_after_publish_hint),
+                initialRepeatRule = pendingComposeReminder?.second ?: ReminderRepeatRule.NONE,
+                initialCustomFireAtMillis = pendingComposeReminder?.first
             )
         }
     }
@@ -969,6 +982,76 @@ fun ComposeScreen(
             }
         )
     }
+    }
+}
+
+@Composable
+private fun PendingReminderChip(
+    fireAtMillis: Long,
+    repeatRule: String,
+    onEdit: () -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val fireText = remember(fireAtMillis) { context.resources.formatReminderFireAt(fireAtMillis) }
+    val repeatShort = remember(repeatRule) { context.resources.reminderRepeatShortLabel(repeatRule) }
+    val label = if (repeatShort != null) {
+        stringResource(R.string.compose_reminder_chip_repeat, fireText, repeatShort)
+    } else {
+        stringResource(R.string.compose_reminder_chip_once, fireText)
+    }
+    val editCd = stringResource(R.string.compose_reminder_edit_cd)
+    val removeCd = stringResource(R.string.compose_reminder_remove_cd)
+    val shape = RoundedCornerShape(14.dp)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = WeiboOrange.copy(alpha = 0.09f),
+        border = BorderStroke(1.dp, WeiboOrange.copy(alpha = 0.24f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .clickable(onClickLabel = editCd, onClick = onEdit)
+                .padding(start = 12.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Alarm,
+                contentDescription = null,
+                tint = WeiboOrange,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.size(8.dp))
+            Text(
+                text = label,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = GrayDark,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Default.KeyboardArrowRight,
+                contentDescription = null,
+                tint = WeiboOrange,
+                modifier = Modifier.size(18.dp)
+            )
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = removeCd,
+                    tint = GrayMiddle,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
     }
 }
 
