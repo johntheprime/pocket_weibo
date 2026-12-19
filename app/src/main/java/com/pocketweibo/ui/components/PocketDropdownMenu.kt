@@ -56,8 +56,8 @@ fun PocketDropdownMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     header: String? = null,
-    minWidth: Dp = 168.dp,
-    maxWidth: Dp = 248.dp,
+    minWidth: Dp = 96.dp,
+    maxWidth: Dp = 216.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (!expanded) return
@@ -85,9 +85,7 @@ fun PocketDropdownMenu(
             tonalElevation = 0.dp
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 3.dp)
+                modifier = Modifier.padding(vertical = 3.dp)
             ) {
                 if (header != null) {
                     Text(
@@ -140,7 +138,6 @@ fun PocketMenuItem(
     val background = if (selected) WeiboOrange.copy(alpha = 0.08f) else Color.Transparent
     Row(
         modifier = modifier
-            .fillMaxWidth()
             .padding(horizontal = 3.dp)
             .clip(shape)
             .background(background)
@@ -164,8 +161,7 @@ fun PocketMenuItem(
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = contentColor,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            overflow = TextOverflow.Ellipsis
         )
         if (trailingText != null) {
             Text(
