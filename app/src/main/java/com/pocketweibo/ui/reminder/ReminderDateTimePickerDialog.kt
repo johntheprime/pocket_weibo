@@ -197,164 +197,18 @@ internal fun ReminderDateTimePickerDialog(
                         }
                     }
 
-                    // Calendar
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = cardShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                IconButton(
-                                    onClick = { displayedMonthIndex -= 1 },
-                                    enabled = canGoPrevMonth,
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.KeyboardArrowLeft,
-                                        contentDescription = stringResource(R.string.reminder_datetime_month_prev_cd),
-                                        tint = if (canGoPrevMonth) WeiboOrange
-                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
-                                    )
-                                }
-                                Text(
-                                    text = monthTitle,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = primaryText,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                IconButton(
-                                    onClick = { displayedMonthIndex += 1 },
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.KeyboardArrowRight,
-                                        contentDescription = stringResource(R.string.reminder_datetime_month_next_cd),
-                                        tint = WeiboOrange
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 2.dp)
-                            ) {
-                                weekdayHeaders.forEach { label ->
-                                    Text(
-                                        text = label,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = secondaryText,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                cells.chunked(7).forEach { week ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        week.forEach { cell ->
-                                            Box(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(42.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                val day = cell.dayOfMonth
-                                                val epochDay = cell.epochDay
-                                                if (day != null && epochDay != null) {
-                                                    val enabled = epochDay >= todayEpochDay
-                                                    val selected = epochDay == selectedEpochDay
-                                                    val isToday = epochDay == todayEpochDay
-                                                    val cellMillis = remember(epochDay, zone) {
-                                                        dateTimeToEpochMillis(epochDay, 12, 0, zone)
-                                                    }
-                                                    val dateCd = remember(context, cellMillis, today.year) {
-                                                        formatReminderDate(
-                                                            context,
-                                                            cellMillis,
-                                                            includeYear = LocalDate.ofEpochDay(epochDay).year != today.year
-                                                        )
-                                                    }
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(36.dp)
-                                                            .clip(CircleShape)
-                                                            .background(
-                                                                when {
-                                                                    selected -> WeiboOrange
-                                                                    isToday -> WeiboOrange.copy(alpha = 0.10f)
-                                                                    else -> Color.Transparent
-                                                                }
-                                                            )
-                                                            .then(
-                                                                if (isToday && !selected) {
-                                                                    Modifier.border(
-                                                                        width = 1.dp,
-                                                                        color = WeiboOrange.copy(alpha = 0.45f),
-                                                                        shape = CircleShape
-                                                                    )
-                                                                } else {
-                                                                    Modifier
-                                                                }
-                                                            )
-                                                            .semantics { contentDescription = dateCd }
-                                                            .selectable(
-                                                                selected = selected,
-                                                                enabled = enabled,
-                                                                role = Role.RadioButton,
-                                                                onClick = { selectedEpochDay = epochDay }
-                                                            ),
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        Text(
-                                                            text = day.toString(),
-                                                            fontSize = 14.sp,
-                                                            fontWeight = if (selected || isToday) {
-                                                                FontWeight.SemiBold
-                                                            } else {
-                                                                FontWeight.Normal
-                                                            },
-                                                            color = when {
-                                                                selected -> Color.White
-                                                                !enabled -> primaryText.copy(alpha = 0.28f)
-                                                                isToday -> WeiboOrange
-                                                                else -> primaryText
-                                                            }
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    ReminderMonthCalendar(
+                        canGoPrevMonth = canGoPrevMonth,
+                        monthTitle = monthTitle,
+                        weekdayHeaders = weekdayHeaders,
+                        cells = cells,
+                        todayEpochDay = todayEpochDay,
+                        todayYear = today.year,
+                        selectedEpochDay = selectedEpochDay,
+                        onPrevMonth = { displayedMonthIndex -= 1 },
+                        onNextMonth = { displayedMonthIndex += 1 },
+                        onSelectEpochDay = { selectedEpochDay = it }
+                    )
 
                     // Time card
                     Surface(
