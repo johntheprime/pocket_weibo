@@ -15,9 +15,9 @@ android {
         minSdk = 26
         targetSdk = 34
         // versionName: semantic versioning (MAJOR.MINOR.PATCH). Bump when you ship user-facing changes.
-        versionName = "3.93.12"
+        versionName = "3.93.13"
         // versionCode: must increase for every release APK that should upgrade in-place (same signing key).
-        versionCode = 266
+        versionCode = 267
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
