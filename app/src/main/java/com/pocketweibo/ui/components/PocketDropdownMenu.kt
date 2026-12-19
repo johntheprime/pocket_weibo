@@ -54,8 +54,8 @@ fun PocketDropdownMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     header: String? = null,
-    minWidth: Dp = 220.dp,
-    maxWidth: Dp = 300.dp,
+    minWidth: Dp = 188.dp,
+    maxWidth: Dp = 272.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (!expanded) return
@@ -73,30 +73,30 @@ fun PocketDropdownMenu(
         Surface(
             modifier = modifier
                 .widthIn(min = minWidth, max = maxWidth),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             ),
-            shadowElevation = 14.dp,
+            shadowElevation = 8.dp,
             tonalElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 6.dp)
+                    .padding(vertical = 4.dp)
             ) {
                 if (header != null) {
                     Text(
                         text = header,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                        maxLines = 2,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.4.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp)
+                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 3.dp)
                     )
                 }
                 content()
@@ -106,16 +106,15 @@ fun PocketDropdownMenu(
 }
 
 /**
- * Icon-led menu row: a soft tinted icon tile, title with optional supporting line, optional
- * trailing count badge, and a highlighted state for the current choice. `destructive` switches
- * the row to the error color for irreversible actions.
+ * Compact menu row: a plain leading icon, a single-line title, optional trailing count badge and
+ * a highlighted state for the current choice. `destructive` switches the row to the error color
+ * for irreversible actions.
  */
 @Composable
 fun PocketMenuItem(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    subtitle: String? = null,
     icon: ImageVector? = null,
     trailingText: String? = null,
     selected: Boolean = false,
@@ -135,76 +134,53 @@ fun PocketMenuItem(
         selected -> WeiboOrange
         else -> colors.onSurfaceVariant
     }
-    val iconTileColor = when {
-        destructive -> colors.error.copy(alpha = 0.10f)
-        selected -> WeiboOrange.copy(alpha = 0.14f)
-        else -> colors.onSurfaceVariant.copy(alpha = 0.09f)
-    }
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 6.dp, vertical = 1.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) WeiboOrange.copy(alpha = 0.10f) else Color.Transparent
+            .padding(horizontal = 4.dp, vertical = 1.dp),
+        shape = RoundedCornerShape(11.dp),
+        color = if (selected) WeiboOrange.copy(alpha = 0.08f) else Color.Transparent
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 40.dp)
-                .padding(horizontal = 10.dp, vertical = 7.dp),
+                .heightIn(min = 36.dp)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .background(iconTileColor, RoundedCornerShape(11.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = text,
-                    fontSize = 14.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = contentColor,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(18.dp)
                 )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        fontSize = 11.sp,
-                        color = colors.onSurfaceVariant.copy(alpha = 0.78f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 1.dp)
-                    )
-                }
+                Spacer(modifier = Modifier.width(9.dp))
             }
+            Text(
+                text = text,
+                fontSize = 14.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
             if (trailingText != null) {
                 Text(
                     text = trailingText,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
                     color = if (destructive) colors.error else colors.onSurfaceVariant,
                     modifier = Modifier
                         .padding(start = 8.dp)
                         .background(
-                            colors.onSurfaceVariant.copy(alpha = 0.09f),
+                            colors.onSurfaceVariant.copy(alpha = 0.08f),
                             RoundedCornerShape(999.dp)
                         )
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
                 )
             }
             if (selected) {
@@ -213,8 +189,8 @@ fun PocketMenuItem(
                     contentDescription = null,
                     tint = WeiboOrange,
                     modifier = Modifier
-                        .padding(start = 6.dp)
-                        .size(18.dp)
+                        .padding(start = 5.dp)
+                        .size(16.dp)
                 )
             }
         }
@@ -226,12 +202,12 @@ fun PocketMenuDivider(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp)
+            .padding(vertical = 3.dp)
     ) {
         Divider(
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier.padding(horizontal = 10.dp),
             thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         )
     }
 }

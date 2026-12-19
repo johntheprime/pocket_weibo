@@ -195,7 +195,6 @@ fun IdentityDetailScreen(
                         ) {
                             PocketMenuItem(
                                 text = stringResource(R.string.identity_delete_title),
-                                subtitle = stringResource(R.string.identity_detail_delete_desc),
                                 icon = Icons.Default.DeleteOutline,
                                 destructive = true,
                                 onClick = {

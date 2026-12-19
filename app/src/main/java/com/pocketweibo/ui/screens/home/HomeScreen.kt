@@ -333,7 +333,6 @@ fun HomeScreen(
                         ) {
                             PocketMenuItem(
                                 text = stringResource(R.string.home_more_settings),
-                                subtitle = stringResource(R.string.home_more_settings_desc),
                                 icon = Icons.Default.Settings,
                                 onClick = {
                                     moreMenuExpanded = false
@@ -342,7 +341,6 @@ fun HomeScreen(
                             )
                             PocketMenuItem(
                                 text = stringResource(R.string.home_more_discover),
-                                subtitle = stringResource(R.string.home_more_discover_desc),
                                 icon = Icons.Default.Explore,
                                 onClick = {
                                     moreMenuExpanded = false

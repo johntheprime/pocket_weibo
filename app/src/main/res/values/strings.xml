@@ -255,8 +255,6 @@
     <string name="home_search_cd">搜索</string>
     <string name="home_more_cd">更多</string>
     <string name="home_more_header">快速前往</string>
-    <string name="home_more_settings_desc">身份、备份与偏好</string>
-    <string name="home_more_discover_desc">热门微博与话题</string>
     <string name="home_title_sheet_title">首页筛选</string>
     <string name="home_filter_all_title">全部动态</string>
     <string name="home_filter_all_subtitle">显示所有身份的微博</string>
@@ -488,7 +486,6 @@
     <string name="identity_delete_cd">删除身份</string>
     <string name="identity_detail_more_cd">更多选项</string>
     <string name="identity_detail_menu_header">身份操作</string>
-    <string name="identity_detail_delete_desc">删除后微博与评论仍会保留</string>
     <string name="identity_edit">编辑</string>
     <string name="add_identity_cd">添加身份</string>
 

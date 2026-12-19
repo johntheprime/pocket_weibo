@@ -147,8 +147,8 @@ fun HomeSearchBar(
                             PocketMenuDivider()
                             val custom = state.range as? SearchDateRange.Custom
                             PocketMenuItem(
-                                text = stringResource(R.string.home_search_range_custom),
-                                subtitle = custom?.let { formatRange(it.startDay, it.endDay) },
+                                text = custom?.let { formatRange(it.startDay, it.endDay) }
+                                    ?: stringResource(R.string.home_search_range_custom),
                                 icon = Icons.Default.EditCalendar,
                                 selected = custom != null,
                                 onClick = {
