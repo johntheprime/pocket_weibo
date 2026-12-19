@@ -1,11 +1,19 @@
 package com.pocketweibo.ui.screens.me
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,57 +25,61 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Divider
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketweibo.PocketWeiboApp
-import android.app.AlarmManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.compose.material3.TextButton
 import com.pocketweibo.R
 import com.pocketweibo.data.local.dao.IdentityScheduleWithIdentityName
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.data.local.entity.IdentityScheduleEntity
+import com.pocketweibo.ui.components.Avatar
 import com.pocketweibo.ui.components.WeiboTitleBar
-import com.pocketweibo.ui.theme.Background
-import com.pocketweibo.ui.theme.GrayDark
-import com.pocketweibo.ui.theme.GrayMiddle
-import com.pocketweibo.ui.theme.GrayLight
 import com.pocketweibo.ui.theme.WeiboOrange
 import kotlinx.coroutines.launch
 
@@ -79,452 +91,600 @@ fun IdentityScheduleScreen(
     val context = LocalContext.current
     val app = context.applicationContext as PocketWeiboApp
     val scope = rememberCoroutineScope()
-    val schedules by app.repository.observeIdentitySchedules().collectAsStateWithLifecycle(initialValue = emptyList())
-    val allIdentities by app.repository.allIdentities.collectAsStateWithLifecycle(initialValue = emptyList())
+    // null = not loaded yet, so remounting the screen never flashes the empty state first.
+    val schedulesFlow by app.repository.observeIdentitySchedules()
+        .collectAsStateWithLifecycle(initialValue = null)
+    val allIdentities by app.repository.allIdentities
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val activeIdentity by app.repository.activeIdentity
+        .collectAsStateWithLifecycle(initialValue = null)
 
-    var showAddDialog by remember { mutableStateOf(false) }
-    var editingSchedule by remember { mutableStateOf<IdentityScheduleWithIdentityName?>(null) }
+    var editorKey by rememberSaveable { mutableStateOf(NO_SCHEDULE_EDITOR) }
+    var deleteTargetId by rememberSaveable { mutableStateOf(0L) }
+    var canExact by remember { mutableStateOf(canScheduleExactAlarms(context)) }
 
-    Column(
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                canExact = canScheduleExactAlarms(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val schedules = schedulesFlow.orEmpty()
+    val editingSchedule = if (editorKey > 0L) schedules.firstOrNull { it.id == editorKey } else null
+    val editorOpen = editorKey == NEW_SCHEDULE_EDITOR || editingSchedule != null
+    LaunchedEffect(editorKey, schedulesFlow) {
+        if (editorKey > 0L && schedulesFlow != null && editingSchedule == null) {
+            editorKey = NO_SCHEDULE_EDITOR
+        }
+    }
+    val identitiesById = remember(allIdentities) { allIdentities.associateBy { it.id } }
+
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Background)
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        WeiboTitleBar(
-            title = stringResource(R.string.schedule_title),
-            leftIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowBack,
-                        contentDescription = stringResource(R.string.back_cd),
-                        tint = WeiboOrange,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        )
-        // REVIEW-3 §4.1: identity schedules degrade to inexact alarms without this permission.
-        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            (context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.canScheduleExactAlarms() == true
-        if (!canExact && schedules.isNotEmpty()) {
-            TextButton(
-                onClick = {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                                data = Uri.parse("package:${context.packageName}")
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
+        Column(modifier = Modifier.fillMaxSize()) {
+            WeiboTitleBar(
+                title = stringResource(R.string.schedule_title),
+                leftIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = stringResource(R.string.back_cd),
+                            tint = WeiboOrange,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.post_detail_remind_open_exact_alarm),
-                    color = WeiboOrange
-                )
-            }
-        }
-        if (schedules.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.schedule_empty),
-                    fontSize = 15.sp,
-                    color = GrayMiddle
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.schedule_empty_hint),
-                    fontSize = 13.sp,
-                    color = GrayLight
-                )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                items(schedules, key = { it.id }) { schedule ->
-                    ScheduleRow(
-                        schedule = schedule,
-                        onToggle = { enabled ->
-                            scope.launch {
-                                app.repository.setIdentityScheduleEnabled(schedule.id, enabled)
-                            }
-                        },
-                        onDelete = {
-                            scope.launch {
-                                app.repository.deleteIdentitySchedule(schedule.id)
-                            }
-                        },
-                        onEdit = {
-                            editingSchedule = schedule
-                        }
+                }
+            )
+            Divider(thickness = 0.5.dp)
+
+            when {
+                schedulesFlow == null -> {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
                     )
+                }
+                schedules.isEmpty() -> {
+                    EmptyScheduleState(
+                        onAdd = { editorKey = NEW_SCHEDULE_EDITOR },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 12.dp,
+                            bottom = 104.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        item(key = "overview") {
+                            CurrentIdentityOverview(
+                                activeIdentity = activeIdentity,
+                                totalCount = schedules.size,
+                                enabledCount = schedules.count { it.enabled }
+                            )
+                        }
+                        if (!canExact) {
+                            item(key = "exact_alarm") {
+                                ExactAlarmBanner(
+                                    onOpenSettings = { openExactAlarmSettings(context) }
+                                )
+                            }
+                        }
+                        items(schedules, key = { it.id }) { schedule ->
+                            ScheduleCard(
+                                schedule = schedule,
+                                identity = identitiesById[schedule.identityId],
+                                isCurrentIdentity = activeIdentity?.id == schedule.identityId,
+                                onEdit = { editorKey = schedule.id },
+                                onToggle = { enabled ->
+                                    scope.launch {
+                                        app.repository.setIdentityScheduleEnabled(schedule.id, enabled)
+                                    }
+                                },
+                                onDelete = { deleteTargetId = schedule.id }
+                            )
+                        }
+                    }
                 }
             }
         }
-        FloatingActionButton(
-            onClick = { showAddDialog = true },
-            modifier = Modifier
-                .align(Alignment.End)
-                .padding(16.dp),
-            containerColor = WeiboOrange
-        ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = stringResource(R.string.schedule_add_cd),
-                tint = Color.White
-            )
+
+        if (schedulesFlow != null && schedules.isNotEmpty()) {
+            ExtendedFloatingActionButton(
+                onClick = { editorKey = NEW_SCHEDULE_EDITOR },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp),
+                containerColor = WeiboOrange,
+                contentColor = Color.White
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.schedule_add_fab),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 
-    if (showAddDialog) {
-        EditScheduleDialog(
+    if (editorOpen) {
+        IdentityScheduleEditorDialog(
             identities = allIdentities,
-            schedule = null,
-            onDismiss = { showAddDialog = false },
-            onSave = { identityId, hour, minute, daysOfWeek ->
+            activeIdentityId = activeIdentity?.id,
+            editingSchedule = editingSchedule,
+            onDismiss = { editorKey = NO_SCHEDULE_EDITOR },
+            onSave = { identityId, hour, minute, daysOfWeek, enabled ->
+                val targetId = editingSchedule?.id
+                editorKey = NO_SCHEDULE_EDITOR
                 scope.launch {
-                    app.repository.insertIdentitySchedule(
-                        IdentityScheduleEntity(
-                            identityId = identityId,
-                            hour = hour,
-                            minute = minute,
-                            daysOfWeek = daysOfWeek
+                    if (targetId == null) {
+                        app.repository.insertIdentitySchedule(
+                            IdentityScheduleEntity(
+                                identityId = identityId,
+                                hour = hour,
+                                minute = minute,
+                                daysOfWeek = daysOfWeek,
+                                enabled = true
+                            )
                         )
-                    )
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.schedule_added_toast),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    } else {
+                        app.repository.updateIdentitySchedule(
+                            IdentityScheduleEntity(
+                                id = targetId,
+                                identityId = identityId,
+                                hour = hour,
+                                minute = minute,
+                                daysOfWeek = daysOfWeek,
+                                enabled = enabled
+                            )
+                        )
+                    }
                 }
-                showAddDialog = false
+                Toast.makeText(
+                    context,
+                    context.getString(
+                        if (targetId == null) R.string.schedule_added_toast
+                        else R.string.schedule_updated_toast
+                    ),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         )
     }
 
-    editingSchedule?.let { schedule ->
-        EditScheduleDialog(
-            identities = allIdentities,
-            schedule = schedule,
-            onDismiss = { editingSchedule = null },
-            onSave = { identityId, hour, minute, daysOfWeek ->
-                scope.launch {
-                    app.repository.updateIdentitySchedule(
-                        IdentityScheduleEntity(
-                            id = schedule.id,
-                            identityId = identityId,
-                            hour = hour,
-                            minute = minute,
-                            daysOfWeek = daysOfWeek,
-                            enabled = schedule.enabled
-                        )
+    val deleteTarget = if (deleteTargetId > 0L) {
+        schedules.firstOrNull { it.id == deleteTargetId }
+    } else {
+        null
+    }
+    if (deleteTarget != null) {
+        val timeText = formatScheduleClock(context, deleteTarget.hour, deleteTarget.minute)
+        val dayText = formatScheduleDays(context, deleteTarget.daysOfWeek)
+        AlertDialog(
+            onDismissRequest = { deleteTargetId = 0L },
+            title = { Text(stringResource(R.string.schedule_delete_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.schedule_delete_message,
+                        timeText,
+                        dayText,
+                        deleteTarget.identityName
                     )
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.schedule_updated_toast),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        deleteTargetId = 0L
+                        scope.launch {
+                            app.repository.deleteIdentitySchedule(deleteTarget.id)
+                        }
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
-                editingSchedule = null
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTargetId = 0L }) {
+                    Text(stringResource(R.string.cancel))
+                }
             }
         )
     }
 }
 
+/** Shared compact "active identity" badge used on schedule cards and in the identity picker. */
 @Composable
-private fun ScheduleRow(
-    schedule: IdentityScheduleWithIdentityName,
-    onToggle: (Boolean) -> Unit,
-    onDelete: () -> Unit,
-    onEdit: () -> Unit
-) {
-    val context = LocalContext.current
+internal fun CurrentIdentityBadge() {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onEdit),
-        color = Color.White
+        shape = RoundedCornerShape(6.dp),
+        color = WeiboOrange.copy(alpha = 0.14f)
+    ) {
+        Text(
+            text = stringResource(R.string.home_title_sheet_badge_active),
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = WeiboOrange,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun CurrentIdentityOverview(
+    activeIdentity: IdentityEntity?,
+    totalCount: Int,
+    enabledCount: Int
+) {
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (activeIdentity != null) {
+                Avatar(
+                    name = activeIdentity.name,
+                    color = Color(0xFF4A90D9),
+                    size = 48.dp,
+                    avatarResName = activeIdentity.avatarResName,
+                    customAvatarUri = activeIdentity.customAvatarUri
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = secondaryText,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = schedule.identityName,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = GrayDark,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = stringResource(R.string.schedule_overview_label),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = WeiboOrange
                 )
                 Text(
-                    text = formatScheduleTime(context, schedule.hour, schedule.minute, schedule.daysOfWeek),
-                    fontSize = 14.sp,
-                    color = GrayMiddle,
+                    text = activeIdentity?.name ?: stringResource(R.string.schedule_overview_none),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = primaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 1.dp)
+                )
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.schedule_count,
+                        totalCount,
+                        totalCount
+                    ) + " · " + pluralStringResource(
+                        R.plurals.schedule_enabled_count,
+                        enabledCount,
+                        enabledCount
+                    ),
+                    fontSize = 12.sp,
+                    color = secondaryText,
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
-            Switch(
-                checked = schedule.enabled,
-                onCheckedChange = onToggle,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-            TextButton(onClick = onDelete) {
-                Text(
-                    text = stringResource(R.string.delete),
-                    color = Color.Red.copy(alpha = 0.7f),
-                    fontSize = 14.sp
-                )
-            }
         }
     }
 }
 
-private fun formatScheduleTime(context: android.content.Context, hour: Int, minute: Int, daysOfWeek: String): String {
-    val timeStr = String.format("%02d:%02d", hour, minute)
-    val dayStr = when {
-        daysOfWeek.isBlank() -> context.getString(R.string.schedule_label_every_day)
-        daysOfWeek == "1,2,3,4,5" -> context.getString(R.string.schedule_label_weekdays)
-        daysOfWeek == "6,7" -> context.getString(R.string.schedule_label_weekends)
-        else -> {
-            val names = daysOfWeek.split(",").mapNotNull { d ->
-                when (d.trim().toIntOrNull()) {
-                    1 -> context.getString(R.string.schedule_day_mon)
-                    2 -> context.getString(R.string.schedule_day_tue)
-                    3 -> context.getString(R.string.schedule_day_wed)
-                    4 -> context.getString(R.string.schedule_day_thu)
-                    5 -> context.getString(R.string.schedule_day_fri)
-                    6 -> context.getString(R.string.schedule_day_sat)
-                    7 -> context.getString(R.string.schedule_day_sun)
-                    else -> null
+@Composable
+private fun ExactAlarmBanner(onOpenSettings: () -> Unit) {
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = WeiboOrange.copy(alpha = 0.10f),
+        border = BorderStroke(1.dp, WeiboOrange.copy(alpha = 0.28f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(
+                imageVector = Icons.Default.Alarm,
+                contentDescription = null,
+                tint = WeiboOrange,
+                modifier = Modifier
+                    .padding(top = 1.dp)
+                    .size(22.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.schedule_exact_alarm_title),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.schedule_exact_alarm_hint),
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    color = secondaryText,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                TextButton(
+                    onClick = onOpenSettings,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .heightIn(min = 36.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.schedule_exact_alarm_action),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = WeiboOrange
+                    )
                 }
             }
-            names.joinToString(", ")
         }
     }
-    return "$timeStr · $dayStr"
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditScheduleDialog(
-    identities: List<IdentityEntity>,
-    schedule: IdentityScheduleWithIdentityName?,
-    onDismiss: () -> Unit,
-    onSave: (identityId: Long, hour: Int, minute: Int, daysOfWeek: String) -> Unit
+private fun ScheduleCard(
+    schedule: IdentityScheduleWithIdentityName,
+    identity: IdentityEntity?,
+    isCurrentIdentity: Boolean,
+    onEdit: () -> Unit,
+    onToggle: (Boolean) -> Unit,
+    onDelete: () -> Unit
 ) {
-    val isEdit = schedule != null
-    var selectedIdentityId by remember { mutableStateOf(schedule?.identityId ?: identities.firstOrNull()?.id ?: 0L) }
-    var selectedHour by remember { mutableStateOf(schedule?.hour ?: 9) }
-    var selectedMinute by remember { mutableStateOf(schedule?.minute ?: 0) }
-    var selectedDays by remember { mutableStateOf(schedule?.daysOfWeek ?: "") }
-
-    val dayLabels = listOf(
-        1 to stringResource(R.string.schedule_day_mon),
-        2 to stringResource(R.string.schedule_day_tue),
-        3 to stringResource(R.string.schedule_day_wed),
-        4 to stringResource(R.string.schedule_day_thu),
-        5 to stringResource(R.string.schedule_day_fri),
-        6 to stringResource(R.string.schedule_day_sat),
-        7 to stringResource(R.string.schedule_day_sun)
+    val context = LocalContext.current
+    val shape = RoundedCornerShape(18.dp)
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val contentAlpha = if (schedule.enabled) 1f else 0.5f
+    val timeText = formatScheduleClock(context, schedule.hour, schedule.minute)
+    val dayText = formatScheduleDays(context, schedule.daysOfWeek)
+    val editLabel = stringResource(R.string.schedule_edit_title)
+    val toggleCd = stringResource(
+        R.string.schedule_toggle_cd,
+        schedule.identityName,
+        timeText
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = if (isEdit) stringResource(R.string.schedule_edit_title)
-                       else stringResource(R.string.schedule_add_title),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                Text(
-                    text = stringResource(R.string.schedule_pick_identity),
-                    fontSize = 15.sp,
-                    color = GrayDark,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 4.dp)
-                        .heightIn(max = 200.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    identities.forEach { identity ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = selectedIdentityId == identity.id,
-                                onClick = { selectedIdentityId = identity.id }
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = identity.name,
-                                fontSize = 15.sp
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Divider(thickness = 0.5.dp, color = GrayLight)
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = stringResource(R.string.schedule_time_header),
-                    fontSize = 15.sp,
-                    color = GrayDark,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .clickable(onClickLabel = editLabel, onClick = onEdit),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        IconButton(onClick = { selectedHour = (selectedHour + 1) % 24 }) {
-                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.schedule_hour_up_cd))
-                        }
-                        Text(
-                            text = String.format("%02d", selectedHour),
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = GrayDark
-                        )
-                        IconButton(onClick = { selectedHour = (selectedHour + 23) % 24 }) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.schedule_hour_down_cd))
-                        }
-                    }
                     Text(
-                        text = ":",
+                        text = timeText,
                         fontSize = 28.sp,
+                        lineHeight = 32.sp,
                         fontWeight = FontWeight.Bold,
-                        color = GrayMiddle,
-                        modifier = Modifier.padding(horizontal = 12.dp)
+                        color = primaryText.copy(alpha = contentAlpha),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        IconButton(onClick = { selectedMinute = (selectedMinute + 5) % 60 }) {
-                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.schedule_minute_up_cd))
-                        }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+                    ) {
                         Text(
-                            text = String.format("%02d", selectedMinute),
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = GrayDark
+                            text = dayText,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = secondaryText.copy(alpha = contentAlpha),
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
-                        IconButton(onClick = { selectedMinute = (selectedMinute + 55) % 60 }) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.schedule_minute_down_cd))
-                        }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Divider(thickness = 0.5.dp, color = GrayLight)
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = stringResource(R.string.schedule_days_label),
-                    fontSize = 15.sp,
-                    color = GrayDark,
-                    fontWeight = FontWeight.SemiBold
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(
+                        name = schedule.identityName,
+                        color = Color(0xFF4A90D9),
+                        size = 26.dp,
+                        avatarResName = identity?.avatarResName,
+                        customAvatarUri = identity?.customAvatarUri
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = schedule.identityName,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = primaryText.copy(alpha = contentAlpha),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (isCurrentIdentity) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        CurrentIdentityBadge()
+                    }
+                    if (!schedule.enabled) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.schedule_disabled_label),
+                            fontSize = 11.sp,
+                            color = secondaryText,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.width(4.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Switch(
+                    checked = schedule.enabled,
+                    onCheckedChange = onToggle,
+                    modifier = Modifier.semantics { contentDescription = toggleCd }
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.size(36.dp)
                 ) {
-                    FilterChip(
-                        selected = selectedDays == "",
-                        onClick = { selectedDays = "" },
-                        label = {
-                            Text(
-                                stringResource(R.string.schedule_every_day),
-                                fontSize = 13.sp
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    // BUG-005: one-tap weekday / weekend presets (F-059).
-                    FilterChip(
-                        selected = selectedDays == "1,2,3,4,5",
-                        onClick = { selectedDays = "1,2,3,4,5" },
-                        label = { Text(stringResource(R.string.schedule_label_weekdays), fontSize = 13.sp) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FilterChip(
-                        selected = selectedDays == "6,7",
-                        onClick = { selectedDays = "6,7" },
-                        label = { Text(stringResource(R.string.schedule_label_weekends), fontSize = 13.sp) },
-                        modifier = Modifier.weight(1f)
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.schedule_delete_cd),
+                        tint = secondaryText.copy(alpha = 0.8f),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    dayLabels.forEach { (num, label) ->
-                        val chipSelected = selectedDays.split(",").contains(num.toString())
-                        FilterChip(
-                            selected = chipSelected,
-                            onClick = {
-                                val current = selectedDays.split(",")
-                                    .mapNotNull { it.trim().toIntOrNull() }
-                                    .toMutableSet()
-                                if (chipSelected) current.remove(num) else current.add(num)
-                                selectedDays = current.sorted().joinToString(",")
-                            },
-                            label = { Text(label, fontSize = 13.sp) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (selectedIdentityId != 0L) {
-                        onSave(selectedIdentityId, selectedHour, selectedMinute, selectedDays)
-                    }
-                },
-                enabled = selectedIdentityId != 0L
-            ) {
-                Text(if (isEdit) stringResource(R.string.save) else stringResource(R.string.schedule_add_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
             }
         }
-    )
+    }
+}
+
+@Composable
+private fun EmptyScheduleState(
+    onAdd: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(88.dp)
+                .clip(CircleShape)
+                .background(WeiboOrange.copy(alpha = 0.10f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Schedule,
+                contentDescription = null,
+                tint = WeiboOrange,
+                modifier = Modifier.size(42.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            text = stringResource(R.string.schedule_empty),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.schedule_empty_hint),
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            color = secondaryText,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(
+            onClick = onAdd,
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = WeiboOrange,
+                contentColor = Color.White
+            ),
+            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.schedule_add_title),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+private fun canScheduleExactAlarms(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+        (context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)
+            ?.canScheduleExactAlarms() == true
+
+private fun openExactAlarmSettings(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                    data = Uri.parse("package:${context.packageName}")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        }
+    }
 }

@@ -16,4 +16,16 @@
         <item quantity="one">In %dh</item>
         <item quantity="other">In %dh</item>
     </plurals>
+    <plurals name="schedule_identity_count">
+        <item quantity="one">%d identity</item>
+        <item quantity="other">%d identities</item>
+    </plurals>
+    <plurals name="schedule_count">
+        <item quantity="one">%d schedule</item>
+        <item quantity="other">%d schedules</item>
+    </plurals>
+    <plurals name="schedule_enabled_count">
+        <item quantity="one">%d enabled</item>
+        <item quantity="other">%d enabled</item>
+    </plurals>
 </resources>
