@@ -14,7 +14,7 @@ object DataSeeder {
     private val historicalFigures = listOf(
         IdentityFullData(
             name = "孔子",
-            avatarResName = "avatar_chinese_scholar",
+            avatarResName = "avatar_figure_confucius",
             nationality = "中国·鲁国",
             gender = Gender.MALE,
             birthYear = -551,
@@ -26,7 +26,7 @@ object DataSeeder {
         ),
         IdentityFullData(
             name = "苏格拉底",
-            avatarResName = "avatar_western",
+            avatarResName = "avatar_figure_socrates",
             nationality = "古希腊·雅典",
             gender = Gender.MALE,
             birthYear = -470,
@@ -38,7 +38,7 @@ object DataSeeder {
         ),
         IdentityFullData(
             name = "达芬奇",
-            avatarResName = "avatar_artist",
+            avatarResName = "avatar_figure_davinci",
             nationality = "意大利·芬奇镇",
             gender = Gender.MALE,
             birthYear = 1452,
@@ -50,7 +50,7 @@ object DataSeeder {
         ),
         IdentityFullData(
             name = "李时珍",
-            avatarResName = "avatar_chinese_scholar",
+            avatarResName = "avatar_figure_lishizhen",
             nationality = "中国·明朝",
             gender = Gender.MALE,
             birthYear = 1518,
@@ -62,7 +62,7 @@ object DataSeeder {
         ),
         IdentityFullData(
             name = "牛顿",
-            avatarResName = "avatar_scientist",
+            avatarResName = "avatar_figure_newton",
             nationality = "英国·伍尔斯索普",
             gender = Gender.MALE,
             birthYear = 1643,
@@ -74,7 +74,7 @@ object DataSeeder {
         ),
         IdentityFullData(
             name = "苏轼",
-            avatarResName = "avatar_chinese_scholar",
+            avatarResName = "avatar_figure_sushi",
             nationality = "中国·北宋",
             gender = Gender.MALE,
             birthYear = 1037,
@@ -86,7 +86,7 @@ object DataSeeder {
         ),
         IdentityFullData(
             name = "居里夫人",
-            avatarResName = "avatar_female_scholar",
+            avatarResName = "avatar_figure_curie",
             nationality = "波兰·法国",
             gender = Gender.FEMALE,
             birthYear = 1867,
@@ -98,7 +98,7 @@ object DataSeeder {
         ),
         IdentityFullData(
             name = "王阳明",
-            avatarResName = "avatar_chinese_scholar",
+            avatarResName = "avatar_figure_wangyangming",
             nationality = "中国·明朝",
             gender = Gender.MALE,
             birthYear = 1472,
@@ -110,7 +110,7 @@ object DataSeeder {
         ),
         IdentityFullData(
             name = "莎士比亚",
-            avatarResName = "avatar_writer",
+            avatarResName = "avatar_figure_shakespeare",
             nationality = "英国·斯特拉福",
             gender = Gender.MALE,
             birthYear = 1564,
@@ -122,7 +122,7 @@ object DataSeeder {
         ),
         IdentityFullData(
             name = "曹雪芹",
-            avatarResName = "avatar_chinese_scholar",
+            avatarResName = "avatar_figure_caoxueqin",
             nationality = "中国·清朝",
             gender = Gender.MALE,
             birthYear = 1715,

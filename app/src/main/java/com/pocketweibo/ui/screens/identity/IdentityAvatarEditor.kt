@@ -68,6 +68,8 @@ import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.data.local.entity.Gender
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.ui.components.Avatar
+import com.pocketweibo.ui.components.historicalFigureAvatarPresets
+import com.pocketweibo.ui.components.neutralAvatarPresets
 import com.pocketweibo.ui.components.PocketDropdownMenu
 import com.pocketweibo.ui.components.PocketMenuItem
 import com.pocketweibo.ui.components.WeiboTitleBar
@@ -79,15 +81,6 @@ import com.pocketweibo.ui.theme.WeiboOrange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** Hand-drawn sketch-style presets (Open Peeps, CC0) via DiceBear; see `legal/open_peeps_notice.txt`. */
-internal val avatarSketchMalePresets = listOf(
-    "avatar_sketch_m1", "avatar_sketch_m2", "avatar_sketch_m3", "avatar_sketch_m4"
-)
-
-internal val avatarSketchFemalePresets = listOf(
-    "avatar_sketch_f1", "avatar_sketch_f2", "avatar_sketch_f3", "avatar_sketch_f4"
-)
 
 @Composable
 private fun PresetAvatarThumbnail(resName: String, size: Int) {
@@ -221,16 +214,42 @@ internal fun LazyListScope.identityAvatarEditorItems(
     }
 
     item {
+        PresetAvatarSection(
+            title = stringResource(R.string.identity_avatar_section_neutral),
+            presets = neutralAvatarPresets,
+            selectedAvatarRes = selectedAvatarRes,
+            preferCustomAvatar = preferCustomAvatar,
+            onSelectPreset = onSelectPreset
+        )
+    }
+
+    item {
+        PresetAvatarSection(
+            title = stringResource(R.string.identity_avatar_section_historical),
+            presets = historicalFigureAvatarPresets,
+            selectedAvatarRes = selectedAvatarRes,
+            preferCustomAvatar = preferCustomAvatar,
+            onSelectPreset = onSelectPreset
+        )
+    }
+}
+
+@Composable
+private fun PresetAvatarSection(
+    title: String,
+    presets: List<String>,
+    selectedAvatarRes: String,
+    preferCustomAvatar: Boolean,
+    onSelectPreset: (String) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = stringResource(R.string.identity_avatar_section_sketch_male),
+            text = title,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = GrayDark,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
-    }
-
-    item {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = Color.White
@@ -241,40 +260,7 @@ internal fun LazyListScope.identityAvatarEditorItems(
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(avatarSketchMalePresets) { resName ->
-                    val selected = !preferCustomAvatar && selectedAvatarRes == resName
-                    PresetAvatarRow(
-                        resName = resName,
-                        selected = selected,
-                        onSelect = { onSelectPreset(resName) }
-                    )
-                }
-            }
-        }
-    }
-
-    item {
-        Text(
-            text = stringResource(R.string.identity_avatar_section_sketch_female),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = GrayDark,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-    }
-
-    item {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = Color.White
-        ) {
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(avatarSketchFemalePresets) { resName ->
+                items(presets) { resName ->
                     val selected = !preferCustomAvatar && selectedAvatarRes == resName
                     PresetAvatarRow(
                         resName = resName,

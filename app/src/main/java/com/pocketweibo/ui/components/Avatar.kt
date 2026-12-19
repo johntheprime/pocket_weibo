@@ -26,6 +26,56 @@ import java.io.File
  * @param customAvatarUri Stored app-private path relative to [android.content.Context.getFilesDir],
  *   or a legacy `content:` / `file:` URI string.
  */
+
+/** F-105: neutral line-art presets (no skin tones) and matching historical-figure sketches. */
+internal val neutralAvatarPresets: List<String> = (1..12).map { "avatar_neutral_%02d".format(it) }
+
+internal val historicalFigureAvatarPresets: List<String> = listOf(
+    "avatar_figure_confucius",
+    "avatar_figure_socrates",
+    "avatar_figure_davinci",
+    "avatar_figure_lishizhen",
+    "avatar_figure_newton",
+    "avatar_figure_sushi",
+    "avatar_figure_curie",
+    "avatar_figure_wangyangming",
+    "avatar_figure_shakespeare",
+    "avatar_figure_caoxueqin",
+)
+
+private val legacyGenericAvatarResNames = setOf(
+    "avatar_chinese_scholar",
+    "avatar_western",
+    "avatar_artist",
+    "avatar_scientist",
+    "avatar_female_scholar",
+    "avatar_writer",
+)
+
+private val historicalFigureAvatarByName = mapOf(
+    "孔子" to "avatar_figure_confucius",
+    "苏格拉底" to "avatar_figure_socrates",
+    "达芬奇" to "avatar_figure_davinci",
+    "李时珍" to "avatar_figure_lishizhen",
+    "牛顿" to "avatar_figure_newton",
+    "苏轼" to "avatar_figure_sushi",
+    "居里夫人" to "avatar_figure_curie",
+    "王阳明" to "avatar_figure_wangyangming",
+    "莎士比亚" to "avatar_figure_shakespeare",
+    "曹雪芹" to "avatar_figure_caoxueqin",
+)
+
+/**
+ * F-105: older seeded identities stored a generic legacy avatar name. Resolve those to the
+ * matching historical-figure sketch by identity name so existing users see the new art without
+ * mutating stored data or backups.
+ */
+internal fun resolveAvatarResourceName(avatarResName: String?, name: String): String? {
+    if (avatarResName.isNullOrBlank()) return avatarResName
+    if (avatarResName !in legacyGenericAvatarResNames) return avatarResName
+    return historicalFigureAvatarByName[name.trim()] ?: avatarResName
+}
+
 @Composable
 fun Avatar(
     name: String,
@@ -67,8 +117,9 @@ fun Avatar(
         }
     }
 
-    if (avatarResName != null && avatarResName != "avatar_default") {
-        val resourceId = context.resources.getIdentifier(avatarResName, "drawable", context.packageName)
+    val resolvedAvatarResName = resolveAvatarResourceName(avatarResName, name)
+    if (resolvedAvatarResName != null && resolvedAvatarResName != "avatar_default") {
+        val resourceId = context.resources.getIdentifier(resolvedAvatarResName, "drawable", context.packageName)
         if (resourceId != 0) {
             Image(
                 painter = androidx.compose.ui.res.painterResource(id = resourceId),

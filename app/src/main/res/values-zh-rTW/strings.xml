@@ -551,6 +551,8 @@
     <string name="identity_avatar_section_custom">自定義頭像</string>
     <string name="identity_avatar_section_sketch_male">手繪速寫頭像（男）</string>
     <string name="identity_avatar_section_sketch_female">手繪速寫頭像（女）</string>
+    <string name="identity_avatar_section_neutral">中性線稿頭像（不含膚色）</string>
+    <string name="identity_avatar_section_historical">歷史人物線稿</string>
     <string name="identity_avatar_clear_custom">移除照片，使用下方預設</string>
     <string name="identity_avatar_clear_custom_cd">移除自定義頭像並改用預設</string>
     <string name="identity_label_name">姓名</string>
