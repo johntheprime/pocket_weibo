@@ -57,4 +57,18 @@ class PocketDropdownMenuTest {
         )
         assertEquals(IntOffset(16, 16), offset)
     }
+
+    @Test
+    fun ltrMenuKeepsSafeEdgeInsetAndSeparateAnchorGap() {
+        val offset = computePocketMenuOffset(
+            anchorBounds = IntRect(1020, 40, 1080, 140),
+            windowSize = window,
+            popupSize = IntSize(700, 400),
+            layoutDirection = LayoutDirection.Ltr,
+            margin = 16,
+            anchorGap = 8
+        )
+        // Right edge stays 16px from the window edge; top opens 8px below the anchor.
+        assertEquals(IntOffset(1080 - 700 - 16, 148), offset)
+    }
 }

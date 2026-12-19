@@ -6,15 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,10 +46,15 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.pocketweibo.ui.theme.WeiboOrange
 
+private val MenuEdgeMargin = 16.dp
+private val MenuAnchorGap = 8.dp
+private val MenuRowShape = RoundedCornerShape(12.dp)
+
 /**
- * Anchored dropdown menu shared across the app: the popup aligns with the trailing edge of its
- * anchor, flips above when there is not enough room below, and renders a rounded surface with a
- * subtle border and shadow. Place it in the same `Box` as the trigger composable.
+ * Anchored dropdown menu shared across the app (F-104 aesthetic pass): the popup aligns with the
+ * trailing edge of its anchor, stays at least 16dp away from window edges, opens 8dp below the
+ * anchor, flips above when there is not enough room below, and renders a comfortably sized rounded
+ * surface with a subtle border and shadow. Place it in the same `Box` as the trigger composable.
  */
 @Composable
 fun PocketDropdownMenu(
@@ -58,16 +62,17 @@ fun PocketDropdownMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     header: String? = null,
-    minWidth: Dp = 0.dp,
-    maxWidth: Dp = 216.dp,
+    minWidth: Dp = 200.dp,
+    maxWidth: Dp = 280.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (!expanded) return
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val marginPx = with(density) { 8.dp.roundToPx() }
-    val positionProvider = remember(layoutDirection, marginPx) {
-        PocketMenuPositionProvider(layoutDirection, marginPx)
+    val edgeMarginPx = with(density) { MenuEdgeMargin.roundToPx() }
+    val anchorGapPx = with(density) { MenuAnchorGap.roundToPx() }
+    val positionProvider = remember(layoutDirection, edgeMarginPx, anchorGapPx) {
+        PocketMenuPositionProvider(layoutDirection, edgeMarginPx, anchorGapPx)
     }
     Popup(
         popupPositionProvider = positionProvider,
@@ -75,32 +80,36 @@ fun PocketDropdownMenu(
         properties = PopupProperties(focusable = true)
     ) {
         Surface(
-            modifier = modifier
-                .widthIn(min = minWidth, max = maxWidth),
-            shape = RoundedCornerShape(14.dp),
+            modifier = modifier.widthIn(min = minWidth, max = maxWidth),
+            shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
             ),
-            shadowElevation = 6.dp,
+            shadowElevation = 10.dp,
             tonalElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
                     .width(IntrinsicSize.Max)
-                    .padding(vertical = 3.dp)
+                    .padding(horizontal = 6.dp, vertical = 6.dp)
             ) {
                 if (header != null) {
                     Text(
                         text = header,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        letterSpacing = 0.3.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 3.dp, bottom = 2.dp)
+                        modifier = Modifier.padding(
+                            start = 10.dp,
+                            end = 10.dp,
+                            top = 6.dp,
+                            bottom = 4.dp
+                        )
                     )
                 }
                 content()
@@ -110,9 +119,9 @@ fun PocketDropdownMenu(
 }
 
 /**
- * Compact menu row built without Material's minimum touch-target wrapper so the height stays at
- * ~34dp instead of being forced to 48dp. Plain leading icon, single-line title, optional trailing
- * count badge and a highlighted state for the current choice.
+ * F-104: comfortable menu row with a rounded selected/press background. Minimum height is 44dp
+ * (still compact, but large enough to read and tap in real use), 14.5sp title, 20dp leading icon
+ * and an optional trailing count badge / selected check.
  */
 @Composable
 fun PocketMenuItem(
@@ -138,14 +147,18 @@ fun PocketMenuItem(
         selected -> WeiboOrange
         else -> colors.onSurfaceVariant
     }
-    val background = if (selected) WeiboOrange.copy(alpha = 0.08f) else Color.Transparent
+    val background = when {
+        !enabled || !selected -> Color.Transparent
+        else -> WeiboOrange.copy(alpha = 0.10f)
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clip(MenuRowShape)
             .background(background)
             .clickable(enabled = enabled, onClick = onClick)
-            .heightIn(min = 34.dp)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
@@ -153,13 +166,14 @@ fun PocketMenuItem(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = Modifier.size(17.dp)
+                modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(10.dp))
         }
         Text(
             text = text,
-            fontSize = 13.5.sp,
+            fontSize = 14.5.sp,
+            lineHeight = 19.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = contentColor,
             maxLines = 1,
@@ -168,16 +182,16 @@ fun PocketMenuItem(
         if (trailingText != null) {
             Text(
                 text = trailingText,
-                fontSize = 11.sp,
+                fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
                 color = if (destructive) colors.error else colors.onSurfaceVariant,
                 modifier = Modifier
-                    .padding(start = 6.dp)
+                    .padding(start = 8.dp)
                     .background(
-                        colors.onSurfaceVariant.copy(alpha = 0.07f),
+                        colors.onSurfaceVariant.copy(alpha = 0.08f),
                         RoundedCornerShape(999.dp)
                     )
-                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
         if (selected) {
@@ -186,8 +200,8 @@ fun PocketMenuItem(
                 contentDescription = null,
                 tint = WeiboOrange,
                 modifier = Modifier
-                    .padding(start = 4.dp)
-                    .size(15.dp)
+                    .padding(start = 6.dp)
+                    .size(16.dp)
             )
         }
     }
@@ -198,12 +212,11 @@ fun PocketMenuDivider(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp)
+            .padding(vertical = 5.dp, horizontal = 6.dp)
     ) {
         Divider(
-            modifier = Modifier.padding(horizontal = 8.dp),
             thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         )
     }
 }
@@ -214,7 +227,8 @@ internal fun computePocketMenuOffset(
     windowSize: IntSize,
     popupSize: IntSize,
     layoutDirection: LayoutDirection,
-    margin: Int
+    margin: Int,
+    anchorGap: Int = margin
 ): IntOffset {
     val rawX = if (layoutDirection == LayoutDirection.Ltr) {
         anchorBounds.right - popupSize.width
@@ -224,8 +238,8 @@ internal fun computePocketMenuOffset(
     val maxX = (windowSize.width - popupSize.width - margin).coerceAtLeast(margin)
     val x = rawX.coerceIn(margin, maxX)
 
-    val below = anchorBounds.bottom + margin
-    val above = anchorBounds.top - popupSize.height - margin
+    val below = anchorBounds.bottom + anchorGap
+    val above = anchorBounds.top - popupSize.height - anchorGap
     val maxY = (windowSize.height - popupSize.height - margin).coerceAtLeast(margin)
     val y = when {
         below <= maxY -> below
@@ -237,7 +251,8 @@ internal fun computePocketMenuOffset(
 
 private class PocketMenuPositionProvider(
     private val layoutDirection: LayoutDirection,
-    private val margin: Int
+    private val edgeMargin: Int,
+    private val anchorGap: Int
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -249,6 +264,7 @@ private class PocketMenuPositionProvider(
         windowSize = windowSize,
         popupSize = popupContentSize,
         layoutDirection = this.layoutDirection,
-        margin = margin
+        margin = edgeMargin,
+        anchorGap = anchorGap
     )
 }
