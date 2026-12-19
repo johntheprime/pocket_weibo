@@ -35,7 +35,9 @@ import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
@@ -43,8 +45,6 @@ import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Divider
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,6 +90,8 @@ import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.ui.components.Avatar
 import com.pocketweibo.ui.components.COMMENT_SHEET_MAX_HEIGHT_FRACTION
 import com.pocketweibo.ui.components.CommentBottomSheet
+import com.pocketweibo.ui.components.PocketDropdownMenu
+import com.pocketweibo.ui.components.PocketMenuItem
 import com.pocketweibo.ui.components.PostCard
 import com.pocketweibo.ui.components.WeiboTitleBar
 import com.pocketweibo.ui.theme.Background
@@ -357,19 +359,24 @@ fun HomeScreen(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                        DropdownMenu(
+                        PocketDropdownMenu(
                             expanded = moreMenuExpanded,
-                            onDismissRequest = { moreMenuExpanded = false }
+                            onDismissRequest = { moreMenuExpanded = false },
+                            header = stringResource(R.string.home_more_header)
                         ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.home_more_settings)) },
+                            PocketMenuItem(
+                                text = stringResource(R.string.home_more_settings),
+                                subtitle = stringResource(R.string.home_more_settings_desc),
+                                icon = Icons.Default.Settings,
                                 onClick = {
                                     moreMenuExpanded = false
                                     onOpenSettings()
                                 }
                             )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.home_more_discover)) },
+                            PocketMenuItem(
+                                text = stringResource(R.string.home_more_discover),
+                                subtitle = stringResource(R.string.home_more_discover_desc),
+                                icon = Icons.Default.Explore,
                                 onClick = {
                                     moreMenuExpanded = false
                                     onNavigateToDiscover()

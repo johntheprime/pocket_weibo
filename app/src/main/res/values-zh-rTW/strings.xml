@@ -254,6 +254,9 @@
 
     <string name="home_search_cd">搜尋</string>
     <string name="home_more_cd">更多</string>
+    <string name="home_more_header">快速前往</string>
+    <string name="home_more_settings_desc">身分、備份與偏好</string>
+    <string name="home_more_discover_desc">熱門微博與話題</string>
     <string name="home_title_sheet_title">首頁篩選</string>
     <string name="home_filter_all_title">全部動態</string>
     <string name="home_filter_all_subtitle">顯示所有身分的微博</string>

@@ -254,6 +254,9 @@
 
     <string name="home_search_cd">Search</string>
     <string name="home_more_cd">More</string>
+    <string name="home_more_header">Quick access</string>
+    <string name="home_more_settings_desc">Identities, backups &amp; preferences</string>
+    <string name="home_more_discover_desc">Trending posts &amp; topics</string>
     <string name="home_title_sheet_title">Home feed filter</string>
     <string name="home_filter_all_title">All posts</string>
     <string name="home_filter_all_subtitle">Show posts from every identity</string>
