@@ -1,12 +1,12 @@
 package com.pocketweibo.ui.screens.me
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -72,6 +72,9 @@ internal fun SettingsHomeScreen(
     onExport: () -> Unit,
     onImport: () -> Unit,
     onRestoreTimers: () -> Unit,
+    scrollState: ScrollState,
+    advancedExpanded: Boolean,
+    onAdvancedExpandedChange: (Boolean) -> Unit,
 ) {
     val colors = PocketTheme.colors
     Column(
@@ -97,7 +100,7 @@ internal fun SettingsHomeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(bottom = 28.dp)
         ) {
             AppearanceHomeSection(
@@ -121,6 +124,8 @@ internal fun SettingsHomeScreen(
                 onOpenStorage = { onOpenPage(PAGE_STORAGE) }
             )
             AdvancedHomeSection(
+                expanded = advancedExpanded,
+                onExpandedChange = onAdvancedExpandedChange,
                 onOpenStyle = { onOpenPage(PAGE_POST_STYLE) },
                 onOpenComposeBack = { onOpenPage(PAGE_COMPOSE_BACK) },
                 onOpenDiagnostic = { onOpenPage(PAGE_DIAGNOSTIC) }
@@ -348,13 +353,14 @@ private fun DataHomeSection(
 
 @Composable
 private fun AdvancedHomeSection(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     onOpenStyle: () -> Unit,
     onOpenComposeBack: () -> Unit,
     onOpenDiagnostic: () -> Unit,
 ) {
     val context = LocalContext.current
     val appCtx = context.applicationContext
-    var expanded by rememberSaveable { mutableStateOf(false) }
     val uiStyle by UiPreferences.uiStyleFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = UiStyle.Default)
     val composeBack by UiPreferences.composeBackActionFlow(appCtx)
@@ -368,7 +374,7 @@ private fun AdvancedHomeSection(
         actionLabel = stringResource(
             if (expanded) R.string.settings_collapse else R.string.settings_expand
         ),
-        onToggle = { expanded = !expanded }
+        onToggle = { onExpandedChange(!expanded) }
     )
     if (expanded) {
         val buttonStyleLabel = stringResource(

@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,10 @@ fun MeSettingsScreen(
     var page by rememberSaveable { mutableStateOf<String?>(null) }
     var showExportDialog by rememberSaveable { mutableStateOf(false) }
     var showImportDialog by rememberSaveable { mutableStateOf(false) }
+    // Hoisted so leaving the hub for a subpage (which removes it from composition) does not
+    // reset the hub's scroll position or the expanded Advanced section on return.
+    val homeScrollState = rememberScrollState()
+    var advancedExpanded by rememberSaveable { mutableStateOf(false) }
 
     // Restores only post reminders + identity schedules from any backup file (JSON / ZIP / .pwb).
     val restoreTimersLauncher = rememberLauncherForActivityResult(
@@ -104,6 +109,9 @@ fun MeSettingsScreen(
                 onExport = { showExportDialog = true },
                 onImport = { showImportDialog = true },
                 onRestoreTimers = { restoreTimersLauncher.launch(arrayOf("*/*")) },
+                scrollState = homeScrollState,
+                advancedExpanded = advancedExpanded,
+                onAdvancedExpandedChange = { advancedExpanded = it },
             )
         }
     }
