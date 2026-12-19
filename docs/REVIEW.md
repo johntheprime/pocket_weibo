@@ -206,7 +206,7 @@ Phases kept from the 2026-11-26 roadmap; only open work is listed.
 | 0 — Safety net | Tests before risky changes | Full ZIP round-trip (fields + media hashes); truncated / missing-`data.json` / old v1–v2 fixtures; migration tests (decision 3); schema v1 check (decision 2). |
 | 1 — Backup safety | Remaining P0/P1 | auto-backup key (decision 1) + one keystore; exclude `auto_text_backups/` from device transfer; `opt*` import normalization (R3 §2.5); optional pre-import snapshot. |
 | 2 — Reliability | Startup, alarms, storage | Reschedule only on boot/update/time change; remaining transactions (post + attachments + reminders); `LOCKED_BOOT_COMPLETED`; DST tests; move composition-scope writes into ViewModels. |
-| 3 — Refactor | Maintainability | Split `WeiboRepository` (`BackupCodec` first, streaming `JsonWriter`, versioned DTOs); slim screens > 500 lines; `AppContainer`; move double-back state off `Application`. |
+| 3 — Refactor | Maintainability | ✅ 2026-12-20: split `WeiboRepository` into identity/reminder/backup delegates; every Kotlin source file is now ≤ 500 lines (screens, reminder pickers, export, settings). Remaining: streaming `JsonWriter`; `AppContainer`; move double-back state off `Application`. |
 | 4 — Navigation | NavHost | Typed routes; remove nav `!!`; route notification / shortcut / share intents (BUG-011); keep `SwipeBackHandler` semantics; back-navigation UI test. |
 | 5 — Features | See FEATURE.md "Proposed backlog" | Offline province/country location; UI improvements. |
 | 6 — Toolchain | 4.0.0 | Gradle/AGP current; Kotlin 2.x + Compose compiler plugin; library bumps; re-evaluate `core` pin; targetSdk 35 (edge-to-edge, predictive back, exact alarms, voice, boot receiver). ✅ Step 1 (version catalog) done in `f0c2f70`. |
@@ -273,3 +273,34 @@ Request: reorganize Settings screen (grouping, ordering, naming, confusing items
 - [x] T2 — Regroup/reorder settings UI + section headers; move language to top; group identities/reminders/data-backup; move compose-back + diagnostic log into Advanced.
 - [x] T3 — About fixes: project link label, MIT license link row; string updates (zh/en/zh-TW parity).
 - [x] T4 — Version bump + `docs/FIX.md` entry + final verification + mark plan done.
+
+---
+
+## 9. Dropdown menu redesign & oversized-file refactor (done, 2026-12-20)
+
+### Dropdown menus
+All `DropdownMenu` usages were replaced with the shared `PocketDropdownMenu` / `PocketMenuItem` / `PocketMenuDivider` components (rounded 20dp surface, border/shadow, anchor-aligned with auto flip/clamp, icon tiles, optional subtitle, trailing count badge, selected check, destructive red state). Redesigned one per commit:
+
+- **F-096** (`9e40fc1`): shared menu shell + home top-right quick access (settings / discover with icons and subtitles).
+- **F-097** (`6b3cdb9`): home search date-range menu (selected check, custom range subtitle, grouped divider).
+- **F-098** (`509c506`): post detail actions (post/export group, pin, destructive delete separated).
+- **F-099** (`0f3ae1e`): identity detail actions (destructive delete with keep-data subtitle).
+- **F-100** (`d1e94d3`): topics detail actions (remove mode separated from merge/unmerge/restore).
+
+### Behavior-preserving refactor
+Every Kotlin file over 500 lines was split in its own commit; no Kotlin source file now exceeds 500 lines (largest 492):
+
+- `ReminderDateTimePickerDialog` → `ReminderMonthCalendar`.
+- `IdentityScheduleScreen` → `IdentityScheduleComponents`.
+- `ReminderPickerDialog` → `ReminderPickerComponents`.
+- `IdentityScheduleEditor` → `IdentityScheduleEditorContent`, `IdentityScheduleEditorWidgets`, `IdentityPickerSheet`.
+- `HomeScreen` → `HomeComponents`.
+- `IdentityDetailScreen` → `IdentityAvatarEditor`, `IdentityDetailWidgets`, `IdentityEditForm`.
+- `TopicsScreen` → `TopicsComponents`, `TopicDetailComponents`.
+- `ComposeScreen` → `ComposeChrome`, `ComposeEditorCard`, `ComposeWidgets`, `ComposeScreenLayout`, `ComposePublish`.
+- `PostDetailScreen` → `PostDetailCard`, `PostDetailMetaSections`, `PostDetailComments`, `PostDetailComposerBar`, `PostDetailBodyList`, `PostDetailExport`.
+- `PostExport` → `PostExportModels`, `PostExportRenderer`.
+- `WeiboRepository` → `RepositoryIdentityDelegate`, `RepositoryReminderDelegate`, `RepositoryBackupExporter`, `RepositoryBackupImporter`, `BackupImportCodec`.
+- `MeSettingsScreen` → `SettingsComponents`, `SettingsShakeSections`, `SettingsComposeCalendarSections`, `SettingsBackupSections`, `SettingsLanguageAboutSections`, `SettingsDialogs`, `SettingsDisplayStorageSections`.
+
+Verification after every commit: `./gradlew test lint assembleDebug`.
