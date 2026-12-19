@@ -1,0 +1,117 @@
+package com.pocketweibo.ui.screens.detail
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.pocketweibo.data.local.dao.CommentWithIdentity
+import com.pocketweibo.data.local.dao.PostWithIdentity
+import com.pocketweibo.data.local.entity.PostReminderEntity
+
+@Composable
+internal fun PostDetailBodyList(
+    post: PostWithIdentity?,
+    reminders: List<PostReminderEntity>,
+    todoLastFiredAt: Long?,
+    comments: List<CommentWithIdentity>,
+    visibleComments: List<CommentWithIdentity>,
+    hiddenComments: List<CommentWithIdentity>,
+    hiddenCommentsExpanded: Boolean,
+    detailListState: LazyListState,
+    contentPadding: PaddingValues,
+    onTopicClick: (String) -> Unit,
+    onShareClick: (PostWithIdentity) -> Unit,
+    onImageClick: (Int, PostWithIdentity) -> Unit,
+    onCopyPost: (PostWithIdentity) -> Unit,
+    onExportPdf: () -> Unit,
+    onExportPng: () -> Unit,
+    onPrint: () -> Unit,
+    onDeletePost: () -> Unit,
+    onTogglePin: () -> Unit,
+    onToggleTodoDone: (PostWithIdentity) -> Unit,
+    onScheduleReminderAt: (Long, String, String?) -> Unit,
+    onOpenExactAlarmSettings: () -> Unit,
+    onOpenAppDetailsSettings: () -> Unit,
+    onWriteFirstComment: () -> Unit,
+    onHideComment: (CommentWithIdentity) -> Unit,
+    onToggleHiddenExpanded: () -> Unit,
+    onRestoreComment: (Long) -> Unit
+) {
+    LazyColumn(
+        state = detailListState,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            // The bottom bar already reserves the IME/navigation-bar space via innerPadding;
+            // adding imePadding() here doubled it and left a keyboard-height gap above the input.
+            .padding(contentPadding)
+    ) {
+        post?.let { currentPost ->
+            item(key = "post_card") {
+                Column {
+                    PostDetailCard(
+                        post = currentPost,
+                        onTopicClick = onTopicClick,
+                        onShareClick = { onShareClick(currentPost) },
+                        onPostImageClick = { index -> onImageClick(index, currentPost) },
+                        onCopyPost = { onCopyPost(currentPost) },
+                        onExportPdf = onExportPdf,
+                        onExportPng = onExportPng,
+                        onPrint = onPrint,
+                        onDeletePost = onDeletePost,
+                        onTogglePin = onTogglePin,
+                        todoLastFiredAt = todoLastFiredAt,
+                        onToggleTodoDone = { onToggleTodoDone(currentPost) },
+                        onScheduleReminderAt = onScheduleReminderAt,
+                        onOpenExactAlarmSettings = onOpenExactAlarmSettings,
+                        onOpenAppDetailsSettings = onOpenAppDetailsSettings
+                    )
+                    if (reminders.isNotEmpty()) {
+                        ReminderDetailsSection(reminders = reminders)
+                    }
+                }
+            }
+
+            item(key = "comments_header") {
+                CommentsHeader(commentCount = comments.size, comments = comments)
+            }
+
+            if (comments.isEmpty()) {
+                item(key = "comments_empty") {
+                    CommentsEmptyState(onWriteFirst = onWriteFirstComment)
+                }
+            } else {
+                items(visibleComments, key = { "comment_${it.id}" }) { comment ->
+                    CommentCard(
+                        comment = comment,
+                        onHideClick = { onHideComment(comment) }
+                    )
+                }
+                if (hiddenComments.isNotEmpty()) {
+                    item(key = "hidden_comments_fold") {
+                        HiddenCommentsFold(
+                            hiddenComments = hiddenComments,
+                            expanded = hiddenCommentsExpanded,
+                            onToggleExpanded = onToggleHiddenExpanded,
+                            onRestore = onRestoreComment
+                        )
+                    }
+                }
+            }
+
+            item(key = "detail_bottom_space") {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+    }
+}

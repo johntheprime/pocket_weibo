@@ -1,0 +1,328 @@
+package com.pocketweibo.ui.screens.detail
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pocketweibo.R
+import com.pocketweibo.data.export.ExportTimeFormat
+import com.pocketweibo.data.media.PostAttachmentStorage
+import com.pocketweibo.ui.components.Avatar
+import com.pocketweibo.ui.components.PocketDropdownMenu
+import com.pocketweibo.ui.components.PocketMenuItem
+import com.pocketweibo.ui.components.PocketMenuDivider
+import com.pocketweibo.ui.components.PostImageGallery
+import com.pocketweibo.ui.components.SelectablePostBody
+import com.pocketweibo.ui.util.RelativeTimePreset
+import com.pocketweibo.ui.util.identityDisplayName
+import com.pocketweibo.ui.reminder.ReminderPickerDialog
+import com.pocketweibo.ui.theme.postTextStyle
+import com.pocketweibo.ui.util.formatExactTime
+import com.pocketweibo.ui.util.formatExportPostTime
+import com.pocketweibo.ui.util.formatRelativeTime
+import com.pocketweibo.ui.util.isTodoMarked
+
+private const val COMMENT_VOICE_MAX_RECORD_MS = 120_000L
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PostDetailCard(
+    post: com.pocketweibo.data.local.dao.PostWithIdentity,
+    onTopicClick: (String) -> Unit,
+    onShareClick: () -> Unit,
+    onPostImageClick: (Int) -> Unit,
+    onCopyPost: () -> Unit,
+    onExportPdf: () -> Unit,
+    onExportPng: () -> Unit,
+    onPrint: () -> Unit,
+    onDeletePost: () -> Unit,
+    onTogglePin: () -> Unit,
+    todoLastFiredAt: Long?,
+    onToggleTodoDone: () -> Unit,
+    onScheduleReminderAt: (Long, String, String?) -> Unit,
+    onOpenExactAlarmSettings: () -> Unit,
+    onOpenAppDetailsSettings: () -> Unit
+) {
+    val resources = LocalContext.current.resources
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val shareLabel = stringResource(R.string.post_detail_action_share)
+    val remindLabel = stringResource(R.string.post_detail_action_remind)
+    val moreCd = stringResource(R.string.post_detail_more_cd)
+    val shareCd = stringResource(R.string.post_detail_share_cd)
+    val displayName = identityDisplayName(post.identityName)
+    val relativeTime = remember(post.createdAt) {
+        resources.formatRelativeTime(post.createdAt, RelativeTimePreset.PostDetail)
+    }
+    val editorialTime = remember(post.createdAt) {
+        resources.formatExportPostTime(post.createdAt, ExportTimeFormat.FULL)
+    }
+    val exactTime = remember(post.createdAt) { resources.formatExactTime(post.createdAt) }
+    val timeMeta = if (relativeTime != exactTime) "$relativeTime · $editorialTime" else editorialTime
+    var moreExpanded by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showRemindPicker by remember { mutableStateOf(false) }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = 10.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Avatar(
+                    name = displayName,
+                    color = Color(0xFF4A90D9),
+                    size = 48.dp,
+                    avatarResName = post.identityAvatarResName,
+                    customAvatarUri = post.identityCustomAvatarUri
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp)
+                ) {
+                    Text(
+                        text = displayName,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = timeMeta,
+                        fontSize = 12.sp,
+                        color = secondaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 3.dp)
+                    )
+                }
+                Box {
+                    IconButton(
+                        onClick = { moreExpanded = true },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = moreCd,
+                            tint = secondaryText,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    PocketDropdownMenu(
+                        expanded = moreExpanded,
+                        onDismissRequest = { moreExpanded = false },
+                        header = stringResource(R.string.post_detail_menu_header)
+                    ) {
+                        PocketMenuItem(
+                            text = stringResource(R.string.post_detail_menu_copy),
+                            icon = Icons.Default.ContentCopy,
+                            onClick = {
+                                moreExpanded = false
+                                onCopyPost()
+                            }
+                        )
+                        PocketMenuItem(
+                            text = stringResource(R.string.post_detail_menu_export_pdf),
+                            icon = Icons.Default.PictureAsPdf,
+                            onClick = {
+                                moreExpanded = false
+                                onExportPdf()
+                            }
+                        )
+                        PocketMenuItem(
+                            text = stringResource(R.string.post_detail_menu_export_png),
+                            icon = Icons.Default.Image,
+                            onClick = {
+                                moreExpanded = false
+                                onExportPng()
+                            }
+                        )
+                        PocketMenuItem(
+                            text = stringResource(R.string.post_detail_menu_print),
+                            icon = Icons.Default.Print,
+                            onClick = {
+                                moreExpanded = false
+                                onPrint()
+                            }
+                        )
+                        PocketMenuDivider()
+                        PocketMenuItem(
+                            text = if (post.isPinned) stringResource(R.string.post_detail_menu_unpin)
+                            else stringResource(R.string.post_detail_menu_pin),
+                            icon = if (post.isPinned) Icons.Outlined.PushPin else Icons.Default.PushPin,
+                            onClick = {
+                                moreExpanded = false
+                                onTogglePin()
+                            }
+                        )
+                        PocketMenuDivider()
+                        PocketMenuItem(
+                            text = stringResource(R.string.post_detail_menu_delete),
+                            icon = Icons.Default.DeleteOutline,
+                            destructive = true,
+                            onClick = {
+                                moreExpanded = false
+                                showDeleteConfirm = true
+                            }
+                        )
+                    }
+                }
+            }
+
+            val todoRelevant = post.todoDoneAt != null ||
+                isTodoMarked(post.content) ||
+                todoLastFiredAt != null
+            if (todoRelevant) {
+                PostTodoStatus(
+                    doneAt = post.todoDoneAt,
+                    lastFiredAt = todoLastFiredAt,
+                    onToggleDone = onToggleTodoDone,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
+
+            SelectablePostBody(
+                text = post.content,
+                onTopicClick = onTopicClick,
+                style = postTextStyle(
+                    TextStyle(
+                        fontSize = 17.sp,
+                        color = primaryText,
+                        lineHeight = 28.sp,
+                        fontWeight = FontWeight.Normal
+                    )
+                ),
+                modifier = Modifier.padding(top = 14.dp)
+            )
+
+            if (PostAttachmentStorage.parseStoredPaths(post.imageUris).isNotEmpty()) {
+                PostImageGallery(
+                    imageUris = post.imageUris,
+                    maxHeight = 160.dp,
+                    modifier = Modifier.padding(top = 14.dp),
+                    enableImageClick = true,
+                    onImageClick = onPostImageClick,
+                    imageContentDescription = stringResource(R.string.post_image_detail_cd)
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PostActionPill(
+                    icon = Icons.Default.Alarm,
+                    label = remindLabel,
+                    contentDescription = remindLabel,
+                    highlighted = true,
+                    onClick = { showRemindPicker = true }
+                )
+                PostActionPill(
+                    icon = Icons.Default.Share,
+                    label = shareLabel,
+                    contentDescription = shareCd,
+                    onClick = onShareClick
+                )
+            }
+
+            if (showDeleteConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteConfirm = false },
+                    title = { Text(stringResource(R.string.post_detail_delete_confirm_title)) },
+                    text = { Text(stringResource(R.string.post_detail_delete_confirm_body)) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showDeleteConfirm = false
+                                onDeletePost()
+                            }
+                        ) {
+                            Text(stringResource(R.string.delete))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteConfirm = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    }
+                )
+            }
+            if (showRemindPicker) {
+                ReminderPickerDialog(
+                    onDismissRequest = { showRemindPicker = false },
+                    onScheduleAt = { fireAt, repeatRule ->
+                        showRemindPicker = false
+                        onScheduleReminderAt(fireAt, repeatRule, null)
+                    },
+                    onOpenExactAlarmSettings = onOpenExactAlarmSettings,
+                    onOpenAppDetailsSettings = onOpenAppDetailsSettings,
+                    titleText = stringResource(R.string.post_detail_remind_title),
+                    additionalHint = null
+                )
+            }
+        }
+    }
+}
+
+/** TODO status is part of the post itself, so it is visible from detail and can be toggled there. */

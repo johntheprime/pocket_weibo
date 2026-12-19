@@ -1,0 +1,220 @@
+package com.pocketweibo.ui.screens.detail
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pocketweibo.R
+import com.pocketweibo.data.local.entity.PostReminderEntity
+import com.pocketweibo.ui.util.formatReminderFireAt
+import com.pocketweibo.ui.util.reminderRepeatShortLabel
+import com.pocketweibo.ui.theme.GrayMiddle
+import com.pocketweibo.ui.theme.TodoDone
+import com.pocketweibo.ui.theme.TodoPending
+import com.pocketweibo.ui.theme.WeiboOrange
+import com.pocketweibo.ui.util.formatExactTime
+
+private const val COMMENT_VOICE_MAX_RECORD_MS = 120_000L
+
+@Composable
+internal fun PostTodoStatus(
+    doneAt: Long?,
+    lastFiredAt: Long?,
+    onToggleDone: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val resources = LocalContext.current.resources
+    val done = doneAt != null
+    val accent = if (done) TodoDone else TodoPending
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        color = accent.copy(alpha = 0.12f)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = if (done) Icons.Default.Check else Icons.Default.Schedule,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(18.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 8.dp)
+            ) {
+                Text(
+                    text = stringResource(
+                        if (done) R.string.post_detail_todo_done_title
+                        else R.string.post_detail_todo_pending_title
+                    ),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accent
+                )
+                if (doneAt != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.post_detail_todo_done_at,
+                            resources.formatExactTime(doneAt)
+                        ),
+                        fontSize = 11.sp,
+                        color = GrayMiddle,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                } else if (lastFiredAt != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.post_detail_todo_reminder_fired,
+                            resources.formatExactTime(lastFiredAt)
+                        ),
+                        fontSize = 11.sp,
+                        color = GrayMiddle,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
+            TextButton(onClick = onToggleDone) {
+                Text(
+                    text = stringResource(
+                        if (done) R.string.post_detail_todo_reopen
+                        else R.string.post_detail_todo_mark_done
+                    ),
+                    fontSize = 12.sp,
+                    color = accent
+                )
+            }
+        }
+    }
+}
+
+/** Pending reminders for the open post; hidden entirely when the post has none. */
+@Composable
+internal fun ReminderDetailsSection(reminders: List<PostReminderEntity>) {
+    val res = LocalContext.current.resources
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = 8.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, WeiboOrange.copy(alpha = 0.22f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = WeiboOrange,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = stringResource(R.string.post_detail_reminder_section_title),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = primaryText,
+                    modifier = Modifier
+                        .padding(start = 6.dp)
+                        .weight(1f)
+                )
+                Text(
+                    text = "(${reminders.size})",
+                    fontSize = 12.sp,
+                    color = secondaryText
+                )
+            }
+            reminders.forEach { reminder ->
+                val fireText = res.formatReminderFireAt(reminder.fireAtMillis)
+                val repeatText = res.reminderRepeatShortLabel(reminder.repeatRule)
+                Text(
+                    text = if (repeatText != null) {
+                        stringResource(R.string.post_detail_reminder_row_repeat, fireText, repeatText)
+                    } else {
+                        stringResource(R.string.post_detail_reminder_row_once, fireText)
+                    },
+                    fontSize = 13.sp,
+                    color = WeiboOrange,
+                    modifier = Modifier.padding(top = 8.dp, start = 24.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PostActionPill(
+    icon: ImageVector,
+    label: String,
+    contentDescription: String,
+    onClick: () -> Unit,
+    highlighted: Boolean = false
+) {
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(
+                if (highlighted) WeiboOrange.copy(alpha = 0.10f)
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+            )
+            .clickable(onClick = onClick)
+            .semantics { this.contentDescription = contentDescription }
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (highlighted) WeiboOrange else secondaryText,
+            modifier = Modifier.size(17.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (highlighted) WeiboOrange else MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
