@@ -286,10 +286,8 @@
     <string name="post_detail_send_cd">傳送</string>
     <string name="post_detail_share_cd">分享</string>
     <string name="post_detail_like_cd">點贊</string>
-    <string name="post_detail_comment_cd">評論</string>
     <string name="post_detail_more_cd">更多</string>
     <string name="post_detail_menu_copy">複製全文</string>
-    <string name="post_detail_menu_share">分享</string>
     <string name="post_detail_action_remind">提醒</string>
     <string name="post_detail_menu_pin">置頂微博</string>
     <string name="post_detail_menu_unpin">取消置頂</string>
@@ -361,7 +359,9 @@
     <string name="comments_copy_all_cd">複製本條微博的全部評論正文到剪貼簿（按時間從早到晚編號，不含作者與時間）</string>
     <string name="clipboard_label_all_comments">全部評論</string>
     <string name="toast_all_comments_copied">已全部複製評論</string>
-    <string name="comments_empty">暫無評論，快來搶沙發吧</string>
+    <string name="comments_empty_title">還沒有評論</string>
+    <string name="comments_empty_subtitle">來寫第一則評論，開啟這段討論。</string>
+    <string name="comments_write_first">寫第一則評論</string>
 
     <!-- F-069 hidden comments (detail page) -->
     <string name="comment_action_copy">複製評論</string>
@@ -384,17 +384,15 @@
     <string name="compose_remove_image_cd">刪除</string>
     <string name="compose_label_image">圖片</string>
     <string name="compose_label_camera">拍照</string>
-    <string name="compose_voice_cd">錄製語音；再次點選結束錄製</string>
-    <string name="compose_voice_recording">正在錄音…</string>
-    <string name="compose_voice_tap_stop">點選結束</string>
+    <string name="compose_voice_cd">錄製語音評論</string>
     <string name="compose_voice_remove_cd">刪除語音草稿</string>
     <string name="compose_voice_ready">已錄製語音，傳送時一併發布</string>
     <string name="toast_compose_voice_too_short">錄音太短，請再試</string>
     <string name="toast_compose_voice_max_duration">已達到最長錄音時間</string>
     <string name="toast_record_audio_denied">需要麥克風許可權才能錄音</string>
-    <string name="comment_voice_recording_semantics">正在錄製語音，點選麥克風按鈕結束錄製</string>
-    <string name="comment_voice_banner_stop_send_hint">點選此區域結束錄音併傳送</string>
-    <string name="comment_voice_banner_stop_send_cd">結束錄音併傳送評論</string>
+    <string name="comment_voice_cancel_cd">取消錄音</string>
+    <string name="comment_voice_stop_cd">停止錄音並附加</string>
+    <string name="comment_voice_recording_time">正在錄音 %1$s</string>
     <string name="post_image_cd">微博配圖</string>
     <string name="post_image_detail_cd">微博配圖，單擊可全屏預覽</string>
     <string name="post_image_viewer_cd">大圖預覽，雙擊在觸點處放大或縮小，單擊關閉</string>
@@ -490,7 +488,6 @@
 
     <string name="post_detail_action_share">分享</string>
     <string name="post_detail_like_count">%1$d</string>
-    <string name="post_detail_comment_count">%1$d</string>
 
     <string name="md_backup_title">PocketWeibo 備份</string>
     <string name="md_section_identities">身分列表</string>

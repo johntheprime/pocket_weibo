@@ -204,12 +204,23 @@ fun CommentBottomSheet(
                         .fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = stringResource(R.string.comments_empty),
-                        fontSize = 14.sp,
-                        color = GrayMiddle,
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.padding(32.dp)
-                    )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.comments_empty_title),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = GrayDark
+                        )
+                        Text(
+                            text = stringResource(R.string.comments_empty_subtitle),
+                            fontSize = 13.sp,
+                            color = GrayMiddle,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
             } else {
                 LazyColumn(
@@ -236,13 +247,17 @@ fun CommentBottomSheet(
                 text = commentText,
                 onTextChange = { commentText = it },
                 commentHint = stringResource(R.string.comment_hint),
-                preparedVoice = preparedVoiceFile != null,
+                preparedVoiceFile = preparedVoiceFile,
                 voiceReadyLabel = stringResource(R.string.compose_voice_ready),
                 onClearVoiceDraft = {
                     preparedVoiceFile?.delete()
                     preparedVoiceFile = null
                 },
                 isRecording = isRecordingVoice,
+                onCancelRecording = {
+                    voiceRecorder.cancelRecording()
+                    isRecordingVoice = false
+                },
                 onMicClick = {
                     if (isRecordingVoice) {
                         val file = voiceRecorder.stopRecording(finishedByMaxDuration = false) {
@@ -282,28 +297,9 @@ fun CommentBottomSheet(
                     commentText = ""
                     preparedVoiceFile = null
                 },
-                onRecordingBannerTap = {
-                    if (isRecordingVoice) {
-                        val file = voiceRecorder.stopRecording(finishedByMaxDuration = false) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.toast_compose_voice_too_short),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                        isRecordingVoice = false
-                        if (file != null) {
-                            preparedVoiceFile = file
-                            scrollToNewestAfterSend = true
-                            onSendComment(commentText, preparedVoiceFile)
-                            commentText = ""
-                            preparedVoiceFile = null
-                        }
-                    }
-                },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 textFieldShape = RoundedCornerShape(20.dp),
-                textMaxLines = 5,
+                textMaxLines = 6,
             )
         }
     }

@@ -286,10 +286,8 @@
     <string name="post_detail_send_cd">Send</string>
     <string name="post_detail_share_cd">Share</string>
     <string name="post_detail_like_cd">Like</string>
-    <string name="post_detail_comment_cd">Comments</string>
     <string name="post_detail_more_cd">More</string>
     <string name="post_detail_menu_copy">Copy full text</string>
-    <string name="post_detail_menu_share">Share</string>
     <string name="post_detail_action_remind">Remind me</string>
     <string name="post_detail_menu_pin">Pin post</string>
     <string name="post_detail_menu_unpin">Unpin post</string>
@@ -361,7 +359,9 @@
     <string name="comments_copy_all_cd">Copy all comment bodies on this post to the clipboard (numbered from oldest to newest, without author or time)</string>
     <string name="clipboard_label_all_comments">All comments</string>
     <string name="toast_all_comments_copied">All comments copied</string>
-    <string name="comments_empty">No comments yet</string>
+    <string name="comments_empty_title">No comments yet</string>
+    <string name="comments_empty_subtitle">Start the conversation with the first comment.</string>
+    <string name="comments_write_first">Write the first comment</string>
 
     <!-- F-069 hidden comments (detail page) -->
     <string name="comment_action_copy">Copy comment</string>
@@ -384,17 +384,15 @@
     <string name="compose_remove_image_cd">Remove</string>
     <string name="compose_label_image">Image</string>
     <string name="compose_label_camera">Camera</string>
-    <string name="compose_voice_cd">Record voice; tap again to stop</string>
-    <string name="compose_voice_recording">Recording…</string>
-    <string name="compose_voice_tap_stop">Tap to stop</string>
+    <string name="compose_voice_cd">Record a voice comment</string>
     <string name="compose_voice_remove_cd">Remove voice draft</string>
-    <string name="compose_voice_ready">Voice attached; it will publish when you send</string>
+    <string name="compose_voice_ready">Voice ready — included when you send</string>
     <string name="toast_compose_voice_too_short">Recording too short</string>
     <string name="toast_compose_voice_max_duration">Maximum recording length reached</string>
     <string name="toast_record_audio_denied">Microphone permission is required to record</string>
-    <string name="comment_voice_recording_semantics">Recording voice. Tap the microphone button to stop.</string>
-    <string name="comment_voice_banner_stop_send_hint">Tap here to stop recording and send</string>
-    <string name="comment_voice_banner_stop_send_cd">Stop recording and send comment</string>
+    <string name="comment_voice_cancel_cd">Cancel recording</string>
+    <string name="comment_voice_stop_cd">Stop recording and attach</string>
+    <string name="comment_voice_recording_time">Recording %1$s</string>
     <string name="post_image_cd">Post image</string>
     <string name="post_image_detail_cd">Post image, single tap for fullscreen preview</string>
     <string name="post_image_viewer_cd">Preview: double-tap to zoom in or out at the tap point, single tap to close</string>
@@ -490,7 +488,6 @@
 
     <string name="post_detail_action_share">Share</string>
     <string name="post_detail_like_count">%1$d</string>
-    <string name="post_detail_comment_count">%1$d</string>
 
     <string name="md_backup_title">PocketWeibo backup</string>
     <string name="md_section_identities">Identities</string>

@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import java.io.File
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,12 +30,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,17 +49,22 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Divider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,21 +73,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -121,16 +135,17 @@ import com.pocketweibo.ui.util.reminderRepeatShortLabel
 import com.pocketweibo.reminder.ReminderRepeatRule
 import com.pocketweibo.ui.reminder.ReminderPickerDialog
 import com.pocketweibo.ui.reminder.isReminderFireTimeValid
-import com.pocketweibo.ui.theme.Background
 import com.pocketweibo.ui.theme.GrayDark
 import com.pocketweibo.ui.theme.GrayMiddle
 import com.pocketweibo.ui.theme.TodoDone
 import com.pocketweibo.ui.theme.TodoPending
 import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.theme.postTextSize
+import com.pocketweibo.ui.theme.postTextStyle
 import com.pocketweibo.ui.util.formatExactTime
 import com.pocketweibo.ui.util.formatExportCommentTime
 import com.pocketweibo.ui.util.formatExportPostTime
+import com.pocketweibo.ui.util.formatRelativeTime
 import com.pocketweibo.ui.util.isTodoMarked
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -269,6 +284,10 @@ fun PostDetailScreen(
     val reminders by viewModel.reminders.collectAsStateWithLifecycle()
     val todoLastFiredAt by viewModel.todoLastFiredAt.collectAsStateWithLifecycle()
     var commentText by remember { mutableStateOf("") }
+    /** With no comments the docked composer stays hidden until the empty-state CTA asks for it. */
+    var composerRequested by rememberSaveable(postId) { mutableStateOf(false) }
+    var composerFocusSignal by remember(postId) { mutableIntStateOf(0) }
+    val showCommentComposer = comments.isNotEmpty() || composerRequested
     var lastCommentEditedAt by remember(postId) { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var lastShakeReminderScheduledAt by remember(postId) { mutableLongStateOf(0L) }
     var imageViewer by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }
@@ -506,94 +525,83 @@ fun PostDetailScreen(
             }
         },
         bottomBar = {
-            // Pinning this to the bottomBar slot of the Scaffold handles the keyboard transition best.
-            // A single inset owner: max(IME, navigation bar) keeps the composer directly on top of
-            // the keyboard instead of stacking both paddings into a blank strip.
-            Surface(
-                color = Color.White,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
-                    )
+            // Hidden while a post has no comments so the empty state can invite the first one;
+            // once comments exist (or the CTA is tapped) the composer stays docked above the IME.
+            if (showCommentComposer) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Divider(thickness = 0.5.dp)
-                    val canSendComment = commentText.isNotBlank() || preparedVoiceFile != null
-                    CommentVoiceComposerBar(
-                        text = commentText,
-                        onTextChange = {
-                            commentText = it
-                            lastCommentEditedAt = SystemClock.elapsedRealtime()
-                        },
-                        commentHint = stringResource(R.string.post_detail_comment_hint),
-                        preparedVoice = preparedVoiceFile != null,
-                        voiceReadyLabel = stringResource(R.string.compose_voice_ready),
-                        onClearVoiceDraft = {
-                            preparedVoiceFile?.delete()
-                            preparedVoiceFile = null
-                        },
-                        isRecording = isRecordingVoice,
-                        onMicClick = {
-                            if (isRecordingVoice) {
-                                val file = voiceRecorder.stopRecording(finishedByMaxDuration = false) {
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.toast_compose_voice_too_short),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                                isRecordingVoice = false
-                                if (file != null) preparedVoiceFile = file
-                            } else {
-                                when {
-                                    ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.RECORD_AUDIO
-                                    ) != PackageManager.PERMISSION_GRANTED -> {
-                                        recordAudioLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    Column(
+                        modifier = Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+                        )
+                    ) {
+                        Divider(thickness = 0.5.dp)
+                        val canSendComment = commentText.isNotBlank() || preparedVoiceFile != null
+                        CommentVoiceComposerBar(
+                            text = commentText,
+                            onTextChange = {
+                                commentText = it
+                                lastCommentEditedAt = SystemClock.elapsedRealtime()
+                            },
+                            commentHint = stringResource(R.string.post_detail_comment_hint),
+                            preparedVoiceFile = preparedVoiceFile,
+                            voiceReadyLabel = stringResource(R.string.compose_voice_ready),
+                            onClearVoiceDraft = {
+                                preparedVoiceFile?.delete()
+                                preparedVoiceFile = null
+                            },
+                            isRecording = isRecordingVoice,
+                            onMicClick = {
+                                if (isRecordingVoice) {
+                                    val file = voiceRecorder.stopRecording(finishedByMaxDuration = false) {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.toast_compose_voice_too_short),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
-                                    else -> {
-                                        voiceRecorder.startRecordingOnNextMainFrame { ok ->
-                                            if (ok) {
-                                                isRecordingVoice = true
+                                    isRecordingVoice = false
+                                    if (file != null) preparedVoiceFile = file
+                                } else {
+                                    when {
+                                        ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.RECORD_AUDIO
+                                        ) != PackageManager.PERMISSION_GRANTED -> {
+                                            recordAudioLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                        else -> {
+                                            voiceRecorder.startRecordingOnNextMainFrame { ok ->
+                                                if (ok) {
+                                                    isRecordingVoice = true
+                                                }
                                             }
                                         }
                                     }
                                 }
-                            }
-                        },
-                        micContentDescription = stringResource(R.string.compose_voice_cd),
-                        sendContentDescription = stringResource(R.string.post_detail_send_cd),
-                        sendEnabled = canSendComment,
-                        onSend = {
-                            if (!canSendComment) return@CommentVoiceComposerBar
-                            scrollToNewestCommentAfterSend = true
-                            viewModel.addComment(commentText, preparedVoiceFile)
-                            commentText = ""
-                            preparedVoiceFile = null
-                        },
-                        onRecordingBannerTap = {
-                            if (isRecordingVoice) {
-                                val file = voiceRecorder.stopRecording(finishedByMaxDuration = false) {
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.toast_compose_voice_too_short),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
+                            },
+                            onCancelRecording = {
+                                voiceRecorder.cancelRecording()
                                 isRecordingVoice = false
-                                if (file != null) {
-                                    preparedVoiceFile = file
-                                    scrollToNewestCommentAfterSend = true
-                                    viewModel.addComment(commentText, preparedVoiceFile)
-                                    commentText = ""
-                                    preparedVoiceFile = null
-                                }
-                            }
-                        },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
+                            },
+                            micContentDescription = stringResource(R.string.compose_voice_cd),
+                            sendContentDescription = stringResource(R.string.post_detail_send_cd),
+                            sendEnabled = canSendComment,
+                            onSend = {
+                                if (!canSendComment) return@CommentVoiceComposerBar
+                                scrollToNewestCommentAfterSend = true
+                                viewModel.addComment(commentText, preparedVoiceFile)
+                                commentText = ""
+                                preparedVoiceFile = null
+                            },
+                            requestFocusSignal = composerFocusSignal,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                            textFieldShape = RoundedCornerShape(24.dp),
+                            textMaxLines = 6,
+                        )
+                    }
                 }
             }
         }
@@ -603,13 +611,13 @@ fun PostDetailScreen(
             state = detailListState,
             modifier = Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 // The bottom bar already reserves the IME/navigation-bar space via innerPadding;
                 // adding imePadding() here doubled it and left a keyboard-height gap above the input.
                 .padding(innerPadding)
         ) {
             post?.let { currentPost ->
-                item {
+                item(key = "post_card") {
                     Column {
                         PostDetailCard(
                             post = currentPost,
@@ -650,20 +658,21 @@ fun PostDetailScreen(
                     }
                 }
 
-                item { CommentsHeader(commentCount = comments.size, comments = comments) }
+                item(key = "comments_header") {
+                    CommentsHeader(commentCount = comments.size, comments = comments)
+                }
 
                 if (comments.isEmpty()) {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text(
-                                stringResource(R.string.comments_empty),
-                                fontSize = 14.sp,
-                                color = GrayMiddle
-                            )
-                        }
+                    item(key = "comments_empty") {
+                        CommentsEmptyState(
+                            onWriteFirst = {
+                                composerRequested = true
+                                composerFocusSignal += 1
+                            }
+                        )
                     }
                 } else {
-                    items(visibleComments, key = { it.id }) { comment ->
+                    items(visibleComments, key = { "comment_${it.id}" }) { comment ->
                         CommentCard(
                             comment = comment,
                             onHideClick = {
@@ -675,7 +684,6 @@ fun PostDetailScreen(
                                 viewModel.setCommentHidden(comment.id, true)
                             }
                         )
-                        Divider(thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 16.dp))
                     }
                     if (hiddenComments.isNotEmpty()) {
                         item(key = "hidden_comments_fold") {
@@ -687,9 +695,12 @@ fun PostDetailScreen(
                                     viewModel.setCommentHidden(commentId, false)
                                 }
                             )
-                            Divider(thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 16.dp))
                         }
                     }
+                }
+
+                item(key = "detail_bottom_space") {
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
         }
@@ -751,29 +762,50 @@ private fun PostDetailCard(
     onOpenExactAlarmSettings: () -> Unit,
     onOpenAppDetailsSettings: () -> Unit
 ) {
+    val resources = LocalContext.current.resources
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
     val shareLabel = stringResource(R.string.post_detail_action_share)
     val remindLabel = stringResource(R.string.post_detail_action_remind)
-    val commentCd = stringResource(R.string.post_detail_comment_cd)
     val moreCd = stringResource(R.string.post_detail_more_cd)
     val shareCd = stringResource(R.string.post_detail_share_cd)
     val displayName = identityDisplayName(post.identityName)
+    val relativeTime = remember(post.createdAt) {
+        resources.formatRelativeTime(post.createdAt, RelativeTimePreset.PostDetail)
+    }
+    val editorialTime = remember(post.createdAt) {
+        resources.formatExportPostTime(post.createdAt, ExportTimeFormat.FULL)
+    }
+    val exactTime = remember(post.createdAt) { resources.formatExactTime(post.createdAt) }
+    val timeMeta = if (relativeTime != exactTime) "$relativeTime · $editorialTime" else editorialTime
     var moreExpanded by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showRemindPicker by remember { mutableStateOf(false) }
+
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color.White
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = 10.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        )
     ) {
         Column(
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
             Row(
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Avatar(
                     name = displayName,
                     color = Color(0xFF4A90D9),
-                    size = 56.dp,
+                    size = 48.dp,
                     avatarResName = post.identityAvatarResName,
                     customAvatarUri = post.identityCustomAvatarUri
                 )
@@ -786,22 +818,29 @@ private fun PostDetailCard(
                         text = displayName,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = GrayDark
+                        color = primaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    RelativeTimeText(
-                        timestamp = post.createdAt,
-                        preset = RelativeTimePreset.PostDetail,
-                        fontSize = 13.sp,
-                        color = GrayMiddle,
-                        modifier = Modifier.padding(top = 2.dp)
+                    Text(
+                        text = timeMeta,
+                        fontSize = 12.sp,
+                        color = secondaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 3.dp)
                     )
                 }
                 Box {
-                    IconButton(onClick = { moreExpanded = true }) {
+                    IconButton(
+                        onClick = { moreExpanded = true },
+                        modifier = Modifier.size(36.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
                             contentDescription = moreCd,
-                            tint = GrayMiddle
+                            tint = secondaryText,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                     DropdownMenu(
@@ -813,13 +852,6 @@ private fun PostDetailCard(
                             onClick = {
                                 moreExpanded = false
                                 onCopyPost()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.post_detail_menu_share)) },
-                            onClick = {
-                                moreExpanded = false
-                                onShareClick()
                             }
                         )
                         DropdownMenuItem(
@@ -881,20 +913,22 @@ private fun PostDetailCard(
             SelectablePostBody(
                 text = post.content,
                 onTopicClick = onTopicClick,
-                style = TextStyle(
-                    fontSize = 16.sp,
-                    color = GrayDark,
-                    lineHeight = 24.sp,
-                    fontWeight = FontWeight.Normal
+                style = postTextStyle(
+                    TextStyle(
+                        fontSize = 17.sp,
+                        color = primaryText,
+                        lineHeight = 28.sp,
+                        fontWeight = FontWeight.Normal
+                    )
                 ),
-                modifier = Modifier.padding(top = 12.dp)
+                modifier = Modifier.padding(top = 14.dp)
             )
 
             if (PostAttachmentStorage.parseStoredPaths(post.imageUris).isNotEmpty()) {
                 PostImageGallery(
                     imageUris = post.imageUris,
                     maxHeight = 160.dp,
-                    modifier = Modifier.padding(top = 12.dp),
+                    modifier = Modifier.padding(top = 14.dp),
                     enableImageClick = true,
                     onImageClick = onPostImageClick,
                     imageContentDescription = stringResource(R.string.post_image_detail_cd)
@@ -905,45 +939,21 @@ private fun PostDetailCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 16.dp),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                ActionButton(
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = shareCd,
-                            tint = GrayMiddle,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    text = shareLabel,
-                    onClick = onShareClick
-                )
-                Spacer(modifier = Modifier.width(24.dp))
-                ActionButton(
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Alarm,
-                            contentDescription = remindLabel,
-                            tint = GrayMiddle,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    text = remindLabel,
+                PostActionPill(
+                    icon = Icons.Default.Alarm,
+                    label = remindLabel,
+                    contentDescription = remindLabel,
+                    highlighted = true,
                     onClick = { showRemindPicker = true }
                 )
-                Spacer(modifier = Modifier.width(24.dp))
-                ActionButton(
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.ChatBubbleOutline,
-                            contentDescription = commentCd,
-                            tint = GrayMiddle,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    text = "${post.commentCount}",
-                    onClick = { }
+                PostActionPill(
+                    icon = Icons.Default.Share,
+                    label = shareLabel,
+                    contentDescription = shareCd,
+                    onClick = onShareClick
                 )
             }
 
@@ -1066,12 +1076,22 @@ private fun PostTodoStatus(
 @Composable
 private fun ReminderDetailsSection(reminders: List<PostReminderEntity>) {
     val res = LocalContext.current.resources
-    Divider(thickness = 0.5.dp)
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color.White
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = 8.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, WeiboOrange.copy(alpha = 0.22f))
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Schedule,
@@ -1081,17 +1101,17 @@ private fun ReminderDetailsSection(reminders: List<PostReminderEntity>) {
                 )
                 Text(
                     text = stringResource(R.string.post_detail_reminder_section_title),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = GrayDark,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = primaryText,
                     modifier = Modifier
                         .padding(start = 6.dp)
                         .weight(1f)
                 )
                 Text(
                     text = "(${reminders.size})",
-                    fontSize = 14.sp,
-                    color = GrayMiddle
+                    fontSize = 12.sp,
+                    color = secondaryText
                 )
             }
             reminders.forEach { reminder ->
@@ -1105,7 +1125,7 @@ private fun ReminderDetailsSection(reminders: List<PostReminderEntity>) {
                     },
                     fontSize = 13.sp,
                     color = WeiboOrange,
-                    modifier = Modifier.padding(top = 6.dp, start = 24.dp)
+                    modifier = Modifier.padding(top = 8.dp, start = 24.dp)
                 )
             }
         }
@@ -1113,22 +1133,39 @@ private fun ReminderDetailsSection(reminders: List<PostReminderEntity>) {
 }
 
 @Composable
-private fun ActionButton(
-    icon: @Composable () -> Unit,
-    text: String,
+private fun PostActionPill(
+    icon: ImageVector,
+    label: String,
+    contentDescription: String,
     onClick: () -> Unit,
-    tint: Color = GrayMiddle
+    highlighted: Boolean = false
 ) {
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+    val shape = RoundedCornerShape(50)
     Row(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier
+            .clip(shape)
+            .background(
+                if (highlighted) WeiboOrange.copy(alpha = 0.10f)
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+            )
+            .clickable(onClick = onClick)
+            .semantics { this.contentDescription = contentDescription }
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        icon()
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (highlighted) WeiboOrange else secondaryText,
+            modifier = Modifier.size(17.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
-            text = text,
+            text = label,
             fontSize = 13.sp,
-            color = tint,
-            modifier = Modifier.padding(start = 4.dp)
+            fontWeight = FontWeight.SemiBold,
+            color = if (highlighted) WeiboOrange else MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -1142,60 +1179,130 @@ private fun CommentsHeader(
     val voiceOnlyLabel = stringResource(R.string.comment_body_voice_only)
     val header = stringResource(R.string.comments_header)
     val copyAllCd = stringResource(R.string.comments_copy_all_cd)
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color.White
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 10.dp, top = 20.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Text(
+            text = header,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            color = primaryText
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = if (commentCount > 0) WeiboOrange.copy(alpha = 0.12f)
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
         ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
+            Text(
+                text = commentCount.toString(),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (commentCount > 0) WeiboOrange else secondaryText,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        if (commentCount > 0) {
+            TextButton(
+                onClick = {
+                    val text = comments
+                        .sortedBy { it.createdAt }
+                        .mapIndexed { index, c ->
+                            val line = postOrCommentBodyForDisplay(c.content, c.audioPath, voiceOnlyLabel).trim()
+                            "${index + 1}. $line"
+                        }
+                        .joinToString(separator = "\n\n")
+                    context.copyPlainToClipboard(
+                        label = context.getString(R.string.clipboard_label_all_comments),
+                        text = text,
+                        toast = context.getString(R.string.toast_all_comments_copied)
+                    )
+                },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.semantics { contentDescription = copyAllCd }
             ) {
                 Text(
-                    text = header,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = GrayDark
+                    text = stringResource(R.string.comments_copy_all),
+                    color = WeiboOrange,
+                    fontSize = 13.sp,
+                    maxLines = 1
                 )
-                if (commentCount > 0) {
-                    Text(
-                        text = " ($commentCount)",
-                        fontSize = 15.sp,
-                        color = GrayMiddle
-                    )
-                }
             }
-            if (commentCount > 0) {
-                TextButton(
-                    onClick = {
-                        val text = comments
-                            .sortedBy { it.createdAt }
-                            .mapIndexed { index, c ->
-                                val line = postOrCommentBodyForDisplay(c.content, c.audioPath, voiceOnlyLabel).trim()
-                                "${index + 1}. $line"
-                            }
-                            .joinToString(separator = "\n\n")
-                        context.copyPlainToClipboard(
-                            label = context.getString(R.string.clipboard_label_all_comments),
-                            text = text,
-                            toast = context.getString(R.string.toast_all_comments_copied)
-                        )
-                    },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.semantics { contentDescription = copyAllCd }
-                ) {
-                    Text(
-                        text = stringResource(R.string.comments_copy_all),
-                        color = WeiboOrange,
-                        fontSize = 13.sp,
-                        maxLines = 1
-                    )
-                }
+        }
+    }
+}
+
+@Composable
+private fun CommentsEmptyState(onWriteFirst: () -> Unit) {
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = 2.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(WeiboOrange.copy(alpha = 0.10f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ChatBubbleOutline,
+                    contentDescription = null,
+                    tint = WeiboOrange,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Text(
+                text = stringResource(R.string.comments_empty_title),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = primaryText,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+            Text(
+                text = stringResource(R.string.comments_empty_subtitle),
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                color = secondaryText,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Button(
+                onClick = onWriteFirst,
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = WeiboOrange,
+                    contentColor = Color.White
+                ),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                modifier = Modifier.padding(top = 16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.comments_write_first),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
@@ -1220,9 +1327,12 @@ private fun CommentCard(
     val copyComment: () -> Unit = {
         context.copyPlainToClipboard(clipLabel, bodyDisplay, toast = copiedToast)
     }
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
             .combinedClickable(
                 onClick = {},
                 onLongClick = {
@@ -1230,75 +1340,76 @@ private fun CommentCard(
                     if (onHideClick != null) showActionsSheet = true else copyComment()
                 }
             ),
-        color = Color.White
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
+        )
     ) {
-        Column(
+        Row(
             modifier = Modifier
-                .padding(16.dp)
-                .alpha(if (onRestoreClick != null) 0.6f else 1f)
+                .fillMaxWidth()
+                .padding(14.dp)
+                .alpha(if (onRestoreClick != null) 0.62f else 1f),
+            verticalAlignment = Alignment.Top
         ) {
-            Row(
-                verticalAlignment = Alignment.Top
-            ) {
-                Avatar(
-                    name = displayName,
-                    color = Color(0xFF4A90D9),
-                    size = 40.dp,
-                    avatarResName = comment.identityAvatarResName,
-                    customAvatarUri = comment.identityCustomAvatarUri
+            Avatar(
+                name = displayName,
+                color = Color(0xFF4A90D9),
+                size = 36.dp,
+                avatarResName = comment.identityAvatarResName,
+                customAvatarUri = comment.identityCustomAvatarUri
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = displayName,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = primaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    RelativeTimeText(
+                        timestamp = comment.createdAt,
+                        preset = RelativeTimePreset.CommentSheet,
+                        fontSize = 12.sp,
+                        color = secondaryText
+                    )
+                }
+                Text(
+                    text = bodyDisplay,
+                    style = postTextStyle(
+                        TextStyle(
+                            fontSize = 14.5.sp,
+                            color = primaryText,
+                            lineHeight = 22.sp
+                        )
+                    ),
+                    modifier = Modifier.padding(top = 5.dp)
                 )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 10.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
+                if (comment.audioPath.isNotBlank()) {
+                    PostAudioPlayerBar(
+                        relativeAudioPath = comment.audioPath,
+                        modifier = Modifier.padding(top = 8.dp),
+                        compact = true,
+                    )
+                }
+                if (onRestoreClick != null) {
+                    TextButton(
+                        onClick = onRestoreClick,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier.padding(top = 4.dp)
                     ) {
                         Text(
-                            text = displayName,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = GrayDark
+                            text = stringResource(R.string.comment_unhide),
+                            color = WeiboOrange,
+                            fontSize = 13.sp
                         )
-                        Text(
-                            text = " · ",
-                            fontSize = 12.sp,
-                            color = GrayMiddle
-                        )
-                        RelativeTimeText(
-                            timestamp = comment.createdAt,
-                            preset = RelativeTimePreset.PostDetail,
-                            fontSize = 12.sp,
-                            color = GrayMiddle
-                        )
-                    }
-                    Text(
-                        text = bodyDisplay,
-                        fontSize = postTextSize(14.sp),
-                        color = GrayDark,
-                        lineHeight = postTextSize(20.sp),
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
-                    if (comment.audioPath.isNotBlank()) {
-                        PostAudioPlayerBar(
-                            relativeAudioPath = comment.audioPath,
-                            modifier = Modifier.padding(top = 8.dp),
-                            compact = true,
-                        )
-                    }
-                    if (onRestoreClick != null) {
-                        TextButton(
-                            onClick = onRestoreClick,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = Modifier.padding(top = 4.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.comment_unhide),
-                                color = WeiboOrange,
-                                fontSize = 13.sp
-                            )
-                        }
                     }
                 }
             }
@@ -1377,22 +1488,32 @@ private fun HiddenCommentsFold(
     onToggleExpanded: () -> Unit,
     onRestore: (Long) -> Unit
 ) {
-    Column {
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    Column(modifier = Modifier.fillMaxWidth()) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = Color.White
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .padding(top = 4.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(onClick = onToggleExpanded),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+            )
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onToggleExpanded)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Default.VisibilityOff,
                     contentDescription = null,
-                    tint = GrayMiddle,
+                    tint = secondaryText,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -1402,14 +1523,21 @@ private fun HiddenCommentsFold(
                         stringResource(R.string.comments_hidden_collapsed, hiddenComments.size)
                     },
                     fontSize = 13.sp,
-                    color = GrayMiddle,
-                    modifier = Modifier.padding(start = 8.dp)
+                    color = secondaryText,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp)
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = secondaryText,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
         if (expanded) {
             hiddenComments.forEach { comment ->
-                Divider(thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 16.dp))
                 CommentCard(
                     comment = comment,
                     onRestoreClick = { onRestore(comment.id) }
