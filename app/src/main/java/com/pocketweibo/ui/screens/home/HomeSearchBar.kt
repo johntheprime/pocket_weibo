@@ -10,14 +10,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AllInclusive
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.EditCalendar
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +46,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
+import com.pocketweibo.ui.components.PocketDropdownMenu
+import com.pocketweibo.ui.components.PocketMenuItem
+import com.pocketweibo.ui.components.PocketMenuDivider
 import com.pocketweibo.ui.theme.GrayMiddle
 import com.pocketweibo.ui.theme.WeiboOrange
 import java.time.Instant
@@ -117,34 +122,35 @@ fun HomeSearchBar(
                                 modifier = Modifier.size(18.dp)
                             )
                         }
-                        DropdownMenu(
+                        PocketDropdownMenu(
                             expanded = showRangeMenu,
-                            onDismissRequest = { showRangeMenu = false }
+                            onDismissRequest = { showRangeMenu = false },
+                            header = stringResource(R.string.home_search_range_cd)
                         ) {
                             val presets = listOf(
-                                SearchDateRange.All to R.string.home_search_range_all,
-                                SearchDateRange.Today to R.string.home_search_range_today,
-                                SearchDateRange.Last7Days to R.string.home_search_range_7d,
-                                SearchDateRange.Last30Days to R.string.home_search_range_30d,
+                                Triple(SearchDateRange.All, R.string.home_search_range_all, Icons.Default.AllInclusive),
+                                Triple(SearchDateRange.Today, R.string.home_search_range_today, Icons.Default.Today),
+                                Triple(SearchDateRange.Last7Days, R.string.home_search_range_7d, Icons.Default.DateRange),
+                                Triple(SearchDateRange.Last30Days, R.string.home_search_range_30d, Icons.Default.CalendarMonth),
                             )
-                            presets.forEach { (range, label) ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(label), fontSize = 13.sp) },
+                            presets.forEach { (range, label, icon) ->
+                                PocketMenuItem(
+                                    text = stringResource(label),
+                                    icon = icon,
+                                    selected = state.range == range,
                                     onClick = {
                                         onChange(state.copy(range = range))
                                         showRangeMenu = false
                                     }
                                 )
                             }
+                            PocketMenuDivider()
                             val custom = state.range as? SearchDateRange.Custom
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        if (custom == null) stringResource(R.string.home_search_range_custom)
-                                        else formatRange(custom.startDay, custom.endDay),
-                                        fontSize = 13.sp
-                                    )
-                                },
+                            PocketMenuItem(
+                                text = stringResource(R.string.home_search_range_custom),
+                                subtitle = custom?.let { formatRange(it.startDay, it.endDay) },
+                                icon = Icons.Default.EditCalendar,
+                                selected = custom != null,
                                 onClick = {
                                     showRangeMenu = false
                                     showRangePicker = true
