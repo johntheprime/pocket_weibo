@@ -432,7 +432,7 @@ fun HomeScreen(
             CommentBottomSheet(
                 sheetState = commentSheetState,
                 comments = comments,
-                activeIdentityId = activeIdentity?.id,
+                activeIdentity = activeIdentity,
                 onDismiss = { viewModel.closeComments() },
                 onSendComment = { content, voiceFile ->
                     viewModel.addComment(selectedPostId!!, content, voiceFile)

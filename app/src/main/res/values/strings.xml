@@ -375,6 +375,7 @@
     <string name="comment_unhide">恢复显示</string>
 
     <string name="comment_sheet_title">评论</string>
+    <string name="comment_as_identity">以 %1$s 的身份评论</string>
     <string name="comment_hint">写评论…</string>
     <string name="comment_send_cd">发送</string>
     <string name="toast_comment_copied">评论已复制</string>

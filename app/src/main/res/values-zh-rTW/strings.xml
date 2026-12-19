@@ -375,6 +375,7 @@
     <string name="comment_unhide">恢復顯示</string>
 
     <string name="comment_sheet_title">評論</string>
+    <string name="comment_as_identity">以 %1$s 的身分評論</string>
     <string name="comment_hint">寫評論…</string>
     <string name="comment_send_cd">傳送</string>
     <string name="toast_comment_copied">評論已複製</string>
