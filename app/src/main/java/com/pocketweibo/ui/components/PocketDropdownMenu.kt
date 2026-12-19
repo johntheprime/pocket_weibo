@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,7 +58,7 @@ fun PocketDropdownMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     header: String? = null,
-    minWidth: Dp = 96.dp,
+    minWidth: Dp = 0.dp,
     maxWidth: Dp = 216.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -85,7 +87,9 @@ fun PocketDropdownMenu(
             tonalElevation = 0.dp
         ) {
             Column(
-                modifier = Modifier.padding(vertical = 3.dp)
+                modifier = Modifier
+                    .width(IntrinsicSize.Max)
+                    .padding(vertical = 3.dp)
             ) {
                 if (header != null) {
                     Text(
@@ -96,7 +100,7 @@ fun PocketDropdownMenu(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 3.dp, bottom = 2.dp)
+                        modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 3.dp, bottom = 2.dp)
                     )
                 }
                 content()
@@ -134,12 +138,10 @@ fun PocketMenuItem(
         selected -> WeiboOrange
         else -> colors.onSurfaceVariant
     }
-    val shape = RoundedCornerShape(10.dp)
     val background = if (selected) WeiboOrange.copy(alpha = 0.08f) else Color.Transparent
     Row(
         modifier = modifier
-            .padding(horizontal = 3.dp)
-            .clip(shape)
+            .fillMaxWidth()
             .background(background)
             .clickable(enabled = enabled, onClick = onClick)
             .heightIn(min = 34.dp)
