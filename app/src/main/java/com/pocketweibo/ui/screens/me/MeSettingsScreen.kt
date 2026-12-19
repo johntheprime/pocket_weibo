@@ -99,6 +99,7 @@ fun MeSettingsScreen(
             PAGE_STORAGE -> StorageSettingsPage(onBack = { page = null })
             PAGE_POST_STYLE -> PostCardStyleSettingsPage(onBack = { page = null })
             PAGE_CHROME -> ChromeSettingsPage(onBack = { page = null })
+            PAGE_PHOTO -> PhotoSettingsPage(onBack = { page = null })
             PAGE_COMPOSE_BACK -> ComposeBackSettingsPage(onBack = { page = null })
             PAGE_DIAGNOSTIC -> DiagnosticLogSettingsPage(onBack = { page = null })
             else -> SettingsHomeScreen(

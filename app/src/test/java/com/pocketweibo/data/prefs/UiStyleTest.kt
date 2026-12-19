@@ -131,4 +131,23 @@ class UiStyleTest {
             ChromeStyle.normalizeCustomTitle("x".repeat(80)).length
         )
     }
+
+    @Test
+    fun photoStyleRoundTripsAndOldPayloadKeepsDefaults() {
+        val custom = UiStyle(
+            photo = PhotoStyle(
+                layout = PhotoLayoutStyle.GRID,
+                showAuthor = false,
+                showTime = false,
+                showCaption = false,
+                showImageCount = false,
+            )
+        )
+        assertEquals(custom, UiStyleCodec.decode(UiStyleCodec.encode(custom)))
+        assertEquals(PhotoStyle(), UiStyleCodec.decode("v=1;pc.avatar=0").photo)
+        assertEquals(
+            PhotoLayoutStyle.GALLERY,
+            UiStyleCodec.decode("v=1;ph.layout=unknown").photo.layout
+        )
+    }
 }

@@ -41,6 +41,13 @@ class UiConfigBackupCodecTest {
                 homeTitleMode = HomeTitleMode.CUSTOM,
                 homeCustomTitle = "My;Webo=Note",
             ),
+            photo = PhotoStyle(
+                layout = PhotoLayoutStyle.IMMERSIVE,
+                showAuthor = false,
+                showTime = false,
+                showCaption = false,
+                showImageCount = false,
+            ),
         ),
     )
 
@@ -95,6 +102,7 @@ class UiConfigBackupCodecTest {
         assertEquals(TabBarItemStyle.LABEL_ONLY, decoded.uiStyle.chrome.tabBarItemStyle)
         assertEquals(current.uiStyle.chrome.showHomeSearch, decoded.uiStyle.chrome.showHomeSearch)
         assertEquals(current.uiStyle.postCard, decoded.uiStyle.postCard)
+        assertEquals(current.uiStyle.photo, decoded.uiStyle.photo)
     }
 
     @Test
@@ -122,6 +130,11 @@ class UiConfigBackupCodecTest {
                     put("homeTitleMode", "unknown")
                     put("homeCustomTitle", "  " + "y".repeat(60) + "  ")
                 })
+                put("photo", JSONObject().apply {
+                    put("layout", "carousel")
+                    put("showAuthor", "nope")
+                    put("showCaption", 0)
+                })
             })
         }
         val decoded = UiConfigBackupCodec.decode(current, bad)
@@ -139,5 +152,8 @@ class UiConfigBackupCodecTest {
         assertEquals(TabBarItemStyle.ICON_AND_LABEL, decoded.uiStyle.chrome.tabBarItemStyle)
         assertEquals(HomeTitleMode.DEFAULT, decoded.uiStyle.chrome.homeTitleMode)
         assertEquals(ChromeStyle.MAX_CUSTOM_TITLE_LENGTH, decoded.uiStyle.chrome.homeCustomTitle.length)
+        assertEquals(PhotoLayoutStyle.GALLERY, decoded.uiStyle.photo.layout)
+        assertTrue(decoded.uiStyle.photo.showAuthor)
+        assertFalse(decoded.uiStyle.photo.showCaption)
     }
 }

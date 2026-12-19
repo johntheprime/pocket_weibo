@@ -80,6 +80,27 @@ data class ChromeStyle(
     }
 }
 
+/** F-108: photo page browsing layout. */
+enum class PhotoLayoutStyle(val storageValue: String) {
+    GALLERY("gallery"),
+    GRID("grid"),
+    IMMERSIVE("immersive");
+
+    companion object {
+        fun fromStorage(value: String?): PhotoLayoutStyle =
+            entries.firstOrNull { it.storageValue == value } ?: GALLERY
+    }
+}
+
+/** F-108: photo page layout and visible card details. */
+data class PhotoStyle(
+    val layout: PhotoLayoutStyle = PhotoLayoutStyle.GALLERY,
+    val showAuthor: Boolean = true,
+    val showTime: Boolean = true,
+    val showCaption: Boolean = true,
+    val showImageCount: Boolean = true,
+)
+
 /**
  * User-level UI style overrides, persisted independently from color themes.
  * Extensible: add a new nested style group (e.g. detail card, tab bar) and wire it
@@ -88,6 +109,7 @@ data class ChromeStyle(
 data class UiStyle(
     val postCard: PostCardStyle = PostCardStyle(),
     val chrome: ChromeStyle = ChromeStyle(),
+    val photo: PhotoStyle = PhotoStyle(),
 ) {
     companion object {
         val Default = UiStyle()
@@ -120,6 +142,13 @@ object UiStyleCodec {
     private const val CHROME_TITLE_MODE = "ch.title_mode"
     private const val CHROME_TITLE_CUSTOM = "ch.title_custom"
 
+    // F-108: photo page style keys (additive; absent keys keep defaults).
+    private const val PHOTO_LAYOUT = "ph.layout"
+    private const val PHOTO_SHOW_AUTHOR = "ph.author"
+    private const val PHOTO_SHOW_TIME = "ph.time"
+    private const val PHOTO_SHOW_CAPTION = "ph.caption"
+    private const val PHOTO_SHOW_COUNT = "ph.image_count"
+
     fun encode(style: UiStyle): String {
         val card = style.postCard
         val chrome = style.chrome
@@ -143,6 +172,11 @@ object UiStyleCodec {
             bool(CHROME_HOME_MORE_MENU, chrome.showHomeMoreMenu),
             "$CHROME_TITLE_MODE=${chrome.homeTitleMode.storageValue}",
             "$CHROME_TITLE_CUSTOM=${encodeComponent(chrome.homeCustomTitle)}",
+            "$PHOTO_LAYOUT=${style.photo.layout.storageValue}",
+            bool(PHOTO_SHOW_AUTHOR, style.photo.showAuthor),
+            bool(PHOTO_SHOW_TIME, style.photo.showTime),
+            bool(PHOTO_SHOW_CAPTION, style.photo.showCaption),
+            bool(PHOTO_SHOW_COUNT, style.photo.showImageCount),
         ).joinToString(";")
     }
 
@@ -156,6 +190,7 @@ object UiStyleCodec {
             .toMap()
         val defaults = PostCardStyle()
         val chromeDefaults = ChromeStyle()
+        val photoDefaults = PhotoStyle()
         return UiStyle(
             postCard = PostCardStyle(
                 showAvatar = values.bool(AVATAR, defaults.showAvatar),
@@ -183,6 +218,13 @@ object UiStyleCodec {
                 homeCustomTitle = decodeComponent(values[CHROME_TITLE_CUSTOM])
                     .orEmpty()
                     .let(ChromeStyle::normalizeCustomTitle),
+            ),
+            photo = PhotoStyle(
+                layout = PhotoLayoutStyle.fromStorage(values[PHOTO_LAYOUT]),
+                showAuthor = values.bool(PHOTO_SHOW_AUTHOR, photoDefaults.showAuthor),
+                showTime = values.bool(PHOTO_SHOW_TIME, photoDefaults.showTime),
+                showCaption = values.bool(PHOTO_SHOW_CAPTION, photoDefaults.showCaption),
+                showImageCount = values.bool(PHOTO_SHOW_COUNT, photoDefaults.showImageCount),
             )
         )
     }
@@ -194,6 +236,10 @@ object UiStyleCodec {
     fun toChromeStyle(style: UiStyle): ChromeStyle = style.chrome
 
     fun withChrome(style: UiStyle, chrome: ChromeStyle): UiStyle = style.copy(chrome = chrome)
+
+    fun toPhotoStyle(style: UiStyle): PhotoStyle = style.photo
+
+    fun withPhoto(style: UiStyle, photo: PhotoStyle): UiStyle = style.copy(photo = photo)
 
     private fun bool(key: String, value: Boolean): String = "$key=${if (value) 1 else 0}"
 

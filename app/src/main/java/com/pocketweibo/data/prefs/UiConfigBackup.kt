@@ -130,14 +130,27 @@ object UiConfigBackupCodec {
                 put("homeCustomTitle", ChromeStyle.normalizeCustomTitle(chrome.homeCustomTitle))
             }
         )
+        val photo = style.photo
+        put(
+            "photo",
+            JSONObject().apply {
+                put("layout", photo.layout.storageValue)
+                put("showAuthor", photo.showAuthor)
+                put("showTime", photo.showTime)
+                put("showCaption", photo.showCaption)
+                put("showImageCount", photo.showImageCount)
+            }
+        )
     }
 
     private fun decodeStyle(current: UiStyle, json: JSONObject?): UiStyle {
         if (json == null) return current
         val cardJson = json.optJSONObject("postCard")
         val chromeJson = json.optJSONObject("chrome")
+        val photoJson = json.optJSONObject("photo")
         val cardCur = current.postCard
         val chromeCur = current.chrome
+        val photoCur = current.photo
         return UiStyle(
             postCard = if (cardJson == null) cardCur else PostCardStyle(
                 showAvatar = cardJson.boolOr("showAvatar", cardCur.showAvatar),
@@ -181,6 +194,17 @@ object UiConfigBackupCodec {
                 } else {
                     chromeCur.homeCustomTitle
                 },
+            ),
+            photo = if (photoJson == null) photoCur else PhotoStyle(
+                layout = if (photoJson.has("layout")) {
+                    PhotoLayoutStyle.fromStorage(photoJson.stringOr("layout", null))
+                } else {
+                    photoCur.layout
+                },
+                showAuthor = photoJson.boolOr("showAuthor", photoCur.showAuthor),
+                showTime = photoJson.boolOr("showTime", photoCur.showTime),
+                showCaption = photoJson.boolOr("showCaption", photoCur.showCaption),
+                showImageCount = photoJson.boolOr("showImageCount", photoCur.showImageCount),
             ),
         )
     }

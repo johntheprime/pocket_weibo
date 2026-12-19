@@ -207,6 +207,28 @@
     <string name="settings_chrome_custom_title_hint">Up to %1$d characters; leave empty to use the default title</string>
     <string name="settings_chrome_backup_note">Themes, UI styles and navigation customizations are saved in exports and automatic backups and restored on import.</string>
 
+    <string name="settings_photo_title">Photo page style</string>
+    <string name="settings_photo_summary">Layout, author, time and captions</string>
+    <string name="settings_photo_page_desc">Choose how the photo page browses images and which details cards show. Changes apply immediately.</string>
+    <string name="settings_photo_layout_section">Browsing layout</string>
+    <string name="settings_photo_layout_title">Display mode</string>
+    <string name="settings_photo_layout_desc">Rounded card gallery, two-column grid, or full-screen immersive view</string>
+    <string name="settings_photo_layout_gallery">Gallery</string>
+    <string name="settings_photo_layout_grid">Grid</string>
+    <string name="settings_photo_layout_immersive">Immersive</string>
+    <string name="settings_photo_details_section">Card details</string>
+    <string name="settings_photo_show_author">Show author</string>
+    <string name="settings_photo_show_author_desc">Show the publishing identity beside the image</string>
+    <string name="settings_photo_show_time">Show time</string>
+    <string name="settings_photo_show_time_desc">Show relative publish time</string>
+    <string name="settings_photo_show_caption">Show caption</string>
+    <string name="settings_photo_show_caption_desc">Show post text below the image (up to 3 lines)</string>
+    <string name="settings_photo_show_count">Show image count</string>
+    <string name="settings_photo_show_count_desc">Show an “N photos” badge for multi-image posts</string>
+    <string name="settings_photo_image_count">%1$d photos</string>
+    <string name="settings_photo_open_post_cd">Open post detail</string>
+    <string name="settings_backup_generic_note">Appearance and interface customizations are saved in exports and automatic backups and restored on import.</string>
+
     <string name="settings_diagnostic_section">Diagnostic log</string>
     <string name="settings_diagnostic_subtitle">When enabled, reminder-related diagnostics are kept in memory; export as a text file for troubleshooting. Turning off or clearing stops accumulation; the buffer is empty after a process restart.</string>
     <string name="settings_diagnostic_capture_label">Capture to memory</string>

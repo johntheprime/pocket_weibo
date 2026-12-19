@@ -24,6 +24,7 @@ internal const val PAGE_AUTO_BACKUP = "auto_backup"
 internal const val PAGE_STORAGE = "storage"
 internal const val PAGE_POST_STYLE = "post_style"
 internal const val PAGE_CHROME = "chrome"
+internal const val PAGE_PHOTO = "photo"
 internal const val PAGE_COMPOSE_BACK = "compose_back"
 internal const val PAGE_DIAGNOSTIC = "diagnostic"
 
@@ -76,6 +77,12 @@ internal fun tabBarItemStyleLabelRes(style: com.pocketweibo.data.prefs.TabBarIte
     com.pocketweibo.data.prefs.TabBarItemStyle.ICON_ONLY -> R.string.settings_chrome_tab_icon_only
     com.pocketweibo.data.prefs.TabBarItemStyle.LABEL_ONLY -> R.string.settings_chrome_tab_label_only
     else -> R.string.settings_chrome_tab_icon_label
+}
+
+internal fun photoLayoutLabelRes(layout: com.pocketweibo.data.prefs.PhotoLayoutStyle): Int = when (layout) {
+    com.pocketweibo.data.prefs.PhotoLayoutStyle.GRID -> R.string.settings_photo_layout_grid
+    com.pocketweibo.data.prefs.PhotoLayoutStyle.IMMERSIVE -> R.string.settings_photo_layout_immersive
+    else -> R.string.settings_photo_layout_gallery
 }
 
 internal fun appearanceModeLabelRes(mode: String): Int = when (AppearanceMode.normalize(mode)) {

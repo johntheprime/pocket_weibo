@@ -9,6 +9,8 @@ import com.pocketweibo.data.prefs.ActionButtonStyle
 import com.pocketweibo.data.prefs.AppearanceMode
 import com.pocketweibo.data.prefs.ChromeStyle
 import com.pocketweibo.data.prefs.HomeTitleMode
+import com.pocketweibo.data.prefs.PhotoLayoutStyle
+import com.pocketweibo.data.prefs.PhotoStyle
 import com.pocketweibo.data.prefs.PostCardStyle
 import com.pocketweibo.data.prefs.TabBarItemStyle
 import com.pocketweibo.data.prefs.ThemeIds
@@ -73,6 +75,10 @@ class UiConfigBackupRepositoryTest {
             showHomeMoreMenu = false,
             homeTitleMode = HomeTitleMode.CUSTOM,
             homeCustomTitle = "Pocket Note",
+        ),
+        photo = PhotoStyle(
+            layout = PhotoLayoutStyle.GRID,
+            showCaption = false,
         ),
     )
 

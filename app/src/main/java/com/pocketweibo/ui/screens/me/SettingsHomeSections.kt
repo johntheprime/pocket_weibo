@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restore
@@ -129,6 +130,7 @@ internal fun SettingsHomeScreen(
                 onExpandedChange = onAdvancedExpandedChange,
                 onOpenStyle = { onOpenPage(PAGE_POST_STYLE) },
                 onOpenChrome = { onOpenPage(PAGE_CHROME) },
+                onOpenPhoto = { onOpenPage(PAGE_PHOTO) },
                 onOpenComposeBack = { onOpenPage(PAGE_COMPOSE_BACK) },
                 onOpenDiagnostic = { onOpenPage(PAGE_DIAGNOSTIC) }
             )
@@ -359,6 +361,7 @@ private fun AdvancedHomeSection(
     onExpandedChange: (Boolean) -> Unit,
     onOpenStyle: () -> Unit,
     onOpenChrome: () -> Unit,
+    onOpenPhoto: () -> Unit,
     onOpenComposeBack: () -> Unit,
     onOpenDiagnostic: () -> Unit,
 ) {
@@ -413,6 +416,14 @@ private fun AdvancedHomeSection(
                         tabBarItemStyleLabelRes(uiStyle.chrome.tabBarItemStyle)
                     ),
                     onClick = onOpenChrome
+                ),
+                SettingsItem.Nav(
+                    key = "photo_page",
+                    title = stringResource(R.string.settings_photo_title),
+                    summary = stringResource(R.string.settings_photo_summary),
+                    icon = Icons.Default.PhotoLibrary,
+                    value = stringResource(photoLayoutLabelRes(uiStyle.photo.layout)),
+                    onClick = onOpenPhoto
                 ),
                 SettingsItem.Nav(
                     key = "compose_back",

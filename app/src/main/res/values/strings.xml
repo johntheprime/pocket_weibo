@@ -207,6 +207,28 @@
     <string name="settings_chrome_custom_title_hint">最多 %1$d 个字符；留空时恢复默认标题</string>
     <string name="settings_chrome_backup_note">主题、界面样式与导航自定义都会随导出备份和自动备份保存，并在导入时恢复。</string>
 
+    <string name="settings_photo_title">图片页样式</string>
+    <string name="settings_photo_summary">布局、作者、时间与文字说明</string>
+    <string name="settings_photo_page_desc">选择图片页的浏览方式，并决定卡片上显示哪些信息；修改立即生效。</string>
+    <string name="settings_photo_layout_section">浏览布局</string>
+    <string name="settings_photo_layout_title">显示方式</string>
+    <string name="settings_photo_layout_desc">圆角卡片画廊、双列宫格，或全屏沉浸浏览</string>
+    <string name="settings_photo_layout_gallery">画廊卡片</string>
+    <string name="settings_photo_layout_grid">双列宫格</string>
+    <string name="settings_photo_layout_immersive">沉浸全屏</string>
+    <string name="settings_photo_details_section">卡片信息</string>
+    <string name="settings_photo_show_author">显示作者</string>
+    <string name="settings_photo_show_author_desc">在图片旁显示发布身份</string>
+    <string name="settings_photo_show_time">显示时间</string>
+    <string name="settings_photo_show_time_desc">显示相对发布时间</string>
+    <string name="settings_photo_show_caption">显示文字说明</string>
+    <string name="settings_photo_show_caption_desc">在图片下方显示微博正文（最多 3 行）</string>
+    <string name="settings_photo_show_count">显示图片数量</string>
+    <string name="settings_photo_show_count_desc">多图微博显示「N 张」徽标</string>
+    <string name="settings_photo_image_count">%1$d 张</string>
+    <string name="settings_photo_open_post_cd">打开微博详情</string>
+    <string name="settings_backup_generic_note">外观与界面自定义会随导出备份和自动备份保存，并在导入时恢复。</string>
+
     <string name="settings_diagnostic_section">诊断日志</string>
     <string name="settings_diagnostic_subtitle">开启后将提醒等相关日志写入内存；可随时导出为文本文件排查问题。关闭或清空后不再累积；进程重启后缓冲清空。</string>
     <string name="settings_diagnostic_capture_label">记录到内存</string>

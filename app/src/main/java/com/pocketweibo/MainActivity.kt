@@ -445,7 +445,10 @@ fun MainScreen(
                             onSearchChange = { homeSearch = it },
                             modifier = Modifier.padding(paddingValues)
                         )
-                        MainTab.PHOTO -> PhotoScreen(modifier = Modifier.padding(paddingValues))
+                        MainTab.PHOTO -> PhotoScreen(
+                            onPostClick = { postId -> postDetailId = postId },
+                            modifier = Modifier.padding(paddingValues)
+                        )
                         MainTab.DISCOVER -> TopicsScreen(
                             selectedTopicKey = selectedTopicKey,
                             topicQuery = topicQuery,
