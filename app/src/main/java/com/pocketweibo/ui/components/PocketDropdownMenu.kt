@@ -2,6 +2,7 @@ package com.pocketweibo.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -54,8 +56,8 @@ fun PocketDropdownMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     header: String? = null,
-    minWidth: Dp = 188.dp,
-    maxWidth: Dp = 272.dp,
+    minWidth: Dp = 168.dp,
+    maxWidth: Dp = 248.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (!expanded) return
@@ -73,30 +75,30 @@ fun PocketDropdownMenu(
         Surface(
             modifier = modifier
                 .widthIn(min = minWidth, max = maxWidth),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
             ),
-            shadowElevation = 8.dp,
+            shadowElevation = 6.dp,
             tonalElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp)
+                    .padding(vertical = 3.dp)
             ) {
                 if (header != null) {
                     Text(
                         text = header,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Medium,
-                        letterSpacing = 0.4.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        letterSpacing = 0.3.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 3.dp)
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 3.dp, bottom = 2.dp)
                     )
                 }
                 content()
@@ -106,9 +108,9 @@ fun PocketDropdownMenu(
 }
 
 /**
- * Compact menu row: a plain leading icon, a single-line title, optional trailing count badge and
- * a highlighted state for the current choice. `destructive` switches the row to the error color
- * for irreversible actions.
+ * Compact menu row built without Material's minimum touch-target wrapper so the height stays at
+ * ~34dp instead of being forced to 48dp. Plain leading icon, single-line title, optional trailing
+ * count badge and a highlighted state for the current choice.
  */
 @Composable
 fun PocketMenuItem(
@@ -134,65 +136,61 @@ fun PocketMenuItem(
         selected -> WeiboOrange
         else -> colors.onSurfaceVariant
     }
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
+    val shape = RoundedCornerShape(10.dp)
+    val background = if (selected) WeiboOrange.copy(alpha = 0.08f) else Color.Transparent
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 1.dp),
-        shape = RoundedCornerShape(11.dp),
-        color = if (selected) WeiboOrange.copy(alpha = 0.08f) else Color.Transparent
+            .padding(horizontal = 3.dp)
+            .clip(shape)
+            .background(background)
+            .clickable(enabled = enabled, onClick = onClick)
+            .heightIn(min = 34.dp)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 36.dp)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(9.dp))
-            }
-            Text(
-                text = text,
-                fontSize = 14.sp,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(17.dp)
             )
-            if (trailingText != null) {
-                Text(
-                    text = trailingText,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (destructive) colors.error else colors.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .background(
-                            colors.onSurfaceVariant.copy(alpha = 0.08f),
-                            RoundedCornerShape(999.dp)
-                        )
-                        .padding(horizontal = 6.dp, vertical = 1.dp)
-                )
-            }
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    tint = WeiboOrange,
-                    modifier = Modifier
-                        .padding(start = 5.dp)
-                        .size(16.dp)
-                )
-            }
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Text(
+            text = text,
+            fontSize = 13.5.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (trailingText != null) {
+            Text(
+                text = trailingText,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (destructive) colors.error else colors.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = 6.dp)
+                    .background(
+                        colors.onSurfaceVariant.copy(alpha = 0.07f),
+                        RoundedCornerShape(999.dp)
+                    )
+                    .padding(horizontal = 5.dp, vertical = 1.dp)
+            )
+        }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = WeiboOrange,
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(15.dp)
+            )
         }
     }
 }
@@ -202,12 +200,12 @@ fun PocketMenuDivider(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 3.dp)
+            .padding(vertical = 2.dp)
     ) {
         Divider(
-            modifier = Modifier.padding(horizontal = 10.dp),
+            modifier = Modifier.padding(horizontal = 8.dp),
             thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
         )
     }
 }
