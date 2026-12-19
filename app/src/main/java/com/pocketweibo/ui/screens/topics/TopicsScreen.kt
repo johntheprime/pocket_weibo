@@ -36,8 +36,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Divider
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,6 +73,9 @@ import com.pocketweibo.data.local.dao.PostWithIdentity
 import com.pocketweibo.ui.components.Avatar
 import com.pocketweibo.ui.components.HighlightText
 import com.pocketweibo.ui.components.ListPostImageIndicator
+import com.pocketweibo.ui.components.PocketDropdownMenu
+import com.pocketweibo.ui.components.PocketMenuItem
+import com.pocketweibo.ui.components.PocketMenuDivider
 import com.pocketweibo.ui.components.SelectableCopyDialog
 import com.pocketweibo.ui.components.TopicText
 import com.pocketweibo.ui.components.WeiboTitleBar
@@ -696,29 +697,32 @@ private fun TopicDetailMenu(
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.topics_remove_posts_mode)) },
-                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+        PocketDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            header = stringResource(R.string.topics_detail_more_cd)
+        ) {
+            PocketMenuItem(
+                text = stringResource(R.string.topics_remove_posts_mode),
+                icon = Icons.Default.Delete,
                 onClick = {
                     expanded = false
                     onEnterRemoveMode()
                 }
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.topics_merge_into)) },
-                leadingIcon = { Icon(Icons.Default.CallMerge, contentDescription = null) },
+            PocketMenuDivider()
+            PocketMenuItem(
+                text = stringResource(R.string.topics_merge_into),
+                icon = Icons.Default.CallMerge,
                 onClick = {
                     expanded = false
                     onMerge()
                 }
             )
             if (mergedCount > 0) {
-                DropdownMenuItem(
-                    text = {
-                        Text(stringResource(R.string.topics_unmerge_action, mergedCount))
-                    },
-                    leadingIcon = { Icon(Icons.Default.CallSplit, contentDescription = null) },
+                PocketMenuItem(
+                    text = stringResource(R.string.topics_unmerge_action, mergedCount),
+                    icon = Icons.Default.CallSplit,
                     onClick = {
                         expanded = false
                         onUnmerge()
@@ -726,11 +730,9 @@ private fun TopicDetailMenu(
                 )
             }
             if (excludedCount > 0) {
-                DropdownMenuItem(
-                    text = {
-                        Text(stringResource(R.string.topics_restore_excluded_action, excludedCount))
-                    },
-                    leadingIcon = { Icon(Icons.Default.Restore, contentDescription = null) },
+                PocketMenuItem(
+                    text = stringResource(R.string.topics_restore_excluded_action, excludedCount),
+                    icon = Icons.Default.Restore,
                     onClick = {
                         expanded = false
                         onRestoreExcluded()
