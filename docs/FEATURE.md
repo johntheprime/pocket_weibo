@@ -120,6 +120,7 @@ Follow the reusable `app-dev-playbook` skill (`.agents/skills/app-dev-playbook/S
 | F-099 | **下拉菜单统一重设计 · 身份详情菜单**：身份详情右上角 ⋮ 菜单改为圆角带图标面板，标题「身份操作」，唯一操作「删除身份」使用红色危险样式并附带说明「删除后微博与评论仍会保留」，降低误删顾虑。三语言同步，版本 **3.92.0 (253)**。 | ✅ Done · `0f3ae1e` 2026-12-20 |
 | F-100 | **下拉菜单统一重设计 · 话题详情操作菜单**：话题详情 ⋮ 菜单改为圆角带图标面板，标题「话题操作」；「批量移出微博」独立成组，分隔线后依次为合并到其他话题、取消合并（含写法数）与恢复移出的微博（条件显示），保留原有操作与计数。三语言沿用现有文案，版本 **3.93.0 (254)**。 | ✅ Done · `d1e94d3` 2026-12-20 |
 | F-101 | **首页评论面板与评论创建重设计**：点按微博卡片「评论」后弹出的面板改为暖纸色分层样式——顶部为「评论 + 数量胶囊 + 圆形关闭按钮」标题栏；评论改为独立圆角卡片（头像、作者、相对时间、正文随正文字号缩放、语音条，本人 48 小时内评论的「删除」收至卡片右下）；无评论时显示居中空态引导卡；底部固定评论输入坞（顶部分隔线 + 当前身份头像与「以 X 的身份评论」提示 + 共享 `CommentVoiceComposerBar`，录音/语音草稿/发送逻辑不变），无当前身份时输入坞提示先在「我」页面添加身份；深色模式使用主题色。保留半屏高度与键盘弹出 92% 上限，新增布局比例与删除时间窗测试，三语言同步，版本 **3.94.0 (274)**。 | ✅ Done · `4caf089` 2026-12-20 |
+| F-102 | **设置页重设计 + 主题与界面样式系统**：设置首页改为干净的分组圆角卡片（外观与语言、内容与身份、提醒、数据与备份、关于），高级选项默认折叠；复杂控件收敛到独立二级页：主题（4 套内置主题：暖纸/墨白/松绿/海蓝，浅色/深色/跟随系统，实时生效并带配色预览卡）、显示与阅读、摇一摇提醒、系统日历提醒、自动文本备份、存储空间、微博卡片样式、发微博返回行为、诊断日志；界面语言改为单选对话框。新增全局主题系统：`ThemeSpec` / `PocketColors` / `PocketShapes` 定义配色、圆角与间距，原颜色常量改为读取当前主题语义令牌，全应用即时换肤（含深色/动态取色映射）；新增用户样式 `UiStyle`（`PostCardStyle`，DataStore 容错键值编码）控制首页微博卡片元素显隐（头像、作者名、时间、置顶/提醒/配图标记、操作区及各按钮）与按钮呈现（仅图标 / 图标+文字），在「高级 → 微博卡片样式」即时生效并可恢复默认；设置框架为声明式 `SettingsItem`（Nav/Toggle/Action/Choice/Custom），新增设置只需追加条目；导出设置复用同一套分组组件。新增 `UiStyleCodec` 与主题/外观/动态配色单元测试，三语言同步，版本 **3.95.0 (275)**。 | ✅ Done · `PENDING` 2026-12-20 |
 _Add new rows for upcoming work; keep IDs incrementing. F-001–F-003 predate the git history (initial import) and have no commit reference. F-077–F-079 shipped on feature branches and reached `main` through the integration commit `da004bd`._
 
 ---
@@ -163,8 +164,11 @@ Suggested order: finish FP-P1 → migration tests → FP-P2 → FP-P3 anytime.
 - `com.pocketweibo.ui.util.copyPlainToClipboard` — label + text + optional toast.
 - `com.pocketweibo.ui.components.SelectablePostBody` — inline selectable post body (detail).
 - `com.pocketweibo.ui.components.SelectableCopyDialog` — dialog with scroll + selection for compact rows.
-- `com.pocketweibo.ui.screens.me.MeSettingsScreen` — settings hub (backup / about / external links); opened from **我** via `WeiboTitleBar.onRightIconClick`.
-- `com.pocketweibo.ui.components.PocketDropdownMenu` / `PocketMenuItem` / `PocketMenuDivider` — shared rounded anchored dropdown menu (auto flip/clamp placement, icon tiles, supporting text, selected/danger states).
+- `com.pocketweibo.ui.screens.me.MeSettingsScreen` — settings hub (F-102): grouped-card home + focused subpages (theme, display, reminders, backup, storage, post card style, compose back, diagnostics); opened from **我** via `WeiboTitleBar.onRightIconClick`.
+- `com.pocketweibo.ui.settings.SettingsItem` / `SettingsSection` / `SettingsGroupCard` / `SettingsSubpage` / `SettingsChoiceChips` — declarative settings framework: add future preferences as typed `Nav` / `Toggle` / `Action` / `Choice` / `Custom` items; shared themed rows, icon tiles, cards, choice chips and subpage shell.
+- `com.pocketweibo.ui.theme.ThemeSpecs` / `ThemeSpec` / `PocketColors` / `PocketShapes` / `PocketTheme` — built-in theme catalog (paper/ink/pine/ocean) owning light+dark palettes, shape tokens and localized names; `PocketWeiboTheme(themeId, darkTheme, dynamicColor, uiStyle)` resolves tokens for the whole app.
+- `com.pocketweibo.data.prefs.UiStyle` / `PostCardStyle` / `ActionButtonStyle` / `UiStyleCodec` — persisted user style overrides for post-card visibility and action-button presentation; tolerant versioned key=value format.
+- `com.pocketweibo.ui.components.WeiboTitleBar` / `PocketDropdownMenu` / `PocketMenuItem` / `PocketMenuDivider` — shared rounded anchored dropdown menu (auto flip/clamp placement, icon tiles, supporting text, selected/danger states).
 - `com.pocketweibo.ui.components.PocketTimePickerDialog` — shared Material clock-face time dialog used by reminder scheduling, identity switch schedules and shake-reminder settings.
 - `com.pocketweibo.ui.components.CommentVoiceComposerBar` — shared comment composer (auto-growing 1–6 line field, clean text/voice mode switch, recording panel with timer/waveform, playable voice draft chip); used by post detail and the home comment sheet.
 - `com.pocketweibo.ui.screens.compose.ShakeToSendEffect` — optional shake-to-send while composing (guarded; see F-006).

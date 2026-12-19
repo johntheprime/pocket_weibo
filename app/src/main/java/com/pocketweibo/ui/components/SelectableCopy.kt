@@ -47,7 +47,8 @@ fun SelectablePostBody(
     onTopicClick: ((String) -> Unit)? = null
 ) {
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val annotated = remember(text, onTopicClick) {
+    val linkColor = WeiboOrange
+    val annotated = remember(text, onTopicClick, linkColor) {
         if (onTopicClick == null) {
             AnnotatedString(text)
         } else {
@@ -55,7 +56,7 @@ fun SelectablePostBody(
                 append(text)
                 extractTopicLinks(text).forEach { link ->
                     addStringAnnotation(TOPIC_ANNOTATION, link.key, link.start, link.end)
-                    addStyle(SpanStyle(color = WeiboOrange, fontWeight = FontWeight.Bold), link.start, link.end)
+                    addStyle(SpanStyle(color = linkColor, fontWeight = FontWeight.Bold), link.start, link.end)
                 }
             }
         }

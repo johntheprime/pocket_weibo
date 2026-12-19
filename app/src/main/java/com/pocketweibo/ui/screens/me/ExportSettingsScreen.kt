@@ -1,17 +1,7 @@
 package com.pocketweibo.ui.screens.me
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Divider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -26,9 +16,7 @@ import com.pocketweibo.data.export.PngResolution
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.ui.components.ExportOptionsContent
 import com.pocketweibo.ui.components.ExportSettingsUi
-import com.pocketweibo.ui.components.WeiboTitleBar
-import com.pocketweibo.ui.theme.Background
-import com.pocketweibo.ui.theme.WeiboOrange
+import com.pocketweibo.ui.settings.SettingsSubpage
 import kotlinx.coroutines.launch
 
 /** F-091 / F-092: dedicated settings screen for single-post PDF / PNG export. */
@@ -59,50 +47,30 @@ fun ExportSettingsScreen(
         pngResolution = resolution,
     )
 
-    Column(
+    SettingsSubpage(
+        title = stringResource(R.string.settings_export_settings_title),
+        onBack = onBack,
         modifier = modifier
-            .fillMaxSize()
-            .background(Background)
     ) {
-        WeiboTitleBar(
-            title = stringResource(R.string.settings_export_settings_title),
-            leftIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowBack,
-                        contentDescription = stringResource(R.string.back_cd),
-                        tint = WeiboOrange,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
+        ExportOptionsContent(
+            settings = settings,
+            showResolution = true,
+            onHeaderAppNameChange = { value ->
+                scope.launch { UiPreferences.setExportHeaderAppName(appCtx, value) }
+            },
+            onFooterAppNameChange = { value ->
+                scope.launch { UiPreferences.setExportFooterAppName(appCtx, value) }
+            },
+            onShowAuthorChange = { value ->
+                scope.launch { UiPreferences.setExportShowAuthor(appCtx, value) }
+            },
+            onTimeFormatChange = { value ->
+                scope.launch { UiPreferences.setExportTimeFormat(appCtx, value) }
+            },
+            onPngResolutionChange = { value ->
+                scope.launch { UiPreferences.setExportPngResolution(appCtx, value) }
             },
         )
-        Divider(thickness = 0.5.dp)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp)
-        ) {
-            ExportOptionsContent(
-                settings = settings,
-                showResolution = true,
-                onHeaderAppNameChange = { value ->
-                    scope.launch { UiPreferences.setExportHeaderAppName(appCtx, value) }
-                },
-                onFooterAppNameChange = { value ->
-                    scope.launch { UiPreferences.setExportFooterAppName(appCtx, value) }
-                },
-                onShowAuthorChange = { value ->
-                    scope.launch { UiPreferences.setExportShowAuthor(appCtx, value) }
-                },
-                onTimeFormatChange = { value ->
-                    scope.launch { UiPreferences.setExportTimeFormat(appCtx, value) }
-                },
-                onPngResolutionChange = { value ->
-                    scope.launch { UiPreferences.setExportPngResolution(appCtx, value) }
-                },
-            )
-        }
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }

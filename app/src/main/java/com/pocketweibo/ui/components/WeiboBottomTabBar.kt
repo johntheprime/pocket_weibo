@@ -28,10 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.pocketweibo.R
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.TabBackground
 import com.pocketweibo.ui.theme.TabSelected
 import com.pocketweibo.ui.theme.TabUnselected
@@ -105,7 +105,7 @@ fun WeiboBottomTabBar(
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = MainTab.PLUS.tabLabel(),
-                        tint = Color.White,
+                        tint = PocketTheme.colors.onAccent,
                         modifier = Modifier.size(28.dp)
                     )
                 }

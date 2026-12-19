@@ -35,6 +35,11 @@ private val KEY_EXPORT_PNG_RESOLUTION = stringPreferencesKey("export_png_resolut
 private val KEY_EXPORT_SHOW_AUTHOR = booleanPreferencesKey("export_show_author")
 private val KEY_EXPORT_TIME_FORMAT = stringPreferencesKey("export_time_format")
 
+// F-102: appearance & UI style.
+private val KEY_THEME_ID = stringPreferencesKey("theme_id")
+private val KEY_APPEARANCE_MODE = stringPreferencesKey("appearance_mode")
+private val KEY_UI_STYLE = stringPreferencesKey("ui_style_v1")
+
 private val KEY_SHAKE_EV_H = intPreferencesKey("shake_rem_evening_h")
 private val KEY_SHAKE_EV_M = intPreferencesKey("shake_rem_evening_m")
 private val KEY_SHAKE_MO_H = intPreferencesKey("shake_rem_morning_h")
@@ -291,5 +296,29 @@ object UiPreferences {
             it[KEY_SHAKE_MO_H] = hour.coerceIn(0, 23)
             it[KEY_SHAKE_MO_M] = minute.coerceIn(0, 59)
         }
+    }
+
+    /** F-102: selected built-in theme ID (`paper` default; unknown values fall back). */
+    fun themeIdFlow(context: Context): Flow<String> =
+        context.uiPreferencesDataStore.data.map { prefs -> ThemeIds.normalize(prefs[KEY_THEME_ID]) }
+
+    suspend fun setThemeId(context: Context, themeId: String) {
+        context.uiPreferencesDataStore.edit { it[KEY_THEME_ID] = ThemeIds.normalize(themeId) }
+    }
+
+    /** F-102: light/dark override (`system` default; `light`; `dark`). */
+    fun appearanceModeFlow(context: Context): Flow<String> =
+        context.uiPreferencesDataStore.data.map { prefs -> AppearanceMode.normalize(prefs[KEY_APPEARANCE_MODE]) }
+
+    suspend fun setAppearanceMode(context: Context, mode: String) {
+        context.uiPreferencesDataStore.edit { it[KEY_APPEARANCE_MODE] = AppearanceMode.normalize(mode) }
+    }
+
+    /** F-102: per-user UI style overrides (post card visibility, action button presentation). */
+    fun uiStyleFlow(context: Context): Flow<UiStyle> =
+        context.uiPreferencesDataStore.data.map { prefs -> UiStyleCodec.decode(prefs[KEY_UI_STYLE]) }
+
+    suspend fun setUiStyle(context: Context, style: UiStyle) {
+        context.uiPreferencesDataStore.edit { it[KEY_UI_STYLE] = UiStyleCodec.encode(style) }
     }
 }

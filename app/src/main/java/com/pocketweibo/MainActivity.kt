@@ -80,7 +80,14 @@ class MainActivity : AppCompatActivity() {
         UiPreferences.applyScreenOrientation(this, initialOrientation)
         enableEdgeToEdge()
         setContent {
-            val darkTheme = isSystemInDarkTheme()
+            val systemDark = isSystemInDarkTheme()
+            val appearanceMode by UiPreferences.appearanceModeFlow(applicationContext)
+                .collectAsStateWithLifecycle(initialValue = com.pocketweibo.data.prefs.AppearanceMode.SYSTEM)
+            val darkTheme = com.pocketweibo.data.prefs.AppearanceMode.resolveDark(appearanceMode, systemDark)
+            val themeId by UiPreferences.themeIdFlow(applicationContext)
+                .collectAsStateWithLifecycle(initialValue = com.pocketweibo.data.prefs.ThemeIds.PAPER)
+            val uiStyle by UiPreferences.uiStyleFlow(applicationContext)
+                .collectAsStateWithLifecycle(initialValue = com.pocketweibo.data.prefs.UiStyle.Default)
             val orientationMode by UiPreferences.orientationModeFlow(applicationContext)
                 .collectAsStateWithLifecycle(initialValue = initialOrientation)
             LaunchedEffect(orientationMode) {
@@ -93,10 +100,12 @@ class MainActivity : AppCompatActivity() {
             val postFontPercent by UiPreferences.postFontScalePercentFlow(applicationContext)
                 .collectAsStateWithLifecycle(initialValue = FontScale.DEFAULT)
             PocketWeiboTheme(
+                themeId = themeId,
                 darkTheme = darkTheme,
                 dynamicColor = dynamicColor,
                 uiFontScale = uiFontPercent / 100f,
-                postFontScale = postFontPercent / 100f
+                postFontScale = postFontPercent / 100f,
+                uiStyle = uiStyle
             ) {
                 MainScreen(
                     composeIntentViewModel = composeIntentViewModel,

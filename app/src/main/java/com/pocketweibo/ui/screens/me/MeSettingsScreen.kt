@@ -3,45 +3,34 @@ package com.pocketweibo.ui.screens.me
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Divider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
-import com.pocketweibo.R
 import com.pocketweibo.PocketWeiboApp
-import com.pocketweibo.ui.components.WeiboTitleBar
+import com.pocketweibo.R
+import com.pocketweibo.data.media.ShareCache
 import com.pocketweibo.ui.theme.Background
-import com.pocketweibo.ui.theme.WeiboOrange
-import com.pocketweibo.ui.util.findActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.pocketweibo.data.media.ShareCache
 
-internal const val RepoUrl = "https://github.com/johntheprime/pocket_weibo"
-internal const val RepoLicenseUrl = "https://github.com/johntheprime/pocket_weibo/blob/main/LICENSE"
-
+/**
+ * F-102: settings hub. The home page is a calm list of grouped cards; detailed or advanced
+ * configuration lives in focused subpages. Adding a preference only touches the home sections
+ * or a subpage — navigation and dialogs stay here.
+ */
 @Composable
 fun MeSettingsScreen(
     onBack: () -> Unit,
@@ -54,9 +43,9 @@ fun MeSettingsScreen(
     val app = context.applicationContext as PocketWeiboApp
     val scope = rememberCoroutineScope()
 
-    var showExportDialog by remember { mutableStateOf(false) }
-    var showImportDialog by remember { mutableStateOf(false) }
-    var advancedExpanded by remember { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf<String?>(null) }
+    var showExportDialog by rememberSaveable { mutableStateOf(false) }
+    var showImportDialog by rememberSaveable { mutableStateOf(false) }
 
     // Restores only post reminders + identity schedules from any backup file (JSON / ZIP / .pwb).
     val restoreTimersLauncher = rememberLauncherForActivityResult(
@@ -89,146 +78,33 @@ fun MeSettingsScreen(
         }
     }
 
-    Column(
+    BackHandler(enabled = page != null) { page = null }
+
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(Background)
     ) {
-        WeiboTitleBar(
-            title = stringResource(R.string.title_settings),
-            leftIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowBack,
-                        contentDescription = stringResource(R.string.back_cd),
-                        tint = WeiboOrange,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        )
-
-        Divider(thickness = 0.5.dp)
-
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            item {
-                SettingsSectionHeader(
-                    title = stringResource(R.string.settings_section_general),
-                    first = true
-                )
-                LanguagePreferenceSection(
-                    onApplied = { context.findActivity()?.recreate() }
-                )
-            }
-            item {
-                Divider()
-                DisplaySettingsSection()
-            }
-
-            item {
-                SettingsSectionHeader(title = stringResource(R.string.settings_section_identities))
-                MenuItem(
-                    title = stringResource(R.string.me_identity_title),
-                    subtitle = stringResource(R.string.me_identity_subtitle),
-                    onClick = onOpenIdentities
-                )
-            }
-            item {
-                Divider()
-                MenuItem(
-                    title = stringResource(R.string.schedule_title),
-                    subtitle = stringResource(R.string.schedule_settings_subtitle),
-                    onClick = onOpenSchedule
-                )
-            }
-
-            item {
-                SettingsSectionHeader(title = stringResource(R.string.settings_section_reminders))
-                ShakeReminderSettingsSection()
-            }
-            item {
-                Divider()
-                CalendarSyncSettingsSection()
-            }
-
-            item {
-                SettingsSectionHeader(title = stringResource(R.string.settings_section_data_backup))
-                MenuItem(
-                    title = stringResource(R.string.settings_export_title),
-                    subtitle = stringResource(R.string.settings_export_subtitle),
-                    onClick = { showExportDialog = true }
-                )
-                Divider()
-                MenuItem(
-                    title = stringResource(R.string.settings_export_settings_title),
-                    subtitle = stringResource(R.string.settings_export_settings_subtitle),
-                    onClick = onOpenExportSettings
-                )
-            }
-            item {
-                Divider()
-                MenuItem(
-                    title = stringResource(R.string.settings_import_title),
-                    subtitle = stringResource(R.string.settings_import_subtitle),
-                    onClick = { showImportDialog = true }
-                )
-            }
-            item {
-                Divider()
-                MenuItem(
-                    title = stringResource(R.string.settings_restore_timers_title),
-                    subtitle = stringResource(R.string.settings_restore_timers_subtitle),
-                    onClick = { restoreTimersLauncher.launch(arrayOf("*/*")) }
-                )
-            }
-            item {
-                Divider()
-                AutoBackupSettingsSection()
-            }
-
-            item {
-                SettingsSectionHeader(
-                    title = stringResource(R.string.settings_section_advanced),
-                    collapsible = true,
-                    expanded = advancedExpanded,
-                    onToggle = { advancedExpanded = !advancedExpanded }
-                )
-            }
-            if (advancedExpanded) {
-                item {
-                    ComposeBackSettingsSection()
-                }
-                item {
-                    Divider()
-                    StorageSettingsSection()
-                }
-                item {
-                    Divider()
-                    DiagnosticLogSection()
-                }
-            }
-
-            item {
-                SettingsSectionHeader(title = stringResource(R.string.settings_section_about))
-            }
-            item {
-                AboutSection(
-                    versionLabel = rememberAppVersionLabel(context),
-                    onOpenRepo = {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(RepoUrl))
-                        )
-                    },
-                    onOpenLicense = {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(RepoLicenseUrl))
-                        )
-                    }
-                )
-            }
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+        when (page) {
+            PAGE_THEME -> ThemeSettingsPage(onBack = { page = null })
+            PAGE_DISPLAY -> DisplaySettingsPage(onBack = { page = null })
+            PAGE_SHAKE -> ShakeReminderSettingsPage(onBack = { page = null })
+            PAGE_CALENDAR -> CalendarSyncSettingsPage(onBack = { page = null })
+            PAGE_AUTO_BACKUP -> AutoBackupSettingsPage(onBack = { page = null })
+            PAGE_STORAGE -> StorageSettingsPage(onBack = { page = null })
+            PAGE_POST_STYLE -> PostCardStyleSettingsPage(onBack = { page = null })
+            PAGE_COMPOSE_BACK -> ComposeBackSettingsPage(onBack = { page = null })
+            PAGE_DIAGNOSTIC -> DiagnosticLogSettingsPage(onBack = { page = null })
+            else -> SettingsHomeScreen(
+                onBack = onBack,
+                onOpenPage = { page = it },
+                onOpenIdentities = onOpenIdentities,
+                onOpenSchedule = onOpenSchedule,
+                onOpenExportSettings = onOpenExportSettings,
+                onExport = { showExportDialog = true },
+                onImport = { showImportDialog = true },
+                onRestoreTimers = { restoreTimersLauncher.launch(arrayOf("*/*")) },
+            )
         }
     }
 

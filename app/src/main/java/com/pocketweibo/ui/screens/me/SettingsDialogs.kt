@@ -209,5 +209,3 @@ internal fun ExportDialog(
         }
     )
 }
-
-/** Settings → Display. Text sizes, feed thumbnails and Material You colors. */

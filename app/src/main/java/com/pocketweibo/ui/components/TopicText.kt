@@ -47,7 +47,8 @@ fun TopicText(
     highlightKeywords: List<String> = emptyList(),
     highlightColor: Color = WeiboOrange.copy(alpha = 0.28f)
 ) {
-    val annotated = remember(text, highlightKeywords, highlightColor) {
+    val linkColor = WeiboOrange
+    val annotated = remember(text, highlightKeywords, highlightColor, linkColor) {
         buildAnnotatedString {
             append(text)
             findKeywordRanges(text, highlightKeywords).forEach { range ->
@@ -65,7 +66,7 @@ fun TopicText(
                     end = link.end
                 )
                 addStyle(
-                    style = SpanStyle(color = WeiboOrange, fontWeight = FontWeight.Medium),
+                    style = SpanStyle(color = linkColor, fontWeight = FontWeight.Medium),
                     start = link.start,
                     end = link.end
                 )
