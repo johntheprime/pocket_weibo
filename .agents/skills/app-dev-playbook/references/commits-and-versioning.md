@@ -4,6 +4,7 @@
 
 - A user request is a delivery unit. Create **one commit per request** covering the feature, fix, or combined fix+feature that the user asked for together.
 - If the user sends separate requests in one session, make separate commits, each with its own passing verification and its own version bump / ledger row.
+- If the user explicitly asks for incremental commits (for example one commit per screen/menu redesign or one per oversized file refactor), honor that split: every commit must pass verification on its own, feature/UI commits bump MINOR, behavior-preserving refactor commits bump PATCH, and the combined ledger can be recorded with hash follow-ups as usual.
 - Do not bundle unrelated cleanup, refactors, dependency bumps, or documentation rewrites into a feature/fix commit.
 - A behavior-preserving refactor requested on its own is its own commit; if a refactor is required to implement a feature, keep it as small as possible inside that change or ask before splitting.
 - Commit only after verification is green. Never commit a red build.

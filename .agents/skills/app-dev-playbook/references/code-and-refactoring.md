@@ -15,7 +15,10 @@
 - Behavior-preserving refactors must not silently change user-visible behavior, persisted data, or public contracts.
 - If a refactor is part of a larger request, keep it minimal and in service of that request; if it is the request itself, do not mix in behavior changes or drive-by cleanups.
 - Establish a safety net first when the area has no tests: add characterization tests around the risky behavior, then restructure.
+- **File size budget:** any source file that grows past **500 lines** must be refactored before handoff. Split along existing boundaries (screen vs components vs widgets vs ViewModel vs util, or delegates for repository/export code). Every resulting file should also stay under 500 lines; a small overflow of about 10–20 lines is tolerable, not a reason to defer the split.
 - Prefer small, mechanical steps: extract cohesive components/helpers, split oversized files along existing boundaries (screens vs components vs util vs ViewModel), move shared UI to `ui/components` and pure helpers to `ui/util` with unit tests.
+- Split large classes/objects with thin delegates or pure helper functions; keep public signatures and call sites working (wrappers/overloads) so the refactor stays behavior-preserving.
+- **One oversized file per commit:** when slimming files over the limit, make one behavior-preserving commit per original file (including all files extracted from it), each with the verification gate green. Do not bundle refactors of several files into one commit unless the user asks.
 - Remove dead code only when verified unused (search call sites, reflection/getIdentifier, tests); delete its strings from all locales and its tests/params together. If removal invalidates a planned database change, don't add the migration.
 - Don't reformat or rename unrelated code; keep diffs reviewable.
 
@@ -43,6 +46,9 @@
 - Language-picker option names are endonyms and stay identical in every locale; only "follow system" is localized.
 - Keep a parity test that compares string/plural/array keys across all locale directories.
 - Prefer theme tokens (`MaterialTheme.colorScheme`) over hardcoded colors; RTL/long text should ellipsize/wrap; add accessibility labels to icon-only controls; verify keyboard/IME insets use a single source.
+- **Shared chrome first:** repeated interactive chrome (dropdown menus, time pickers, composer bars, action pills) belongs in one shared component instead of per-screen copies. Dropdown menus use the shared anchored menu shell (rounded surface, border/shadow, auto flip/clamp placement, icon tiles, selected check, destructive styling) rather than stock `DropdownMenu` defaults.
+- **Clean, intuitive UI/UX:** separate content from actions with clear visual hierarchy; never duplicate the same action in two places and remove dead/no-op controls; empty states should explain the state and offer the primary action; replace walls of explanatory or permission hint text with compact actionable rows or collapsed disclosures; keep destructive actions visually distinct and separated.
+- **One page/menu improvement per commit:** when the user asks to improve pages or menus one by one, give each one its own verified commit with its own ledger row and version bump. When behavior and visual design change together, prefer redesigning the whole flow (picker, entry paths, empty states) rather than reskinned controls alone.
 - Avoid blank renders in test environments as verification of visual output; state what needs device/manual review.
 
 ## Security and privacy
