@@ -290,6 +290,7 @@
     <string name="post_detail_share_cd">Share</string>
     <string name="post_detail_like_cd">Like</string>
     <string name="post_detail_more_cd">More</string>
+    <string name="post_detail_menu_header">Post actions</string>
     <string name="post_detail_menu_copy">Copy full text</string>
     <string name="post_detail_action_remind">Remind me</string>
     <string name="post_detail_menu_pin">Pin post</string>

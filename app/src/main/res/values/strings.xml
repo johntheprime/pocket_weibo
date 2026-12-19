@@ -290,6 +290,7 @@
     <string name="post_detail_share_cd">分享</string>
     <string name="post_detail_like_cd">点赞</string>
     <string name="post_detail_more_cd">更多</string>
+    <string name="post_detail_menu_header">微博操作</string>
     <string name="post_detail_menu_copy">复制全文</string>
     <string name="post_detail_action_remind">提醒</string>
     <string name="post_detail_menu_pin">置顶微博</string>

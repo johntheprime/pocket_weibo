@@ -49,18 +49,22 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Divider
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -120,6 +124,9 @@ import com.pocketweibo.ui.components.CommentVoiceComposerBar
 import com.pocketweibo.ui.components.ExportSettingsUi
 import com.pocketweibo.ui.components.PostAudioPlayerBar
 import com.pocketweibo.ui.components.PostImageFullscreenViewer
+import com.pocketweibo.ui.components.PocketDropdownMenu
+import com.pocketweibo.ui.components.PocketMenuItem
+import com.pocketweibo.ui.components.PocketMenuDivider
 import com.pocketweibo.ui.components.PostImageGallery
 import com.pocketweibo.ui.components.RelativeTimeText
 import com.pocketweibo.ui.components.SelectablePostBody
@@ -843,52 +850,58 @@ private fun PostDetailCard(
                             modifier = Modifier.size(22.dp)
                         )
                     }
-                    DropdownMenu(
+                    PocketDropdownMenu(
                         expanded = moreExpanded,
-                        onDismissRequest = { moreExpanded = false }
+                        onDismissRequest = { moreExpanded = false },
+                        header = stringResource(R.string.post_detail_menu_header)
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.post_detail_menu_copy)) },
+                        PocketMenuItem(
+                            text = stringResource(R.string.post_detail_menu_copy),
+                            icon = Icons.Default.ContentCopy,
                             onClick = {
                                 moreExpanded = false
                                 onCopyPost()
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.post_detail_menu_export_pdf)) },
+                        PocketMenuItem(
+                            text = stringResource(R.string.post_detail_menu_export_pdf),
+                            icon = Icons.Default.PictureAsPdf,
                             onClick = {
                                 moreExpanded = false
                                 onExportPdf()
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.post_detail_menu_export_png)) },
+                        PocketMenuItem(
+                            text = stringResource(R.string.post_detail_menu_export_png),
+                            icon = Icons.Default.Image,
                             onClick = {
                                 moreExpanded = false
                                 onExportPng()
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.post_detail_menu_print)) },
+                        PocketMenuItem(
+                            text = stringResource(R.string.post_detail_menu_print),
+                            icon = Icons.Default.Print,
                             onClick = {
                                 moreExpanded = false
                                 onPrint()
                             }
                         )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (post.isPinned) stringResource(R.string.post_detail_menu_unpin)
-                                    else stringResource(R.string.post_detail_menu_pin)
-                                )
-                            },
+                        PocketMenuDivider()
+                        PocketMenuItem(
+                            text = if (post.isPinned) stringResource(R.string.post_detail_menu_unpin)
+                            else stringResource(R.string.post_detail_menu_pin),
+                            icon = if (post.isPinned) Icons.Outlined.PushPin else Icons.Default.PushPin,
                             onClick = {
                                 moreExpanded = false
                                 onTogglePin()
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.post_detail_menu_delete)) },
+                        PocketMenuDivider()
+                        PocketMenuItem(
+                            text = stringResource(R.string.post_detail_menu_delete),
+                            icon = Icons.Default.DeleteOutline,
+                            destructive = true,
                             onClick = {
                                 moreExpanded = false
                                 showDeleteConfirm = true
