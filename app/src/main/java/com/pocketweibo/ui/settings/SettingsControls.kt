@@ -17,6 +17,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -255,6 +257,91 @@ internal fun SettingsRadioOption(
                     )
                 }
             }
+        }
+    }
+}
+
+
+/** F-107: continuous slider row used for text-size percentage controls. */
+@Composable
+internal fun SettingsSliderRow(
+    title: String,
+    summary: String?,
+    icon: ImageVector?,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    valueText: String,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = PocketTheme.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                SettingsIconTile(icon = icon)
+                Spacer(modifier = Modifier.width(12.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (enabled) colors.textPrimary else colors.textPrimary.copy(alpha = 0.45f)
+                )
+                if (!summary.isNullOrBlank()) {
+                    Text(
+                        text = summary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = if (enabled) colors.textSecondary else colors.textSecondary.copy(alpha = 0.45f),
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = valueText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.accent
+            )
+        }
+        Slider(
+            value = value.coerceIn(valueRange.start, valueRange.endInclusive),
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = 0,
+            colors = SliderDefaults.colors(
+                thumbColor = colors.accent,
+                activeTrackColor = colors.accent,
+                inactiveTrackColor = colors.surfaceMuted,
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+        )
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "${valueRange.start.toInt()}%",
+                fontSize = 11.sp,
+                color = colors.textTertiary
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = "${valueRange.endInclusive.toInt()}%",
+                fontSize = 11.sp,
+                color = colors.textTertiary
+            )
         }
     }
 }

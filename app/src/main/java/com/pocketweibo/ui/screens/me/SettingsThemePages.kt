@@ -29,8 +29,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -52,11 +54,13 @@ import com.pocketweibo.ui.settings.SettingsGroupCard
 import com.pocketweibo.ui.settings.SettingsItem
 import com.pocketweibo.ui.settings.SettingsNote
 import com.pocketweibo.ui.settings.SettingsSectionLabel
+import com.pocketweibo.ui.settings.SettingsSliderRow
 import com.pocketweibo.ui.settings.SettingsSubpage
 import com.pocketweibo.ui.theme.LocalDarkTheme
 import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.ThemeSpec
 import com.pocketweibo.ui.theme.ThemeSpecs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @Composable
@@ -287,44 +291,47 @@ internal fun DisplaySettingsPage(onBack: () -> Unit) {
         .collectAsStateWithLifecycle(initialValue = initialOrientation)
     val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    val fontOptions = listOf(
-        FontScale.steps[0] to stringResource(R.string.settings_font_size_small),
-        FontScale.steps[1] to stringResource(R.string.settings_font_size_default),
-        FontScale.steps[2] to stringResource(R.string.settings_font_size_large),
-        FontScale.steps[3] to stringResource(R.string.settings_font_size_xlarge),
-    ).map { (percent, label) -> SettingsChoice(percent.toString(), label) }
+    val fontRange = FontScale.MIN.toFloat()..FontScale.MAX.toFloat()
+    var uiFontSlider by remember(uiFontPercent) { mutableFloatStateOf(uiFontPercent.toFloat()) }
+    var postFontSlider by remember(postFontPercent) { mutableFloatStateOf(postFontPercent.toFloat()) }
 
     SettingsSubpage(title = stringResource(R.string.settings_display_page_title), onBack = onBack) {
         SettingsNote(stringResource(R.string.settings_display_page_desc))
         SettingsSectionLabel(stringResource(R.string.settings_display_text_section))
         SettingsGroupCard(
             listOf(
-                SettingsItem.Choice(
-                    key = "ui_font",
-                    title = stringResource(R.string.settings_font_size_ui_title),
-                    summary = stringResource(R.string.settings_font_size_ui_desc),
-                    icon = Icons.Default.FormatSize,
-                    options = fontOptions,
-                    selected = uiFontPercent.toString(),
-                    onSelect = { value ->
-                        scope.launch {
-                            UiPreferences.setUiFontScalePercent(appCtx, value.toIntOrNull() ?: FontScale.DEFAULT)
+                SettingsItem.Custom("ui_font") {
+                    SettingsSliderRow(
+                        title = stringResource(R.string.settings_font_size_ui_title),
+                        summary = stringResource(R.string.settings_font_size_ui_desc),
+                        icon = Icons.Default.FormatSize,
+                        value = uiFontSlider,
+                        valueRange = fontRange,
+                        valueText = "${uiFontSlider.roundToInt()}%",
+                        onValueChange = { uiFontSlider = it },
+                        onValueChangeFinished = {
+                            scope.launch {
+                                UiPreferences.setUiFontScalePercent(appCtx, uiFontSlider.roundToInt())
+                            }
                         }
-                    }
-                ),
-                SettingsItem.Choice(
-                    key = "post_font",
-                    title = stringResource(R.string.settings_font_size_post_title),
-                    summary = stringResource(R.string.settings_font_size_post_desc),
-                    icon = Icons.Default.TextFields,
-                    options = fontOptions,
-                    selected = postFontPercent.toString(),
-                    onSelect = { value ->
-                        scope.launch {
-                            UiPreferences.setPostFontScalePercent(appCtx, value.toIntOrNull() ?: FontScale.DEFAULT)
+                    )
+                },
+                SettingsItem.Custom("post_font") {
+                    SettingsSliderRow(
+                        title = stringResource(R.string.settings_font_size_post_title),
+                        summary = stringResource(R.string.settings_font_size_post_desc),
+                        icon = Icons.Default.TextFields,
+                        value = postFontSlider,
+                        valueRange = fontRange,
+                        valueText = "${postFontSlider.roundToInt()}%",
+                        onValueChange = { postFontSlider = it },
+                        onValueChangeFinished = {
+                            scope.launch {
+                                UiPreferences.setPostFontScalePercent(appCtx, postFontSlider.roundToInt())
+                            }
                         }
-                    }
-                ),
+                    )
+                },
                 SettingsItem.Choice(
                     key = "orientation",
                     title = stringResource(R.string.settings_orientation_title),

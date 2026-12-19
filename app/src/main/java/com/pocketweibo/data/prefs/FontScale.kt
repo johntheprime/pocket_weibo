@@ -1,13 +1,15 @@
 package com.pocketweibo.data.prefs
 
-import kotlin.math.abs
-
-/** Discrete font-size steps, stored as percentages in UiPreferences' DataStore. */
+/**
+ * F-107: continuous font-size percentage stored in UiPreferences' DataStore.
+ * Values are whole percentages from [MIN] to [MAX] (previously snapped to four discrete steps);
+ * legacy stored percentages remain valid as-is.
+ */
 object FontScale {
+    const val MIN = 75
+    const val MAX = 160
     const val DEFAULT = 100
-    val steps = listOf(85, 100, 115, 130)
 
-    /** Maps a stored (or legacy/invalid) percentage onto the nearest selectable step. */
-    fun normalize(percent: Int?): Int =
-        steps.minByOrNull { abs(it - (percent ?: DEFAULT)) } ?: DEFAULT
+    /** Clamps any stored/legacy/invalid percentage into the continuous supported range. */
+    fun normalize(percent: Int?): Int = (percent ?: DEFAULT).coerceIn(MIN, MAX)
 }

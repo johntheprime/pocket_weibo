@@ -6,18 +6,25 @@ import org.junit.Test
 class FontScaleTest {
 
     @Test
-    fun stepsIncludeDefaultInAscendingOrder() {
-        assertEquals(listOf(85, 100, 115, 130), FontScale.steps)
+    fun continuousRangeIncludesDefaultAndLimits() {
+        assertEquals(75, FontScale.MIN)
         assertEquals(100, FontScale.DEFAULT)
+        assertEquals(160, FontScale.MAX)
     }
 
     @Test
-    fun normalizeSnapsToNearestSelectableStep() {
+    fun normalizeKeepsEveryPercentInsideRange() {
         assertEquals(FontScale.DEFAULT, FontScale.normalize(null))
-        assertEquals(100, FontScale.normalize(100))
-        assertEquals(85, FontScale.normalize(92))
-        assertEquals(115, FontScale.normalize(108))
-        assertEquals(130, FontScale.normalize(999))
-        assertEquals(85, FontScale.normalize(-10))
+        assertEquals(75, FontScale.normalize(FontScale.MIN))
+        assertEquals(92, FontScale.normalize(92))
+        assertEquals(108, FontScale.normalize(108))
+        assertEquals(131, FontScale.normalize(131))
+        assertEquals(160, FontScale.normalize(160))
+    }
+
+    @Test
+    fun normalizeClampsOutOfRangeValues() {
+        assertEquals(160, FontScale.normalize(999))
+        assertEquals(75, FontScale.normalize(-10))
     }
 }

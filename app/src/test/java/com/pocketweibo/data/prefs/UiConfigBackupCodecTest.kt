@@ -125,7 +125,7 @@ class UiConfigBackupCodecTest {
             })
         }
         val decoded = UiConfigBackupCodec.decode(current, bad)
-        assertEquals(130, decoded.uiFontScalePercent)
+        assertEquals(FontScale.MAX, decoded.uiFontScalePercent)
         assertEquals(FontScale.DEFAULT, decoded.postFontScalePercent)
         assertEquals(UiPreferences.ORIENTATION_SYSTEM, decoded.orientationMode)
         assertEquals(UiPreferences.COMPOSE_BACK_DISCARD, decoded.composeBackAction)
