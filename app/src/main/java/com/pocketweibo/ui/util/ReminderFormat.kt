@@ -28,11 +28,18 @@ fun Resources.formatTimeUntilFire(fireAtMillis: Long, nowMillis: Long): String {
     if (rem <= 0L) return getString(R.string.reminder_due_soon)
     if (rem < 60_000L) return getString(R.string.reminder_in_under_minute)
     val totalMin = rem / 60_000L
-    val h = totalMin / 60
-    val m = totalMin % 60
+    val days = totalMin / (24 * 60)
+    val hours = (totalMin % (24 * 60)) / 60
+    val minutes = totalMin % 60
     return when {
-        h == 0L -> getQuantityString(R.plurals.reminder_in_minutes_future, m.toInt(), m.toInt())
-        m == 0L -> getQuantityString(R.plurals.reminder_in_hours_future, h.toInt(), h.toInt())
-        else -> getString(R.string.reminder_in_mixed_future, h.toInt(), m.toInt())
+        days > 0L && hours == 0L ->
+            getQuantityString(R.plurals.reminder_in_days_future, days.toInt(), days.toInt())
+        days > 0L ->
+            getString(R.string.reminder_in_days_hours_future, days.toInt(), hours.toInt())
+        hours == 0L ->
+            getQuantityString(R.plurals.reminder_in_minutes_future, minutes.toInt(), minutes.toInt())
+        minutes == 0L ->
+            getQuantityString(R.plurals.reminder_in_hours_future, hours.toInt(), hours.toInt())
+        else -> getString(R.string.reminder_in_mixed_future, hours.toInt(), minutes.toInt())
     }
 }

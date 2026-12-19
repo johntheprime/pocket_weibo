@@ -16,6 +16,10 @@
         <item quantity="one">In %dh</item>
         <item quantity="other">In %dh</item>
     </plurals>
+    <plurals name="reminder_in_days_future">
+        <item quantity="one">In %d day</item>
+        <item quantity="other">In %d days</item>
+    </plurals>
     <plurals name="schedule_identity_count">
         <item quantity="one">%d identity</item>
         <item quantity="other">%d identities</item>

@@ -12,6 +12,9 @@
     <plurals name="reminder_in_hours_future">
         <item quantity="other">%d 时后</item>
     </plurals>
+    <plurals name="reminder_in_days_future">
+        <item quantity="other">%d 天后</item>
+    </plurals>
     <plurals name="schedule_identity_count">
         <item quantity="other">共 %d 个身份</item>
     </plurals>
