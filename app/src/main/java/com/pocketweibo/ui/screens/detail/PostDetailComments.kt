@@ -65,6 +65,7 @@ import com.pocketweibo.ui.util.postOrCommentBodyForDisplay
 import com.pocketweibo.ui.util.identityDisplayName
 import com.pocketweibo.ui.theme.GrayDark
 import com.pocketweibo.ui.theme.WeiboOrange
+import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.postTextStyle
 
 private const val COMMENT_VOICE_MAX_RECORD_MS = 120_000L
@@ -187,7 +188,7 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = WeiboOrange,
-                    contentColor = Color.White
+                    contentColor = PocketTheme.colors.onAccent
                 ),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                 modifier = Modifier.padding(top = 16.dp)
@@ -245,7 +246,7 @@ internal fun CommentCard(
         ) {
             Avatar(
                 name = displayName,
-                color = Color(0xFF4A90D9),
+                color = PocketTheme.colors.avatarDefault,
                 size = 36.dp,
                 avatarResName = comment.identityAvatarResName,
                 customAvatarUri = comment.identityCustomAvatarUri

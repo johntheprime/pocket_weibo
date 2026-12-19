@@ -56,6 +56,7 @@ import com.pocketweibo.ui.components.SelectablePostBody
 import com.pocketweibo.ui.util.RelativeTimePreset
 import com.pocketweibo.ui.util.identityDisplayName
 import com.pocketweibo.ui.reminder.ReminderPickerDialog
+import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.postTextStyle
 import com.pocketweibo.ui.util.formatExactTime
 import com.pocketweibo.ui.util.formatExportPostTime
@@ -120,7 +121,7 @@ internal fun PostDetailCard(
             ) {
                 Avatar(
                     name = displayName,
-                    color = Color(0xFF4A90D9),
+                    color = PocketTheme.colors.avatarDefault,
                     size = 48.dp,
                     avatarResName = post.identityAvatarResName,
                     customAvatarUri = post.identityCustomAvatarUri
