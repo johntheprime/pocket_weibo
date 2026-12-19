@@ -1,8 +1,8 @@
 package com.pocketweibo.ui.screens.detail
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -127,14 +127,15 @@ internal fun ReminderDetailsSection(reminders: List<PostReminderEntity>) {
     val res = LocalContext.current.resources
     val primaryText = MaterialTheme.colorScheme.onSurface
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .padding(top = 8.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, WeiboOrange.copy(alpha = 0.22f))
+            .padding(top = 8.dp)
+            .detailCard(
+                shape = RoundedCornerShape(16.dp),
+                outline = WeiboOrange.copy(alpha = 0.22f)
+            )
     ) {
         Column(
             modifier = Modifier

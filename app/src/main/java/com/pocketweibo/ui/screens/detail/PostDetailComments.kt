@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -143,17 +141,12 @@ internal fun CommentsHeader(
 internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
     val primaryText = MaterialTheme.colorScheme.onSurface
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .padding(top = 2.dp),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-        )
+            .padding(top = 2.dp)
+            .detailCard(RoundedCornerShape(18.dp))
     ) {
         Column(
             modifier = Modifier
@@ -230,23 +223,18 @@ internal fun CommentCard(
     }
     val primaryText = MaterialTheme.colorScheme.onSurface
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
+            .detailCard(RoundedCornerShape(16.dp))
             .combinedClickable(
                 onClick = {},
                 onLongClick = {
                     // F-069: long press opens the action sheet (copy / hide) instead of copying directly.
                     if (onHideClick != null) showActionsSheet = true else copyComment()
                 }
-            ),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
-        )
+            )
     ) {
         Row(
             modifier = Modifier
@@ -391,19 +379,13 @@ internal fun HiddenCommentsFold(
 ) {
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
     Column(modifier = Modifier.fillMaxWidth()) {
-        Surface(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .padding(top = 4.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(onClick = onToggleExpanded),
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-            )
+                .detailCard(RoundedCornerShape(14.dp))
+                .clickable(onClick = onToggleExpanded)
         ) {
             Row(
                 modifier = Modifier

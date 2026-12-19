@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -51,7 +50,7 @@ internal fun PostDetailBodyList(
         state = detailListState,
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(detailCanvasColor())
             // The bottom bar already reserves the IME/navigation-bar space via innerPadding;
             // adding imePadding() here doubled it and left a keyboard-height gap above the input.
             .padding(contentPadding)

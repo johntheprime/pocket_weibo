@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Divider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -33,7 +32,7 @@ internal fun PostDetailComposerBar(
     requestFocusSignal: Int
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = detailChromeColor(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
