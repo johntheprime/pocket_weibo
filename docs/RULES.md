@@ -64,11 +64,12 @@ Only these documents are kept; add new material to the matching owner instead of
 | `.agents/skills/app-dev-playbook/` | Reusable, app-agnostic process: index `SKILL.md` + references (workflow, commits/versioning, documentation, testing/verification, code/refactoring, bootstrap-new-app). Tool-neutral canonical location. |
 | `docs/RULES.md` | Project rules & contracts: localization, version mechanics, **backup format contract** (§5) |
 | `docs/FEATURE.md` | Shipped feature ledger (F-xxx, with commit + date), design notes, **proposed backlog**, reusable pieces |
+| `docs/SETTINGS_DESIGN.md` | Settings hub, theme token system & UI style architecture: rationale, decisions, invariants, extension recipes, future roadmap |
 | `docs/FIX.md` | Fix ledger (with commit), release / CI / signing notes |
 | `docs/REVIEW.md` | Consolidated engineering review: review passes, bug register (BUG-xxx), decisions, roadmap |
 | `docs/screenshots/` | README images |
 
-`docs/` keeps only these four Markdown files. Generic process changes go in the playbook references; PocketWeibo-specific facts go in `AGENTS.md` / `docs/RULES.md`; never duplicate rules across files.
+`docs/` keeps only these five Markdown files (`RULES`, `FEATURE`, `FIX`, `REVIEW`, `SETTINGS_DESIGN`). Generic process changes go in the playbook references; PocketWeibo-specific facts go in `AGENTS.md` / `docs/RULES.md`; never duplicate rules across files. Design rationale for settings/theming lives in `docs/SETTINGS_DESIGN.md` and should be updated there rather than copied into other docs.
 
 ---
 
