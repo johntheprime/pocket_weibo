@@ -139,7 +139,7 @@ private fun PresetAvatarRow(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .size(20.dp)
-                    .background(Color.White, CircleShape)
+                    .background(com.pocketweibo.ui.theme.PocketTheme.colors.surface, CircleShape)
             )
         }
     }
@@ -168,7 +168,7 @@ internal fun LazyListScope.identityAvatarEditorItems(
         val clearCustomCd = stringResource(R.string.identity_avatar_clear_custom_cd)
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color.White
+            color = com.pocketweibo.ui.theme.PocketTheme.colors.surface
         ) {
             Column(
                 modifier = Modifier
@@ -252,7 +252,7 @@ private fun PresetAvatarSection(
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color.White
+            color = com.pocketweibo.ui.theme.PocketTheme.colors.surface
         ) {
             LazyRow(
                 modifier = Modifier

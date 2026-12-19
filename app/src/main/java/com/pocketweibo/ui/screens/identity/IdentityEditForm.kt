@@ -82,7 +82,7 @@ internal fun LazyListScope.identityEditFormItems(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            color = androidx.compose.ui.graphics.Color.White,
+            color = com.pocketweibo.ui.theme.PocketTheme.colors.surface,
             shape = RoundedCornerShape(8.dp)
         ) {
             Row(

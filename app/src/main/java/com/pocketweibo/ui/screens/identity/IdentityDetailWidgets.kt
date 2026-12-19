@@ -205,7 +205,7 @@ internal fun EditField(
 private fun DetailItem(label: String, value: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color.White
+        color = com.pocketweibo.ui.theme.PocketTheme.colors.surface
     ) {
         Column(
             modifier = Modifier.padding(16.dp, 12.dp)

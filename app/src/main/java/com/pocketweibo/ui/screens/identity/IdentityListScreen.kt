@@ -163,7 +163,7 @@ private fun IdentityListItem(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color.White
+        color = com.pocketweibo.ui.theme.PocketTheme.colors.surface
     ) {
         Row(
             modifier = Modifier
