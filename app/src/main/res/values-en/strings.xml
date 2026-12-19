@@ -176,6 +176,37 @@
     <string name="settings_style_reset_done">Card style reset</string>
     <string name="settings_style_actions_note">Element and button choices only affect post cards in the home feed; published posts are unchanged.</string>
 
+    <string name="settings_chrome_title">Interface &amp; navigation</string>
+    <string name="settings_chrome_summary">Tab bar, home title, search and menus</string>
+    <string name="settings_chrome_page_desc">Customize how bottom tabs look and which title, search button and menus appear at the top of Home. Changes apply immediately.</string>
+    <string name="settings_chrome_tab_section">Bottom navigation</string>
+    <string name="settings_chrome_tab_style">Tab style</string>
+    <string name="settings_chrome_tab_style_desc">Show icon and text, icons only, or text only on each tab</string>
+    <string name="settings_chrome_tab_icon_label">Icon + text</string>
+    <string name="settings_chrome_tab_icon_only">Icons only</string>
+    <string name="settings_chrome_tab_label_only">Text only</string>
+    <string name="settings_chrome_home_section">Home top bar</string>
+    <string name="settings_chrome_show_title">Show home title</string>
+    <string name="settings_chrome_show_title_desc">Leaves the top center empty when off</string>
+    <string name="settings_chrome_show_quick_menu">Title quick-access menu</string>
+    <string name="settings_chrome_show_quick_menu_desc">Tap the title for identity filters and quick post jumps; hidden with the title</string>
+    <string name="settings_chrome_show_search">Show search button</string>
+    <string name="settings_chrome_show_search_desc">Search entry at the top-left of Home</string>
+    <string name="settings_chrome_show_more">Show top-right more menu</string>
+    <string name="settings_chrome_show_more_desc">The Quick access menu in the Home top-right corner</string>
+    <string name="settings_chrome_title_section">Home title text</string>
+    <string name="settings_chrome_title_mode">Title text</string>
+    <string name="settings_chrome_title_mode_desc">Show the default title, app name, or custom text at the top of Home</string>
+    <string name="settings_chrome_title_default">Default</string>
+    <string name="settings_chrome_title_app_name">App name</string>
+    <string name="settings_chrome_title_custom">Custom</string>
+    <string name="settings_chrome_custom_title">Custom title</string>
+    <string name="settings_chrome_custom_title_empty">Not set</string>
+    <string name="settings_chrome_custom_title_dialog_title">Custom home title</string>
+    <string name="settings_chrome_custom_title_placeholder">e.g. PocketWeibo</string>
+    <string name="settings_chrome_custom_title_hint">Up to %1$d characters; leave empty to use the default title</string>
+    <string name="settings_chrome_backup_note">Themes, UI styles and navigation customizations are saved in exports and automatic backups and restored on import.</string>
+
     <string name="settings_diagnostic_section">Diagnostic log</string>
     <string name="settings_diagnostic_subtitle">When enabled, reminder-related diagnostics are kept in memory; export as a text file for troubleshooting. Turning off or clearing stops accumulation; the buffer is empty after a process restart.</string>
     <string name="settings_diagnostic_capture_label">Capture to memory</string>

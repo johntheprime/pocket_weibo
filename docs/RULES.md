@@ -75,12 +75,12 @@ Only these documents are kept; add new material to the matching owner instead of
 
 ## 5. Backup format contract
 
-Every new entity column must be written by **both** exporters and read by `postFromJson` / `identityFromJson` / `commentFromJson` (BUG-001 was a missing column). Bump the export `version` and keep new fields **optional** on import so older files still load. `WeiboRepositoryDataTest` covers the round-trip.
+Every new entity column must be written by **both** exporters and read by `postFromJson` / `identityFromJson` / `commentFromJson` (BUG-001 was a missing column). Bump the export `version` and keep new fields **optional** on import so older files still load. `WeiboRepositoryDataTest` covers the round-trip. Every new appearance/UI customization field follows the **UI configuration backup contract** below as well.
 
 ### Full JSON export (`exportAllData` / `importData`)
 
-- Single UTF-8 JSON object. **`version`: `5`** (since 3.75.1; `1`–`4` still import).
-- Top-level keys: `identities`, `posts`, `comments`, `postReminders`, `identitySchedules`, `postReminderFirings`, `topicAliases`, `topicExclusions`, `exportedAt`, `version`.
+- Single UTF-8 JSON object. **`version`: `6`** (since 3.96.0; `1`–`5` still import).
+- Top-level keys: `identities`, `posts`, `comments`, `postReminders`, `identitySchedules`, `postReminderFirings`, `topicAliases`, `topicExclusions`, `uiPreferences`, `exportedAt`, `version`.
 - **Posts:** `id`, `identityId` (nullable), `content` (may be empty for image-only posts), `imageUris`, `audioPath`, `extrasJson`, `createdAt`, `likeCount`, `commentCount`, `isLiked`, **`isPinned`** (since v4; missing → `false`), `todoDoneAt` (epoch millis or `null`; older files may omit it).
   - `imageUris` — JSON array of paths relative to `filesDir`, e.g. `["post_attachments/12/0.jpg"]`, or legacy comma-separated values. Images over ~1.5 MB may have been re-encoded to JPEG at publish time unless **本帖原图 / Original files for this post** was on.
   - `extrasJson` — JSON object string, default `{}`, reserved for future fields. Older backups may carry a legacy `location` key (no longer written). Importers should preserve unknown keys when merging.
@@ -90,12 +90,13 @@ Every new entity column must be written by **both** exporters and read by `postF
 - **`identitySchedules`** (since v5): `id`, `identityId`, `hour`, `minute`, `daysOfWeek`, `enabled`. Duplicates (same identity, time and days) are skipped.
 - **`postReminderFirings`:** delivered-notification history (`postId`, `reminderId` nullable, `scheduledForMillis`, `firedAtMillis`, `repeatRule`) used by the TODO list.
 - **`topicAliases`** (`fromKey`, `toKey`) and **`topicExclusions`** (`topicKey`, `postId`), keys lower-cased.
+- **`uiPreferences`** (since v6, F-103): `version` (`1`), `themeId`, `appearanceMode`, `dynamicColor`, `feedThumbnails`, `uiFontScalePercent`, `postFontScalePercent`, `orientationMode`, `composeBackAction`, `shakeReminder` (`eveningHour`, `eveningMinute`, `morningHour`, `morningMinute`), `uiStyle` (`version`, `postCard` boolean visibility fields + `actionButtonStyle`, `chrome` tab style/home title/search/menu visibility + `homeTitleMode`/`homeCustomTitle`). All fields are optional on import and overlaid onto the current configuration (missing/invalid keeps current/default; unknown keys ignored). Old backups without `uiPreferences` leave current UI preferences unchanged.
 - JSON alone contains no binary media; paths only resolve on the same device or after a ZIP restore.
 
 ### Automatic text backup (`AutoDailyBackup`)
 
-- Text-only JSON, `kind: "pocket_weibo_text_auto_backup"`, **`version`: `4`** (since 3.75.1; `1`–`3` still import).
-- Keys: `kind`, `exportedAt`, `version`, `identities` (no `customAvatarUri`), `posts` (empty `imageUris`), `comments`, `postReminders`, `identitySchedules` (since v4), `postReminderFirings`, `topicAliases`, `topicExclusions`.
+- Text-only JSON, `kind: "pocket_weibo_text_auto_backup"`, **`version`: `5`** (since 3.96.0; `1`–`4` still import).
+- Keys: `kind`, `exportedAt`, `version`, `identities` (no `customAvatarUri`), `posts` (empty `imageUris`), `comments`, `postReminders`, `identitySchedules` (since v4), `postReminderFirings`, `topicAliases`, `topicExclusions`, `uiPreferences` (since v5, same object as full export).
 - Encrypted with AES-256-GCM (`PWB1` header) under `filesDir/auto_text_backups/`, one file per day, newest **3** days kept. The key is derived from `ANDROID_ID` + package name, so files only decrypt on the same device and signing key; with no `ANDROID_ID` the backup is skipped (fail closed). Key strategy is an open decision — see REVIEW.md §5.
 
 ### ZIP (full backup, recommended when posts have media)
@@ -105,6 +106,17 @@ Every new entity column must be written by **both** exporters and read by `postF
   - **Replace:** all row deletes + inserts run in one Room transaction; only after commit are the live media trees swapped for the staged ones (rolled back on failure), old alarms / calendar events cancelled and alarms re-armed.
   - **Merge:** rows get new ids; media are copied from staging into the new per-row folders.
 - The export ZIP is written to `cache/shared/` for the share sheet; stale files are removed by `CacheSweeper` after 24 h.
+
+### UI configuration backup contract (required for future versions)
+
+All appearance and UI customization preferences are user configuration and **must survive backups and remain compatible across future versions** (rule established with F-103, 3.96.0):
+
+- **Single source of truth:** `UiConfigSnapshot` / `UiConfigBackupCodec` (`data/prefs/UiConfigBackup.kt`) encode every portable field; `UiPreferences.readUiConfig` / `restoreUiConfig` / `applyUiConfigBackup` read/write the DataStore keys. Local DataStore style codec `UiStyleCodec` (`ui_style_v1`) and the backup JSON are both versioned.
+- **Both exporters required:** any new appearance/UI customization field must be added to `UiConfigSnapshot`, encoded by `UiConfigBackupCodec.encode`, and written under `uiPreferences` by **both** `exportAllData()` (full JSON + ZIP `data.json`) and `exportTextOnlyForAutoBackup()` (`.pwb`). Missing one path is a backup bug.
+- **Additive, tolerant compatibility:** new fields are optional on import. `UiConfigBackupCodec.decode(current, json)` starts from the current configuration and overlays only known fields present in the backup; missing, wrong-typed or out-of-range values keep the current/default (normalized) value; unknown keys are ignored and `version` never fails the import. Old backups (`< v6` full / `< v5` auto, or objects missing new fields) must keep importing without resetting unrelated preferences. Renaming/redefining a key requires a new version + legacy read path — never reuse a key with changed meaning. New style fields in `UiStyleCodec` must default to preserving the current appearance and stay additive inside `ui_style_v1` unless an incompatible change bumps the key.
+- **Apply timing:** preferences are restored only after the import DB transaction commits and side effects run; failed imports leave UI preferences unchanged. UI preference restore is best-effort logged via `DiagnosticLog` and does not roll back imported content.
+- **Scope:** theme, appearance mode, dynamic color, feed thumbnails, UI/post font scale, orientation, compose back action, shake reminder times, and all `UiStyle` sections (`postCard`, `chrome`, future nested groups). Device-level locale/diagnostic capture are not included; if product later decides to back them up, add them to the same snapshot with the same additive rules.
+- **Tests required:** pure codec tests (round-trip every field, partial/unknown/overflow/invalid values, missing object keeps current) and repository backup tests (full export + auto backup include and restore; legacy backup without `uiPreferences` leaves prefs untouched) — see `UiStyleTest`, `UiConfigBackupCodecTest`, `UiConfigBackupRepositoryTest`; `StringParityTest` still guards all new strings.
 
 ### Timer-only restore
 

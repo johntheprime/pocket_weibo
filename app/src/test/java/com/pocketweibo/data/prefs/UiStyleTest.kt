@@ -68,4 +68,67 @@ class UiStyleTest {
         assertEquals(ActionButtonStyle.ICON_WITH_LABEL, ActionButtonStyle.fromStorage("label"))
         assertEquals(ActionButtonStyle.ICON_ONLY, ActionButtonStyle.fromStorage("bogus"))
     }
+
+    @Test
+    fun chromeRoundTripsEveryFieldAndEscapesCustomTitle() {
+        val custom = UiStyle(
+            chrome = ChromeStyle(
+                tabBarItemStyle = TabBarItemStyle.LABEL_ONLY,
+                showHomeSearch = false,
+                showHomeTitle = false,
+                showHomeQuickAccessMenu = false,
+                showHomeMoreMenu = false,
+                homeTitleMode = HomeTitleMode.CUSTOM,
+                homeCustomTitle = "微博;=100% ok",
+            )
+        )
+        val encoded = UiStyleCodec.encode(custom)
+        assertTrue(encoded.contains("ch.tabs=label"))
+        assertTrue(encoded.contains("ch.title_mode=custom"))
+        assertEquals(custom, UiStyleCodec.decode(encoded))
+    }
+
+    @Test
+    fun oldStylePayloadWithoutChromeKeysKeepsChromeDefaults() {
+        val decoded = UiStyleCodec.decode("v=1;pc.avatar=0;pc.button=label")
+        assertFalse(decoded.postCard.showAvatar)
+        assertEquals(ActionButtonStyle.ICON_WITH_LABEL, decoded.postCard.actionButtonStyle)
+        assertEquals(ChromeStyle(), decoded.chrome)
+    }
+
+    @Test
+    fun invalidChromeValuesFallBackToDefaults() {
+        val decoded = UiStyleCodec.decode(
+            "v=1;ch.tabs=grid;ch.title_mode=bogus;ch.home_search=maybe;ch.title_custom=%E0%A4%A"
+        ).chrome
+        assertEquals(TabBarItemStyle.ICON_AND_LABEL, decoded.tabBarItemStyle)
+        assertEquals(HomeTitleMode.DEFAULT, decoded.homeTitleMode)
+        assertTrue(decoded.showHomeSearch)
+        assertEquals("", decoded.homeCustomTitle)
+    }
+
+    @Test
+    fun homeTitleResolvesDefaultAppNameCustomAndBlankFallback() {
+        val defaults = ChromeStyle()
+        assertEquals("Home", defaults.resolvedHomeTitle("Home", "PocketWeibo"))
+        assertEquals(
+            "PocketWeibo",
+            defaults.copy(homeTitleMode = HomeTitleMode.APP_NAME)
+                .resolvedHomeTitle("Home", "PocketWeibo")
+        )
+        assertEquals(
+            "我的小站",
+            ChromeStyle(homeTitleMode = HomeTitleMode.CUSTOM, homeCustomTitle = "  我的小站  ")
+                .resolvedHomeTitle("Home", "PocketWeibo")
+        )
+        assertEquals(
+            "Home",
+            ChromeStyle(homeTitleMode = HomeTitleMode.CUSTOM, homeCustomTitle = "   ")
+                .resolvedHomeTitle("Home", "PocketWeibo")
+        )
+        assertEquals(
+            ChromeStyle.MAX_CUSTOM_TITLE_LENGTH,
+            ChromeStyle.normalizeCustomTitle("x".repeat(80)).length
+        )
+    }
 }

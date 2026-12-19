@@ -1,0 +1,222 @@
+package com.pocketweibo.data.prefs
+
+import org.json.JSONObject
+
+/**
+ * F-103: portable snapshot of every appearance and UI customization preference.
+ *
+ * Backup contract (docs/RULES.md §5): every new appearance/UI customization field must be added
+ * here, encoded by [UiConfigBackupCodec], written by BOTH full export and automatic text backup,
+ * and decoded tolerantly (missing/invalid fields keep the current/default value) so older backups
+ * keep importing across versions.
+ */
+data class UiConfigSnapshot(
+    val themeId: String = ThemeIds.PAPER,
+    val appearanceMode: String = AppearanceMode.SYSTEM,
+    val dynamicColor: Boolean = false,
+    val feedThumbnails: Boolean = true,
+    val uiFontScalePercent: Int = FontScale.DEFAULT,
+    val postFontScalePercent: Int = FontScale.DEFAULT,
+    val orientationMode: String = UiPreferences.ORIENTATION_SYSTEM,
+    val composeBackAction: String = UiPreferences.COMPOSE_BACK_DISCARD,
+    val shakeEveningHour: Int = 20,
+    val shakeEveningMinute: Int = 0,
+    val shakeMorningHour: Int = 9,
+    val shakeMorningMinute: Int = 0,
+    val uiStyle: UiStyle = UiStyle.Default,
+) {
+    companion object {
+        val Default = UiConfigSnapshot()
+    }
+}
+
+/** Versioned, tolerant JSON codec for [UiConfigSnapshot] inside backup files. */
+object UiConfigBackupCodec {
+    const val JSON_KEY = "uiPreferences"
+    const val VERSION = 1
+    private const val STYLE_VERSION = 1
+
+    fun encode(snapshot: UiConfigSnapshot): JSONObject = JSONObject().apply {
+        put("version", VERSION)
+        put("themeId", ThemeIds.normalize(snapshot.themeId))
+        put("appearanceMode", AppearanceMode.normalize(snapshot.appearanceMode))
+        put("dynamicColor", snapshot.dynamicColor)
+        put("feedThumbnails", snapshot.feedThumbnails)
+        put("uiFontScalePercent", FontScale.normalize(snapshot.uiFontScalePercent))
+        put("postFontScalePercent", FontScale.normalize(snapshot.postFontScalePercent))
+        put("orientationMode", UiPreferences.normalizeOrientationMode(snapshot.orientationMode))
+        put("composeBackAction", UiPreferences.normalizeComposeBackAction(snapshot.composeBackAction))
+        put(
+            "shakeReminder",
+            JSONObject().apply {
+                put("eveningHour", snapshot.shakeEveningHour.coerceIn(0, 23))
+                put("eveningMinute", snapshot.shakeEveningMinute.coerceIn(0, 59))
+                put("morningHour", snapshot.shakeMorningHour.coerceIn(0, 23))
+                put("morningMinute", snapshot.shakeMorningMinute.coerceIn(0, 59))
+            }
+        )
+        put("uiStyle", encodeStyle(snapshot.uiStyle))
+    }
+
+    /**
+     * Overlays the known fields present in [json] onto [current]. Missing or malformed fields
+     * keep [current]'s value, so old/partial backups never reset unrelated preferences and future
+     * fields stay optional. Unknown keys are ignored.
+     */
+    fun decode(current: UiConfigSnapshot, json: JSONObject?): UiConfigSnapshot {
+        if (json == null) return current
+        val shake = json.optJSONObject("shakeReminder")
+        val style = json.optJSONObject("uiStyle")
+        return UiConfigSnapshot(
+            themeId = ThemeIds.normalize(json.stringOr("themeId", current.themeId)),
+            appearanceMode = AppearanceMode.normalize(
+                json.stringOr("appearanceMode", current.appearanceMode)
+            ),
+            dynamicColor = json.boolOr("dynamicColor", current.dynamicColor),
+            feedThumbnails = json.boolOr("feedThumbnails", current.feedThumbnails),
+            uiFontScalePercent = FontScale.normalize(
+                json.intOr("uiFontScalePercent", current.uiFontScalePercent)
+            ),
+            postFontScalePercent = FontScale.normalize(
+                json.intOr("postFontScalePercent", current.postFontScalePercent)
+            ),
+            orientationMode = UiPreferences.normalizeOrientationMode(
+                json.stringOr("orientationMode", current.orientationMode)
+            ),
+            composeBackAction = UiPreferences.normalizeComposeBackAction(
+                json.stringOr("composeBackAction", current.composeBackAction)
+            ),
+            shakeEveningHour = (shake?.intOr("eveningHour", current.shakeEveningHour)
+                ?: current.shakeEveningHour).coerceIn(0, 23),
+            shakeEveningMinute = (shake?.intOr("eveningMinute", current.shakeEveningMinute)
+                ?: current.shakeEveningMinute).coerceIn(0, 59),
+            shakeMorningHour = (shake?.intOr("morningHour", current.shakeMorningHour)
+                ?: current.shakeMorningHour).coerceIn(0, 23),
+            shakeMorningMinute = (shake?.intOr("morningMinute", current.shakeMorningMinute)
+                ?: current.shakeMorningMinute).coerceIn(0, 59),
+            uiStyle = decodeStyle(current.uiStyle, style),
+        )
+    }
+
+    private fun encodeStyle(style: UiStyle): JSONObject = JSONObject().apply {
+        put("version", STYLE_VERSION)
+        val card = style.postCard
+        put(
+            "postCard",
+            JSONObject().apply {
+                put("showAvatar", card.showAvatar)
+                put("showAuthor", card.showAuthor)
+                put("showTimestamp", card.showTimestamp)
+                put("showPinnedBadge", card.showPinnedBadge)
+                put("showReminderBadge", card.showReminderBadge)
+                put("showImageIndicator", card.showImageIndicator)
+                put("showActionRow", card.showActionRow)
+                put("showShareAction", card.showShareAction)
+                put("showRemindAction", card.showRemindAction)
+                put("showCommentAction", card.showCommentAction)
+                put("actionButtonStyle", card.actionButtonStyle.storageValue)
+            }
+        )
+        val chrome = style.chrome
+        put(
+            "chrome",
+            JSONObject().apply {
+                put("tabBarItemStyle", chrome.tabBarItemStyle.storageValue)
+                put("showHomeSearch", chrome.showHomeSearch)
+                put("showHomeTitle", chrome.showHomeTitle)
+                put("showHomeQuickAccessMenu", chrome.showHomeQuickAccessMenu)
+                put("showHomeMoreMenu", chrome.showHomeMoreMenu)
+                put("homeTitleMode", chrome.homeTitleMode.storageValue)
+                put("homeCustomTitle", ChromeStyle.normalizeCustomTitle(chrome.homeCustomTitle))
+            }
+        )
+    }
+
+    private fun decodeStyle(current: UiStyle, json: JSONObject?): UiStyle {
+        if (json == null) return current
+        val cardJson = json.optJSONObject("postCard")
+        val chromeJson = json.optJSONObject("chrome")
+        val cardCur = current.postCard
+        val chromeCur = current.chrome
+        return UiStyle(
+            postCard = if (cardJson == null) cardCur else PostCardStyle(
+                showAvatar = cardJson.boolOr("showAvatar", cardCur.showAvatar),
+                showAuthor = cardJson.boolOr("showAuthor", cardCur.showAuthor),
+                showTimestamp = cardJson.boolOr("showTimestamp", cardCur.showTimestamp),
+                showPinnedBadge = cardJson.boolOr("showPinnedBadge", cardCur.showPinnedBadge),
+                showReminderBadge = cardJson.boolOr("showReminderBadge", cardCur.showReminderBadge),
+                showImageIndicator = cardJson.boolOr("showImageIndicator", cardCur.showImageIndicator),
+                showActionRow = cardJson.boolOr("showActionRow", cardCur.showActionRow),
+                showShareAction = cardJson.boolOr("showShareAction", cardCur.showShareAction),
+                showRemindAction = cardJson.boolOr("showRemindAction", cardCur.showRemindAction),
+                showCommentAction = cardJson.boolOr("showCommentAction", cardCur.showCommentAction),
+                actionButtonStyle = if (cardJson.has("actionButtonStyle")) {
+                    ActionButtonStyle.fromStorage(cardJson.stringOr("actionButtonStyle", null))
+                } else {
+                    cardCur.actionButtonStyle
+                },
+            ),
+            chrome = if (chromeJson == null) chromeCur else ChromeStyle(
+                tabBarItemStyle = if (chromeJson.has("tabBarItemStyle")) {
+                    TabBarItemStyle.fromStorage(chromeJson.stringOr("tabBarItemStyle", null))
+                } else {
+                    chromeCur.tabBarItemStyle
+                },
+                showHomeSearch = chromeJson.boolOr("showHomeSearch", chromeCur.showHomeSearch),
+                showHomeTitle = chromeJson.boolOr("showHomeTitle", chromeCur.showHomeTitle),
+                showHomeQuickAccessMenu = chromeJson.boolOr(
+                    "showHomeQuickAccessMenu",
+                    chromeCur.showHomeQuickAccessMenu
+                ),
+                showHomeMoreMenu = chromeJson.boolOr("showHomeMoreMenu", chromeCur.showHomeMoreMenu),
+                homeTitleMode = if (chromeJson.has("homeTitleMode")) {
+                    HomeTitleMode.fromStorage(chromeJson.stringOr("homeTitleMode", null))
+                } else {
+                    chromeCur.homeTitleMode
+                },
+                homeCustomTitle = if (chromeJson.has("homeCustomTitle")) {
+                    ChromeStyle.normalizeCustomTitle(
+                        chromeJson.stringOr("homeCustomTitle", chromeCur.homeCustomTitle).orEmpty()
+                    )
+                } else {
+                    chromeCur.homeCustomTitle
+                },
+            ),
+        )
+    }
+
+    private fun JSONObject.stringOr(key: String, fallback: String?): String? {
+        if (!has(key) || isNull(key)) return fallback
+        val value = opt(key)
+        return when (value) {
+            is String -> value
+            is Number, is Boolean -> value.toString()
+            else -> fallback
+        }
+    }
+
+    private fun JSONObject.boolOr(key: String, fallback: Boolean): Boolean {
+        if (!has(key) || isNull(key)) return fallback
+        val value = opt(key)
+        return when (value) {
+            is Boolean -> value
+            is String -> when (value.trim().lowercase()) {
+                "true", "1", "yes", "on" -> true
+                "false", "0", "no", "off" -> false
+                else -> fallback
+            }
+            is Number -> value.toInt() != 0
+            else -> fallback
+        }
+    }
+
+    private fun JSONObject.intOr(key: String, fallback: Int): Int {
+        if (!has(key) || isNull(key)) return fallback
+        val value = opt(key)
+        return when (value) {
+            is Number -> value.toInt()
+            is String -> value.trim().toIntOrNull() ?: fallback
+            else -> fallback
+        }
+    }
+}

@@ -1,0 +1,144 @@
+package com.pocketweibo.data.repository
+
+import android.app.Application
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.pocketweibo.data.local.AppDatabase
+import com.pocketweibo.data.prefs.ActionButtonStyle
+import com.pocketweibo.data.prefs.AppearanceMode
+import com.pocketweibo.data.prefs.ChromeStyle
+import com.pocketweibo.data.prefs.HomeTitleMode
+import com.pocketweibo.data.prefs.PostCardStyle
+import com.pocketweibo.data.prefs.TabBarItemStyle
+import com.pocketweibo.data.prefs.ThemeIds
+import com.pocketweibo.data.prefs.UiConfigBackupCodec
+import com.pocketweibo.data.prefs.UiConfigSnapshot
+import com.pocketweibo.data.prefs.UiPreferences
+import com.pocketweibo.data.prefs.UiStyle
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * F-103 backup contract (docs/RULES.md §5): appearance/UI customization survives full export,
+ * auto text backup and import; old backups without `uiPreferences` stay compatible.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [34])
+class UiConfigBackupRepositoryTest {
+
+    private lateinit var ctx: Context
+    private lateinit var db: AppDatabase
+    private lateinit var repo: WeiboRepository
+
+    @Before
+    fun setUp() = runBlocking {
+        ctx = ApplicationProvider.getApplicationContext()
+        UiPreferences.restoreUiConfig(ctx, UiConfigSnapshot.Default)
+        db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repo = WeiboRepository(
+            db, db.identityDao(), db.identityScheduleDao(), db.postDao(), db.commentDao(),
+            db.postReminderDao(), db.postReminderFiringDao(), db.topicDao(), ctx
+        )
+    }
+
+    @After
+    fun tearDown() = runBlocking {
+        db.close()
+        UiPreferences.restoreUiConfig(ctx, UiConfigSnapshot.Default)
+    }
+
+    private val customStyle = UiStyle(
+        postCard = PostCardStyle(
+            showAvatar = false,
+            showCommentAction = false,
+            actionButtonStyle = ActionButtonStyle.ICON_WITH_LABEL,
+        ),
+        chrome = ChromeStyle(
+            tabBarItemStyle = TabBarItemStyle.LABEL_ONLY,
+            showHomeSearch = false,
+            showHomeTitle = true,
+            showHomeQuickAccessMenu = false,
+            showHomeMoreMenu = false,
+            homeTitleMode = HomeTitleMode.CUSTOM,
+            homeCustomTitle = "Pocket Note",
+        ),
+    )
+
+    @Test
+    fun fullExportIncludesUiPreferencesAndRestoresOnImport() = runBlocking {
+        UiPreferences.setThemeId(ctx, ThemeIds.OCEAN)
+        UiPreferences.setAppearanceMode(ctx, AppearanceMode.DARK)
+        UiPreferences.setDynamicColor(ctx, true)
+        UiPreferences.setFeedThumbnails(ctx, false)
+        UiPreferences.setUiFontScalePercent(ctx, 130)
+        UiPreferences.setPostFontScalePercent(ctx, 85)
+        UiPreferences.setOrientationMode(ctx, UiPreferences.ORIENTATION_LANDSCAPE)
+        UiPreferences.setComposeBackAction(ctx, UiPreferences.COMPOSE_BACK_ASK)
+        UiPreferences.setShakeReminderEvening(ctx, 21, 30)
+        UiPreferences.setShakeReminderMorning(ctx, 7, 15)
+        UiPreferences.setUiStyle(ctx, customStyle)
+        val expected = UiPreferences.readUiConfig(ctx)
+
+        val exported = repo.exportAllData()
+        val root = JSONObject(exported)
+        assertEquals(6, root.getInt("version"))
+        val prefsJson = root.getJSONObject(UiConfigBackupCodec.JSON_KEY)
+        assertEquals("ocean", prefsJson.getString("themeId"))
+        assertEquals("dark", prefsJson.getString("appearanceMode"))
+        assertEquals("label", prefsJson.getJSONObject("uiStyle").getJSONObject("chrome")
+            .getString("tabBarItemStyle"))
+
+        UiPreferences.restoreUiConfig(ctx, UiConfigSnapshot.Default)
+        assertEquals(UiConfigSnapshot.Default, UiPreferences.readUiConfig(ctx))
+
+        assertTrue(repo.importData(exported, override = true))
+        assertEquals(expected, UiPreferences.readUiConfig(ctx))
+    }
+
+    @Test
+    fun autoBackupIncludesUiPreferencesAndRestoresOnImport() = runBlocking {
+        UiPreferences.setThemeId(ctx, ThemeIds.PINE)
+        UiPreferences.setAppearanceMode(ctx, AppearanceMode.LIGHT)
+        UiPreferences.setUiStyle(ctx, customStyle)
+        val expected = UiPreferences.readUiConfig(ctx)
+
+        val autoJson = repo.exportTextOnlyForAutoBackup()
+        val root = JSONObject(autoJson)
+        assertEquals(5, root.getInt("version"))
+        assertTrue(root.has(UiConfigBackupCodec.JSON_KEY))
+
+        UiPreferences.restoreUiConfig(ctx, UiConfigSnapshot.Default)
+        assertTrue(repo.importData(autoJson, override = false))
+        assertEquals(expected, UiPreferences.readUiConfig(ctx))
+    }
+
+    @Test
+    fun oldBackupWithoutUiPreferencesLeavesCurrentConfigUntouched() = runBlocking {
+        UiPreferences.setThemeId(ctx, ThemeIds.INK)
+        UiPreferences.setAppearanceMode(ctx, AppearanceMode.DARK)
+        UiPreferences.setUiStyle(ctx, customStyle)
+        val before = UiPreferences.readUiConfig(ctx)
+
+        val oldFull = """{"version":5,"identities":[],"posts":[],"comments":[]}"""
+        assertTrue(repo.importData(oldFull, override = true))
+        assertEquals(before, UiPreferences.readUiConfig(ctx))
+
+        val oldAuto = """{"kind":"pocket_weibo_text_auto_backup","version":4,"identities":[],
+            "posts":[],"comments":[],"postReminders":[],"identitySchedules":[]}"""
+        assertTrue(repo.importData(oldAuto, override = true))
+        assertEquals(before, UiPreferences.readUiConfig(ctx))
+        assertFalse(before.uiStyle.chrome.showHomeSearch)
+    }
+}

@@ -17,6 +17,8 @@ import com.pocketweibo.data.media.CommentAttachmentStorage
 import com.pocketweibo.data.media.IdentityAvatarStorage
 import com.pocketweibo.data.media.PostAttachmentStorage
 import com.pocketweibo.data.media.ShareCache
+import com.pocketweibo.data.prefs.UiConfigBackupCodec
+import com.pocketweibo.data.prefs.UiPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -148,9 +150,14 @@ internal class RepositoryBackupExporter(
         json.put("identitySchedules", identitySchedulesJson())
         json.put("topicAliases", topicAliasesJson())
         json.put("topicExclusions", topicExclusionsJson())
+        // v6 (F-103): portable appearance/UI customization configuration.
+        json.put(
+            UiConfigBackupCodec.JSON_KEY,
+            UiConfigBackupCodec.encode(UiPreferences.readUiConfig(context))
+        )
 
         json.put("exportedAt", System.currentTimeMillis())
-        json.put("version", 5)
+        json.put("version", 6)
 
         return json.toString(2)
     }
@@ -168,7 +175,7 @@ internal class RepositoryBackupExporter(
         val json = JSONObject()
         json.put("kind", "pocket_weibo_text_auto_backup")
         json.put("exportedAt", System.currentTimeMillis())
-        json.put("version", 4)
+        json.put("version", 5)
 
         val identitiesArray = JSONArray()
         identities.forEach { identity ->
@@ -244,6 +251,11 @@ internal class RepositoryBackupExporter(
         json.put("postReminderFirings", reminderFiringsJson(postReminderFiringDao.listAll()))
         json.put("topicAliases", topicAliasesJson())
         json.put("topicExclusions", topicExclusionsJson())
+        // v5 (F-103): auto backups carry the same portable UI configuration as full exports.
+        json.put(
+            UiConfigBackupCodec.JSON_KEY,
+            UiConfigBackupCodec.encode(UiPreferences.readUiConfig(context))
+        )
 
         json.toString(2)
     }

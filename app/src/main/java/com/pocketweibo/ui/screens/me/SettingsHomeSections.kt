@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -127,6 +128,7 @@ internal fun SettingsHomeScreen(
                 expanded = advancedExpanded,
                 onExpandedChange = onAdvancedExpandedChange,
                 onOpenStyle = { onOpenPage(PAGE_POST_STYLE) },
+                onOpenChrome = { onOpenPage(PAGE_CHROME) },
                 onOpenComposeBack = { onOpenPage(PAGE_COMPOSE_BACK) },
                 onOpenDiagnostic = { onOpenPage(PAGE_DIAGNOSTIC) }
             )
@@ -356,6 +358,7 @@ private fun AdvancedHomeSection(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onOpenStyle: () -> Unit,
+    onOpenChrome: () -> Unit,
     onOpenComposeBack: () -> Unit,
     onOpenDiagnostic: () -> Unit,
 ) {
@@ -400,6 +403,16 @@ private fun AdvancedHomeSection(
                     icon = Icons.Default.Tune,
                     value = buttonStyleLabel,
                     onClick = onOpenStyle
+                ),
+                SettingsItem.Nav(
+                    key = "chrome",
+                    title = stringResource(R.string.settings_chrome_title),
+                    summary = stringResource(R.string.settings_chrome_summary),
+                    icon = Icons.Default.ViewAgenda,
+                    value = stringResource(
+                        tabBarItemStyleLabelRes(uiStyle.chrome.tabBarItemStyle)
+                    ),
+                    onClick = onOpenChrome
                 ),
                 SettingsItem.Nav(
                     key = "compose_back",

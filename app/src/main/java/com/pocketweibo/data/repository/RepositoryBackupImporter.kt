@@ -17,6 +17,8 @@ import com.pocketweibo.data.local.entity.TopicExclusionEntity
 import com.pocketweibo.data.media.CommentAttachmentStorage
 import com.pocketweibo.data.media.IdentityAvatarStorage
 import com.pocketweibo.data.media.PostAttachmentStorage
+import com.pocketweibo.data.prefs.UiConfigBackupCodec
+import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.diagnostic.DiagnosticLog
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -151,11 +153,13 @@ internal class RepositoryBackupImporter(
         replaceMediaFrom: File? = null
     ): Boolean {
         var sideEffects: BackupImportCodec.ClearSideEffects? = null
+        var uiConfigJson: JSONObject? = null
         return try {
             // Roadmap P0 / REVIEW-3 §1.2: all DB writes are atomic; file and alarm side effects
             // of the clear run only after the transaction has committed.
             database.withTransaction {
             val json = JSONObject(jsonString.trim().trimStart('\uFEFF'))
+            uiConfigJson = json.optJSONObject(UiConfigBackupCodec.JSON_KEY)
 
             if (override) {
                 if (!skipClearOnOverride) sideEffects = codec.clearAllRows()
@@ -402,6 +406,14 @@ internal class RepositoryBackupImporter(
             // Re-arm alarms for restored timers in both modes (schedule() replaces existing ones).
             onRescheduleReminders()
             onRescheduleSchedules()
+            // F-103: appearance/UI customization is applied only after the DB transaction commits;
+            // old backups without `uiPreferences` leave current preferences untouched.
+            if (uiConfigJson != null) {
+                runCatching { UiPreferences.applyUiConfigBackup(context, uiConfigJson) }
+                    .onFailure {
+                        DiagnosticLog.w("PW_Backup", "apply uiPreferences failed: ${it.message}")
+                    }
+            }
 
             true
         } catch (e: Exception) {

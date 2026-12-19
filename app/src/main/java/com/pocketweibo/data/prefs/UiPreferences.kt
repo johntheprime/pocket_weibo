@@ -321,4 +321,58 @@ object UiPreferences {
     suspend fun setUiStyle(context: Context, style: UiStyle) {
         context.uiPreferencesDataStore.edit { it[KEY_UI_STYLE] = UiStyleCodec.encode(style) }
     }
+
+    /** F-103: one-shot snapshot of all portable appearance/UI customization preferences. */
+    suspend fun readUiConfig(context: Context): UiConfigSnapshot {
+        val prefs = context.uiPreferencesDataStore.data.first()
+        return UiConfigSnapshot(
+            themeId = ThemeIds.normalize(prefs[KEY_THEME_ID]),
+            appearanceMode = AppearanceMode.normalize(prefs[KEY_APPEARANCE_MODE]),
+            dynamicColor = prefs[KEY_DYNAMIC_COLOR] == true,
+            feedThumbnails = prefs[KEY_FEED_THUMBNAILS] ?: true,
+            uiFontScalePercent = FontScale.normalize(prefs[KEY_UI_FONT_SCALE]),
+            postFontScalePercent = FontScale.normalize(prefs[KEY_POST_FONT_SCALE]),
+            orientationMode = normalizeOrientationMode(prefs[KEY_ORIENTATION_MODE]),
+            composeBackAction = normalizeComposeBackAction(prefs[KEY_COMPOSE_BACK_ACTION]),
+            shakeEveningHour = (prefs[KEY_SHAKE_EV_H] ?: 20).coerceIn(0, 23),
+            shakeEveningMinute = (prefs[KEY_SHAKE_EV_M] ?: 0).coerceIn(0, 59),
+            shakeMorningHour = (prefs[KEY_SHAKE_MO_H] ?: 9).coerceIn(0, 23),
+            shakeMorningMinute = (prefs[KEY_SHAKE_MO_M] ?: 0).coerceIn(0, 59),
+            uiStyle = UiStyleCodec.decode(prefs[KEY_UI_STYLE]),
+        )
+    }
+
+    /** F-103: atomically writes every field of [config] back into the UI preferences store. */
+    suspend fun restoreUiConfig(context: Context, config: UiConfigSnapshot) {
+        val orientation = normalizeOrientationMode(config.orientationMode)
+        val style = config.uiStyle
+        context.uiPreferencesDataStore.edit { prefs ->
+            prefs[KEY_THEME_ID] = ThemeIds.normalize(config.themeId)
+            prefs[KEY_APPEARANCE_MODE] = AppearanceMode.normalize(config.appearanceMode)
+            prefs[KEY_DYNAMIC_COLOR] = config.dynamicColor
+            prefs[KEY_FEED_THUMBNAILS] = config.feedThumbnails
+            prefs[KEY_UI_FONT_SCALE] = FontScale.normalize(config.uiFontScalePercent)
+            prefs[KEY_POST_FONT_SCALE] = FontScale.normalize(config.postFontScalePercent)
+            prefs[KEY_ORIENTATION_MODE] = orientation
+            prefs[KEY_COMPOSE_BACK_ACTION] = normalizeComposeBackAction(config.composeBackAction)
+            prefs[KEY_SHAKE_EV_H] = config.shakeEveningHour.coerceIn(0, 23)
+            prefs[KEY_SHAKE_EV_M] = config.shakeEveningMinute.coerceIn(0, 59)
+            prefs[KEY_SHAKE_MO_H] = config.shakeMorningHour.coerceIn(0, 23)
+            prefs[KEY_SHAKE_MO_M] = config.shakeMorningMinute.coerceIn(0, 59)
+            prefs[KEY_UI_STYLE] = UiStyleCodec.encode(style)
+        }
+        writeOrientationMirror(context, orientation)
+    }
+
+    /**
+     * F-103: overlays a backup's `uiPreferences` object onto the current UI configuration.
+     * Missing/invalid fields keep current values; old backups without the object are no-ops.
+     */
+    suspend fun applyUiConfigBackup(context: Context, json: org.json.JSONObject?): Boolean {
+        if (json == null) return false
+        val current = readUiConfig(context)
+        val merged = UiConfigBackupCodec.decode(current, json)
+        restoreUiConfig(context, merged)
+        return true
+    }
 }

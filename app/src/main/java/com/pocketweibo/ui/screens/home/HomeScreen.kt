@@ -14,23 +14,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.PersonSearch
-import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -62,10 +52,8 @@ import com.pocketweibo.data.local.dao.PostWithIdentity
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.ui.components.COMMENT_SHEET_MAX_HEIGHT_FRACTION
 import com.pocketweibo.ui.components.CommentBottomSheet
-import com.pocketweibo.ui.components.PocketDropdownMenu
-import com.pocketweibo.ui.components.PocketMenuItem
-import com.pocketweibo.ui.components.WeiboTitleBar
 import com.pocketweibo.ui.theme.Background
+import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.reminder.ReminderPickerDialog
 import com.pocketweibo.ui.reminder.isReminderFireTimeValid
@@ -98,6 +86,11 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as PocketWeiboApp
+    val chrome = PocketTheme.style.chrome
+    val homeTitleText = chrome.resolvedHomeTitle(
+        stringResource(R.string.title_home),
+        stringResource(R.string.app_name)
+    )
     val viewModel: HomeViewModel = viewModel(
         factory = HomeViewModel.Factory(app.repository)
     )
@@ -222,8 +215,18 @@ fun HomeScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     /** `null` = show every identity on the home feed; non-null = only posts by that identity. */
     var homeIdentityFilterId by remember { mutableStateOf<Long?>(null) }
-    var moreMenuExpanded by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(chrome.showHomeSearch) {
+        if (!chrome.showHomeSearch && (search.open || search.isActive)) {
+            onSearchChange(HomeSearchState())
+        }
+    }
+    LaunchedEffect(chrome.showHomeTitle, chrome.showHomeQuickAccessMenu) {
+        if (!(chrome.showHomeTitle && chrome.showHomeQuickAccessMenu)) {
+            showTitleQuickAccessSheet = false
+        }
+    }
 
     // Focus the bar when it opens; the cursor is placed at the end (append position).
     LaunchedEffect(search.open) {
@@ -284,77 +287,18 @@ fun HomeScreen(
                 .fillMaxSize()
                 .background(Background)
         ) {
-            WeiboTitleBar(
-                title = stringResource(R.string.title_home),
-                showDropdown = true,
-                onTitleClick = { showTitleQuickAccessSheet = true },
-                titleDropdownContentDescription = stringResource(R.string.home_title_open_menu_cd),
-                leftIcon = {
-                    Box {
-                        IconButton(onClick = {
-                            onSearchChange(
-                                if (search.open) search.close()
-                                else search.copy(open = true).cursorAtEnd()
-                            )
-                        }) {
-                            Icon(
-                                imageVector = if (search.isActive) Icons.Filled.PersonSearch else Icons.Outlined.PersonSearch,
-                                contentDescription = stringResource(R.string.home_search_cd),
-                                tint = WeiboOrange,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        // A hidden bar still filters the feed; keep that state visible.
-                        if (search.isActive && !search.open) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 8.dp, end = 8.dp)
-                                    .size(6.dp)
-                                    .background(WeiboOrange, CircleShape)
-                            )
-                        }
-                    }
-                },
-                rightIcon = {
-                    Box {
-                        IconButton(onClick = { moreMenuExpanded = true }) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.home_more_cd),
-                                tint = WeiboOrange,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        PocketDropdownMenu(
-                            expanded = moreMenuExpanded,
-                            onDismissRequest = { moreMenuExpanded = false },
-                            header = stringResource(R.string.home_more_header)
-                        ) {
-                            PocketMenuItem(
-                                text = stringResource(R.string.home_more_settings),
-                                icon = Icons.Default.Settings,
-                                onClick = {
-                                    moreMenuExpanded = false
-                                    onOpenSettings()
-                                }
-                            )
-                            PocketMenuItem(
-                                text = stringResource(R.string.home_more_discover),
-                                icon = Icons.Default.Explore,
-                                onClick = {
-                                    moreMenuExpanded = false
-                                    onNavigateToDiscover()
-                                }
-                            )
-                        }
-                    }
-                }
+            HomeTopBar(
+                chrome = chrome,
+                homeTitleText = homeTitleText,
+                search = search,
+                onSearchChange = onSearchChange,
+                onOpenSettings = onOpenSettings,
+                onNavigateToDiscover = onNavigateToDiscover,
+                onTitleClick = { showTitleQuickAccessSheet = true }
             )
-
             Divider(thickness = 0.5.dp)
 
-            if (search.open) {
+            if (chrome.showHomeSearch && search.open) {
                 HomeSearchBar(
                     state = search,
                     resultCount = filteredPosts.size,

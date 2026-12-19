@@ -1,5 +1,8 @@
 package com.pocketweibo.data.prefs
 
+import java.net.URLDecoder
+import java.net.URLEncoder
+
 /** How post-card action icons are presented: symbol only, or symbol with a text label. */
 enum class ActionButtonStyle(val storageValue: String) {
     ICON_ONLY("icon"),
@@ -26,6 +29,57 @@ data class PostCardStyle(
     val actionButtonStyle: ActionButtonStyle = ActionButtonStyle.ICON_ONLY,
 )
 
+/** Bottom tab presentation: icon + label, symbol only, or text only (F-103). */
+enum class TabBarItemStyle(val storageValue: String) {
+    ICON_AND_LABEL("both"),
+    ICON_ONLY("icon"),
+    LABEL_ONLY("label");
+
+    companion object {
+        fun fromStorage(value: String?): TabBarItemStyle =
+            entries.firstOrNull { it.storageValue == value } ?: ICON_AND_LABEL
+    }
+}
+
+/** Source of the Home title-bar title (F-103). */
+enum class HomeTitleMode(val storageValue: String) {
+    DEFAULT("default"),
+    APP_NAME("app_name"),
+    CUSTOM("custom");
+
+    companion object {
+        fun fromStorage(value: String?): HomeTitleMode =
+            entries.firstOrNull { it.storageValue == value } ?: DEFAULT
+    }
+}
+
+/**
+ * App chrome/navigation customization (F-103): bottom tab style, Home title/search/menu
+ * visibility, and the Home title text. Defaults preserve the stock layout.
+ */
+data class ChromeStyle(
+    val tabBarItemStyle: TabBarItemStyle = TabBarItemStyle.ICON_AND_LABEL,
+    val showHomeSearch: Boolean = true,
+    val showHomeTitle: Boolean = true,
+    val showHomeQuickAccessMenu: Boolean = true,
+    val showHomeMoreMenu: Boolean = true,
+    val homeTitleMode: HomeTitleMode = HomeTitleMode.DEFAULT,
+    val homeCustomTitle: String = "",
+) {
+    fun resolvedHomeTitle(defaultTitle: String, appName: String): String = when (homeTitleMode) {
+        HomeTitleMode.APP_NAME -> appName
+        HomeTitleMode.CUSTOM -> normalizeCustomTitle(homeCustomTitle).ifEmpty { defaultTitle }
+        HomeTitleMode.DEFAULT -> defaultTitle
+    }
+
+    companion object {
+        const val MAX_CUSTOM_TITLE_LENGTH = 24
+
+        fun normalizeCustomTitle(value: String): String =
+            value.trim().take(MAX_CUSTOM_TITLE_LENGTH)
+    }
+}
+
 /**
  * User-level UI style overrides, persisted independently from color themes.
  * Extensible: add a new nested style group (e.g. detail card, tab bar) and wire it
@@ -33,6 +87,7 @@ data class PostCardStyle(
  */
 data class UiStyle(
     val postCard: PostCardStyle = PostCardStyle(),
+    val chrome: ChromeStyle = ChromeStyle(),
 ) {
     companion object {
         val Default = UiStyle()
@@ -56,8 +111,18 @@ object UiStyleCodec {
     private const val COMMENT = "pc.comment"
     private const val BUTTON_STYLE = "pc.button"
 
+    // F-103: chrome/navigation style keys (additive; absent keys keep defaults).
+    private const val CHROME_TABS = "ch.tabs"
+    private const val CHROME_HOME_SEARCH = "ch.home_search"
+    private const val CHROME_HOME_TITLE = "ch.home_title"
+    private const val CHROME_HOME_QUICK_MENU = "ch.home_quick_menu"
+    private const val CHROME_HOME_MORE_MENU = "ch.home_more"
+    private const val CHROME_TITLE_MODE = "ch.title_mode"
+    private const val CHROME_TITLE_CUSTOM = "ch.title_custom"
+
     fun encode(style: UiStyle): String {
         val card = style.postCard
+        val chrome = style.chrome
         return listOf(
             "$VERSION_KEY=$VERSION",
             bool(AVATAR, card.showAvatar),
@@ -71,6 +136,13 @@ object UiStyleCodec {
             bool(REMIND, card.showRemindAction),
             bool(COMMENT, card.showCommentAction),
             "$BUTTON_STYLE=${card.actionButtonStyle.storageValue}",
+            "$CHROME_TABS=${chrome.tabBarItemStyle.storageValue}",
+            bool(CHROME_HOME_SEARCH, chrome.showHomeSearch),
+            bool(CHROME_HOME_TITLE, chrome.showHomeTitle),
+            bool(CHROME_HOME_QUICK_MENU, chrome.showHomeQuickAccessMenu),
+            bool(CHROME_HOME_MORE_MENU, chrome.showHomeMoreMenu),
+            "$CHROME_TITLE_MODE=${chrome.homeTitleMode.storageValue}",
+            "$CHROME_TITLE_CUSTOM=${encodeComponent(chrome.homeCustomTitle)}",
         ).joinToString(";")
     }
 
@@ -83,6 +155,7 @@ object UiStyleCodec {
             }
             .toMap()
         val defaults = PostCardStyle()
+        val chromeDefaults = ChromeStyle()
         return UiStyle(
             postCard = PostCardStyle(
                 showAvatar = values.bool(AVATAR, defaults.showAvatar),
@@ -96,6 +169,20 @@ object UiStyleCodec {
                 showRemindAction = values.bool(REMIND, defaults.showRemindAction),
                 showCommentAction = values.bool(COMMENT, defaults.showCommentAction),
                 actionButtonStyle = ActionButtonStyle.fromStorage(values[BUTTON_STYLE]),
+            ),
+            chrome = ChromeStyle(
+                tabBarItemStyle = TabBarItemStyle.fromStorage(values[CHROME_TABS]),
+                showHomeSearch = values.bool(CHROME_HOME_SEARCH, chromeDefaults.showHomeSearch),
+                showHomeTitle = values.bool(CHROME_HOME_TITLE, chromeDefaults.showHomeTitle),
+                showHomeQuickAccessMenu = values.bool(
+                    CHROME_HOME_QUICK_MENU,
+                    chromeDefaults.showHomeQuickAccessMenu
+                ),
+                showHomeMoreMenu = values.bool(CHROME_HOME_MORE_MENU, chromeDefaults.showHomeMoreMenu),
+                homeTitleMode = HomeTitleMode.fromStorage(values[CHROME_TITLE_MODE]),
+                homeCustomTitle = decodeComponent(values[CHROME_TITLE_CUSTOM])
+                    .orEmpty()
+                    .let(ChromeStyle::normalizeCustomTitle),
             )
         )
     }
@@ -103,6 +190,10 @@ object UiStyleCodec {
     fun toPostCardStyle(style: UiStyle): PostCardStyle = style.postCard
 
     fun withPostCard(style: UiStyle, card: PostCardStyle): UiStyle = style.copy(postCard = card)
+
+    fun toChromeStyle(style: UiStyle): ChromeStyle = style.chrome
+
+    fun withChrome(style: UiStyle, chrome: ChromeStyle): UiStyle = style.copy(chrome = chrome)
 
     private fun bool(key: String, value: Boolean): String = "$key=${if (value) 1 else 0}"
 
@@ -112,4 +203,12 @@ object UiStyleCodec {
             "0", "false", "no", "off" -> false
             else -> default
         }
+
+    private fun encodeComponent(value: String): String =
+        URLEncoder.encode(value, Charsets.UTF_8.name())
+
+    private fun decodeComponent(value: String?): String? {
+        if (value == null) return null
+        return runCatching { URLDecoder.decode(value, Charsets.UTF_8.name()) }.getOrNull()
+    }
 }

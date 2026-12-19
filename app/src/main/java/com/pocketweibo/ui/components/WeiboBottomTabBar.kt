@@ -27,10 +27,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.pocketweibo.R
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocketweibo.data.prefs.TabBarItemStyle
 import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.TabBackground
 import com.pocketweibo.ui.theme.TabSelected
@@ -64,6 +67,7 @@ fun WeiboBottomTabBar(
     onPlusClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val itemStyle = PocketTheme.style.chrome.tabBarItemStyle
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -75,6 +79,7 @@ fun WeiboBottomTabBar(
             selectedIcon = Icons.Filled.Home,
             unselectedIcon = Icons.Outlined.Home,
             isSelected = selectedTab == MainTab.HOME,
+            itemStyle = itemStyle,
             onClick = onHomeTabClick
         )
         TabItem(
@@ -82,6 +87,7 @@ fun WeiboBottomTabBar(
             selectedIcon = Icons.Filled.Image,
             unselectedIcon = Icons.Outlined.Image,
             isSelected = selectedTab == MainTab.PHOTO,
+            itemStyle = itemStyle,
             onClick = { onTabSelected(MainTab.PHOTO) }
         )
 
@@ -117,6 +123,7 @@ fun WeiboBottomTabBar(
             selectedIcon = Icons.Filled.Search,
             unselectedIcon = Icons.Outlined.Search,
             isSelected = selectedTab == MainTab.DISCOVER,
+            itemStyle = itemStyle,
             onClick = { onTabSelected(MainTab.DISCOVER) }
         )
         TabItem(
@@ -124,6 +131,7 @@ fun WeiboBottomTabBar(
             selectedIcon = Icons.Filled.Person,
             unselectedIcon = Icons.Outlined.Person,
             isSelected = selectedTab == MainTab.ME,
+            itemStyle = itemStyle,
             onClick = { onTabSelected(MainTab.ME) }
         )
     }
@@ -135,8 +143,10 @@ private fun RowScope.TabItem(
     selectedIcon: ImageVector,
     unselectedIcon: ImageVector,
     isSelected: Boolean,
+    itemStyle: TabBarItemStyle,
     onClick: () -> Unit
 ) {
+    val tint = if (isSelected) TabSelected else TabUnselected
     Column(
         modifier = Modifier
             .weight(1f)
@@ -145,16 +155,40 @@ private fun RowScope.TabItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = if (isSelected) selectedIcon else unselectedIcon,
-            contentDescription = title,
-            tint = if (isSelected) TabSelected else TabUnselected,
-            modifier = Modifier.size(26.dp)
-        )
-        Text(
-            text = title,
-            fontSize = 10.sp,
-            color = if (isSelected) TabSelected else TabUnselected
-        )
+        when (itemStyle) {
+            TabBarItemStyle.ICON_AND_LABEL -> {
+                Icon(
+                    imageVector = if (isSelected) selectedIcon else unselectedIcon,
+                    contentDescription = title,
+                    tint = tint,
+                    modifier = Modifier.size(26.dp)
+                )
+                Text(
+                    text = title,
+                    fontSize = 10.sp,
+                    color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            TabBarItemStyle.ICON_ONLY -> {
+                Icon(
+                    imageVector = if (isSelected) selectedIcon else unselectedIcon,
+                    contentDescription = title,
+                    tint = tint,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            TabBarItemStyle.LABEL_ONLY -> {
+                Text(
+                    text = title,
+                    fontSize = 13.sp,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }

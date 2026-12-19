@@ -1,0 +1,143 @@
+package com.pocketweibo.data.prefs
+
+import android.app.Application
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [34])
+class UiConfigBackupCodecTest {
+
+    private fun richSnapshot(): UiConfigSnapshot = UiConfigSnapshot(
+        themeId = ThemeIds.INK,
+        appearanceMode = AppearanceMode.DARK,
+        dynamicColor = true,
+        feedThumbnails = false,
+        uiFontScalePercent = 130,
+        postFontScalePercent = 85,
+        orientationMode = UiPreferences.ORIENTATION_LANDSCAPE,
+        composeBackAction = UiPreferences.COMPOSE_BACK_SAVE_DRAFT,
+        shakeEveningHour = 21,
+        shakeEveningMinute = 30,
+        shakeMorningHour = 7,
+        shakeMorningMinute = 15,
+        uiStyle = UiStyle(
+            postCard = PostCardStyle(
+                showAvatar = false,
+                actionButtonStyle = ActionButtonStyle.ICON_WITH_LABEL,
+            ),
+            chrome = ChromeStyle(
+                tabBarItemStyle = TabBarItemStyle.ICON_ONLY,
+                showHomeSearch = false,
+                showHomeTitle = true,
+                showHomeQuickAccessMenu = false,
+                showHomeMoreMenu = false,
+                homeTitleMode = HomeTitleMode.CUSTOM,
+                homeCustomTitle = "My;Webo=Note",
+            ),
+        ),
+    )
+
+    @Test
+    fun encodeDecodeRoundTripsEveryPortableField() {
+        val snapshot = richSnapshot()
+        val json = UiConfigBackupCodec.encode(snapshot)
+        assertEquals(UiConfigBackupCodec.VERSION, json.getInt("version"))
+        assertEquals("ink", json.getString("themeId"))
+        assertTrue(json.has("uiStyle"))
+
+        val decoded = UiConfigBackupCodec.decode(UiConfigSnapshot.Default, json)
+        assertEquals(snapshot, decoded)
+    }
+
+    @Test
+    fun missingBackupObjectKeepsCurrentConfigUnchanged() {
+        val current = richSnapshot()
+        assertEquals(current, UiConfigBackupCodec.decode(current, null))
+    }
+
+    @Test
+    fun partialAndUnknownFieldsOverlayOntoCurrentConfig() {
+        val current = richSnapshot()
+        val partial = JSONObject().apply {
+            put("themeId", "pine")
+            put("appearanceMode", "not-a-mode")
+            put("futureFlag", true)
+            put(
+                "uiStyle",
+                JSONObject().apply {
+                    put(
+                        "chrome",
+                        JSONObject().apply {
+                            put("tabBarItemStyle", "label")
+                            put("futureChrome", 1)
+                        }
+                    )
+                }
+            )
+        }
+        val decoded = UiConfigBackupCodec.decode(current, partial)
+        assertEquals(ThemeIds.PINE, decoded.themeId)
+        // Invalid appearance falls back to default normalization, not a crash.
+        assertEquals(AppearanceMode.SYSTEM, decoded.appearanceMode)
+        // Unspecified fields keep the current configuration.
+        assertEquals(current.dynamicColor, decoded.dynamicColor)
+        assertEquals(current.uiFontScalePercent, decoded.uiFontScalePercent)
+        assertEquals(current.composeBackAction, decoded.composeBackAction)
+        assertEquals(current.shakeEveningHour, decoded.shakeEveningHour)
+        // Present style fields overlay while missing nested fields keep current values.
+        assertEquals(TabBarItemStyle.LABEL_ONLY, decoded.uiStyle.chrome.tabBarItemStyle)
+        assertEquals(current.uiStyle.chrome.showHomeSearch, decoded.uiStyle.chrome.showHomeSearch)
+        assertEquals(current.uiStyle.postCard, decoded.uiStyle.postCard)
+    }
+
+    @Test
+    fun malformedAndOutOfRangeValuesNormalizeSafely() {
+        val current = UiConfigSnapshot.Default
+        val bad = JSONObject().apply {
+            put("uiFontScalePercent", 999)
+            put("postFontScalePercent", "not-a-number")
+            put("orientationMode", "diagonal")
+            put("composeBackAction", "bogus")
+            put("shakeReminder", JSONObject().apply {
+                put("eveningHour", 99)
+                put("eveningMinute", -5)
+                put("morningHour", "7")
+                put("morningMinute", 200)
+            })
+            put("uiStyle", JSONObject().apply {
+                put("postCard", JSONObject().apply {
+                    put("showAvatar", "maybe")
+                    put("showAuthor", "false")
+                    put("actionButtonStyle", "unsupported")
+                })
+                put("chrome", JSONObject().apply {
+                    put("tabBarItemStyle", 42)
+                    put("homeTitleMode", "unknown")
+                    put("homeCustomTitle", "  " + "y".repeat(60) + "  ")
+                })
+            })
+        }
+        val decoded = UiConfigBackupCodec.decode(current, bad)
+        assertEquals(130, decoded.uiFontScalePercent)
+        assertEquals(FontScale.DEFAULT, decoded.postFontScalePercent)
+        assertEquals(UiPreferences.ORIENTATION_SYSTEM, decoded.orientationMode)
+        assertEquals(UiPreferences.COMPOSE_BACK_DISCARD, decoded.composeBackAction)
+        assertEquals(23, decoded.shakeEveningHour)
+        assertEquals(0, decoded.shakeEveningMinute)
+        assertEquals(7, decoded.shakeMorningHour)
+        assertEquals(59, decoded.shakeMorningMinute)
+        assertTrue(decoded.uiStyle.postCard.showAvatar)
+        assertFalse(decoded.uiStyle.postCard.showAuthor)
+        assertEquals(ActionButtonStyle.ICON_ONLY, decoded.uiStyle.postCard.actionButtonStyle)
+        assertEquals(TabBarItemStyle.ICON_AND_LABEL, decoded.uiStyle.chrome.tabBarItemStyle)
+        assertEquals(HomeTitleMode.DEFAULT, decoded.uiStyle.chrome.homeTitleMode)
+        assertEquals(ChromeStyle.MAX_CUSTOM_TITLE_LENGTH, decoded.uiStyle.chrome.homeCustomTitle.length)
+    }
+}

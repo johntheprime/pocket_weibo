@@ -135,6 +135,7 @@ calls; pages are separated by responsibility to respect the 500-line file budget
 | `auto_backup` | Automatic text backup | `SettingsDataPages.kt` | Last backup day, 3-day slot listing, per-slot decrypt/share, decrypt-from-file |
 | `storage` | Storage | `SettingsDataPages.kt` | Measure data/cache on IO, clear cache, re-measure |
 | `post_style` | Post card style | `SettingsAdvancedPages.kt` | Element toggles, action toggles, button presentation, reset to defaults |
+| `chrome` | Interface & navigation | `SettingsChromePage.kt` | Bottom tab style; Home title/search/quick-access/more visibility; Home title default/app name/custom text |
 | `compose_back` | Compose back behavior | `SettingsAdvancedPages.kt` | Discard / Ask first / Save draft |
 | `diagnostic` | Diagnostic log | `SettingsAdvancedPages.kt` | Capture toggle + buffer sync, export text file, clear buffer |
 
@@ -397,9 +398,26 @@ Keeping them independent means a user can pair a minimal card with any theme, an
 | `showCommentAction` | true | Comment button |
 | `actionButtonStyle` | `ICON_ONLY` | `ICON_ONLY` or `ICON_WITH_LABEL` |
 
-`UiStyle` is a container (`val postCard: PostCardStyle`) so future domains can be added without breaking the
-codec shape or callers: e.g. `val postDetail: PostDetailStyle = PostDetailStyle()`. This is the deliberate
-extension seam for detail cards, comment sheets, and other surfaces.
+`UiStyle` is a container (`postCard: PostCardStyle`, `chrome: ChromeStyle` since F-103) so future domains can
+be added without breaking the codec shape or callers: e.g. `val postDetail: PostDetailStyle =
+PostDetailStyle()`. This is the deliberate extension seam for detail cards, comment sheets, and other
+surfaces.
+
+`ChromeStyle` fields (F-103, all default to stock behavior):
+
+| Field | Default | Effect |
+|---|---|---|
+| `tabBarItemStyle` | `ICON_AND_LABEL` | Bottom tabs show `ICON_AND_LABEL`, `ICON_ONLY`, or `LABEL_ONLY` |
+| `showHomeSearch` | true | Home top-left search button; when off the search bar/state is cleared |
+| `showHomeTitle` | true | Show the Home title in the top bar; off leaves center empty |
+| `showHomeQuickAccessMenu` | true | Title dropdown arrow + quick-access sheet; gated by `showHomeTitle` |
+| `showHomeMoreMenu` | true | Top-right "Quick access" more dropdown menu |
+| `homeTitleMode` | `DEFAULT` | Home title source: localized default, `app_name`, or `CUSTOM` |
+| `homeCustomTitle` | `""` | Custom Home title (trimmed, max 24 chars; blank falls back to default) |
+
+`ChromeStyle.resolvedHomeTitle(defaultTitle, appName)` is the single pure resolution rule used by
+`HomeTopBar` (extracted from `HomeScreen` to keep the 500-line budget); it is unit-tested. Tab bar rendering
+in `WeiboBottomTabBar` consumes `tabBarItemStyle` and preserves the existing 56dp bar height and plus button.
 
 ### 7.3 Persistence and codec
 
@@ -407,7 +425,9 @@ Stored in DataStore under `ui_style_v1` as a compact `key=value;...` string:
 
 ```
 v=1;pc.avatar=1;pc.author=1;pc.time=1;pc.pin=1;pc.reminder=1;pc.image=1;
-pc.actions=1;pc.share=1;pc.remind=1;pc.comment=1;pc.button=icon
+pc.actions=1;pc.share=1;pc.remind=1;pc.comment=1;pc.button=icon;
+ch.tabs=both;ch.home_search=1;ch.home_title=1;ch.home_quick_menu=1;
+ch.home_more=1;ch.title_mode=default;ch.title_custom=
 ```
 
 `UiStyleCodec` rules:
@@ -417,6 +437,10 @@ pc.actions=1;pc.share=1;pc.remind=1;pc.comment=1;pc.button=icon
 - Boolean accepts `1/true/yes/on` and `0/false/no/off`; anything else keeps the default.
 - `pc.button` uses `ActionButtonStyle.storageValue` (`icon` / `label`); unknown values fall back to
   `ICON_ONLY`.
+- F-103 chrome keys (`ch.*`) are additive inside `ui_style_v1`: old payloads without them decode with
+  `ChromeStyle()` defaults. `ch.tabs` accepts `both` / `icon` / `label`; `ch.title_mode` accepts
+  `default` / `app_name` / `custom`; unknown values fall back to defaults. `ch.title_custom` is
+  URL-encoded UTF-8 so `;`, `=`, `%`, spaces and non-ASCII titles round-trip through the key=value format.
 - The `v=1` field is written for future migrations; the decoder tolerates any version value.
 
 Why key-value instead of JSON/protobuf/individual DataStore keys:
@@ -432,8 +456,15 @@ Why key-value instead of JSON/protobuf/individual DataStore keys:
 If a future change renames a key or changes semantics incompatibly, write `ui_style_v2` and decode `v1`
 into the new model; never reuse an old key with different meaning.
 
-Not in backup/export by design: like existing `ui_prefs` (language, font scales, thumbnails, dynamic color),
-this is device-level presentation, not user content. Reset is available in the style page.
+**Backup (F-103 rule, `RULES.md` §5):** appearance/UI customization is portable user configuration and is
+included in every backup. `UiConfigSnapshot` / `UiConfigBackupCodec` encode theme, appearance mode, dynamic
+color, feed thumbnails, UI/post font scale, orientation, compose back action, shake reminder times, and the
+whole `UiStyle` (`postCard` + `chrome` + future groups) under the top-level `uiPreferences` key in full JSON
+exports (`version: 6`, also ZIP `data.json`) and automatic text backups (`version: 5`). Import overlays only
+known fields present in the backup onto current values (missing/invalid keeps current/default, unknown keys
+ignored); old backups without `uiPreferences` leave preferences untouched. Local codec stays `ui_style_v1`;
+backup JSON carries its own `version: 1`. Language/diagnostic capture remain device-level and excluded.
+Reset is available per page (post-card style pill, defaults via re-selecting options).
 
 ### 7.4 PostCard integration
 
@@ -457,13 +488,17 @@ this is device-level presentation, not user content. Reset is available in the s
 ### 7.5 Adding a new style option
 
 1. Add a field with a default that preserves current behavior (`true` for visibility, existing enum value
-   otherwise) to `PostCardStyle` or a new nested style domain.
+   otherwise) to `PostCardStyle`, `ChromeStyle`, or a new nested style domain in `UiStyle`.
 2. Add a stable codec key and encode/decode handling in `UiStyleCodec`; add tests for default, custom value,
    and malformed input.
-3. Consume it in the target composable via `PocketTheme.style`.
-4. Add a `SettingsItem.Toggle`/`Choice` in `SettingsAdvancedPages.kt` under the relevant section; keep the
-   reset-to-default pill and disabled child rows gated by `showActionRow`.
-5. Add localized strings in all three locales.
+3. **Backup rule:** add the field to `UiConfigSnapshot` (if it is a new top-level preference) and to
+   `UiConfigBackupCodec.encode/decodeStyle` with tolerant overlay semantics; update
+   `UiConfigBackupCodecTest` and `UiConfigBackupRepositoryTest` for round-trip and legacy compatibility.
+4. Consume it in the target composable via `PocketTheme.style`.
+5. Add a `SettingsItem.Toggle`/`Choice` in the owning advanced page (`SettingsAdvancedPages.kt` for post
+   cards, `SettingsChromePage.kt` for chrome/navigation) under the relevant section; keep the reset-to-default
+   pill and disabled child rows gated appropriately.
+6. Add localized strings in all three locales.
 
 ---
 
@@ -473,12 +508,14 @@ this is device-level presentation, not user content. Reset is available in the s
 |---|---|---|---|
 | `theme_id` | `paper`, `ink`, `pine`, `ocean` | `paper` | Unknown values normalize to `paper` |
 | `appearance_mode` | `system`, `light`, `dark` | `system` | Resolved with system dark flag |
-| `ui_style_v1` | encoded style string | `UiStyle.Default` | Tolerant codec; versioned payload |
+| `ui_style_v1` | encoded style string (`pc.*` + `ch.*`) | `UiStyle.Default` | Tolerant codec; additive keys; versioned payload |
 | `dynamic_color` (existing) | boolean | false | Retained; overrides theme palette on Android 12+ |
-| `feed_thumbnails`, font scales, orientation, language, etc. (existing) | unchanged | unchanged | Logic and keys untouched |
+| `feed_thumbnails`, font scales, orientation, compose back, shake times (existing) | unchanged | unchanged | Now also included in `uiPreferences` backups |
+| language, diagnostic capture (existing) | unchanged | unchanged | Device-level; not in backups |
 
-- **No Room change**, no migration, no backup/export version bump. Backup contract in `RULES.md` §5 is
-  unchanged.
+- **No Room change**, no migration. Backup contract extends additively (F-103): full JSON `version: 6` and
+  auto backup `version: 5` add optional `uiPreferences`; older files (`1`–`5` / `1`–`4`) still import.
+  `RULES.md` §5 owns the full contract and the mandatory future-compatibility rule.
 - Existing users upgrade to defaults that match previous appearance and behavior.
 - DataStore write failures are not specially handled (same as existing prefs): values simply remain at last
   persisted state.
@@ -490,8 +527,10 @@ this is device-level presentation, not user content. Reset is available in the s
 ```
 data/prefs/
   AppearancePreferences.kt   ThemeIds, AppearanceMode (normalize + resolveDark)
-  UiStyle.kt                 ActionButtonStyle, PostCardStyle, UiStyle, UiStyleCodec
-  UiPreferences.kt           themeId/appearanceMode/uiStyle flows + setters (DataStore)
+  UiStyle.kt                 ActionButtonStyle, PostCardStyle, TabBarItemStyle, HomeTitleMode,
+                             ChromeStyle, UiStyle, UiStyleCodec
+  UiConfigBackup.kt          UiConfigSnapshot, UiConfigBackupCodec (portable backup JSON, F-103)
+  UiPreferences.kt           themeId/appearanceMode/uiStyle flows + setters; read/restore/apply UiConfig
 
 ui/theme/
   ThemeSpec.kt               PocketColors, PocketShapes, ThemeSpec, composition locals
@@ -512,9 +551,13 @@ ui/screens/me/
   SettingsReminderPages.kt   shake reminder + calendar sync pages
   SettingsDataPages.kt       auto backup + storage pages
   SettingsAdvancedPages.kt   post card style + compose back + diagnostic log pages
-  SettingsSupport.kt         route constants, URL constants, time/version/language helpers
+  SettingsChromePage.kt      interface & navigation page (tab style, Home title/search/menus, title text)
+  SettingsSupport.kt         route constants, URL constants, time/version/language/style label helpers
   SettingsDialogs.kt         existing export/import dialogs (logic untouched)
   ExportSettingsScreen.kt    export settings page using SettingsSubpage + ExportOptionsContent
+
+ui/screens/home/
+  HomeTopBar.kt              Home title/quick-access/search/more-bar honoring ChromeStyle (extracted from HomeScreen)
 
 ui/components/
   PostCard.kt                consumes PostCardStyle + theme tokens
@@ -567,8 +610,14 @@ Future changes should preserve these unless a new explicit decision supersedes t
    distinct.
 6. **Style defaults preserve current appearance.** New fields default on / previous enum value. Codec stays
    tolerant; version only for incompatible key semantics; round-trip tests updated.
-7. **UI preferences stay out of backups/export** unless the product explicitly decides they are portable.
-8. **No DB schema or backup-contract impact from presentation features.**
+7. **All appearance/UI customization is backed up, additively and tolerantly** (`RULES.md` §5): extend
+   `UiConfigSnapshot`/`UiConfigBackupCodec` and both exporters (`exportAllData`, `exportTextOnlyForAutoBackup`)
+   with every new style/chrome/preference field; absent/malformed fields on import keep current/default;
+   old backups must keep importing without resetting preferences. Bump full export / auto backup versions and
+   extend codec + repository tests. Language and diagnostic capture remain device-level unless product adds
+   them explicitly to the same contract.
+8. **No DB schema impact from presentation features;** backup-format changes are additive/optional and
+   documented in `RULES.md` §5 with version history.
 9. **Keep source files under 500 lines**; split pages/controls by responsibility (the framework and pages
    are already near the limit — `SettingsRows.kt` is 448 lines, `SettingsHomeSections.kt` 419).
 10. **Back handling:** subpage `BackHandler` must remain inside `SettingsSubpage` so system Back exits
@@ -582,8 +631,14 @@ Future changes should preserve these unless a new explicit decision supersedes t
 
 These are intentional or accepted for this iteration; future work can pick them up.
 
-- **Style coverage is home feed `PostCard` only.** Post detail card, comments, title bar, bottom tab bar, and
-  dialogs do not yet honor `UiStyle`. The `UiStyle` container and `LocalUiStyle` are ready for more domains.
+- **Style coverage is home feed `PostCard` + app chrome (`WeiboBottomTabBar` bottom tabs and Home top bar).**
+  Post detail card, comments, the other title bars, dialogs, and labels inside tab items (only tab style, not
+  custom tab names) do not yet honor `UiStyle`. `UiStyle`/`LocalUiStyle` are ready for more domains.
+- **Home title customization applies to Home only**; Photo/Discover text, tab names, and app name override
+  are not separately editable yet. Custom Home title is limited to 24 chars and blank falls back to default.
+- **Backup scope excludes language and diagnostic-capture toggle**; they are device-level, not appearance
+  customization. Import applies `uiPreferences` after DB commit best-effort; UI language never changes
+  during import.
 - **No live preview in Post card style page.** Changes apply immediately to the feed, but the page shows no
   mock card. A preview using `PostCard` with a sample post would improve confidence.
 - **Theme preview is a stylized swatch card**, not a live miniature of real components. It accurately shows
@@ -621,9 +676,9 @@ Priority reflects user value vs effort; treat as proposals, not commitments.
 
 - Add a **live mini post-card preview** at the top of Post card style page (sample post rendered with current
   `PostCardStyle`), so toggles show immediate visual feedback on the page itself.
-- **Extend `UiStyle` to post detail card** (e.g. author/time/badges/actions style) and optionally to the tab
-  bar/title bar action buttons (icon-only vs label). Use `PostDetailStyle` nested field with codec keys
-  `pd.*`, default-on, and add a page section.
+- **Extend `UiStyle` to post detail card** (e.g. author/time/badges/actions style) and optionally to title
+  bar action buttons (icon-only vs label) and other chrome controls. Use nested fields with codec keys
+  (`pd.*`, etc.), default-on, add page sections, and wire them through `UiConfigBackupCodec` per §5 rules.
 - **Theme audit**: replace remaining literals in core surfaces (detail card gradient, composer bars, menus,
   dialogs) with tokens where the visual identity should follow the theme; keep decorative values tokenized.
 - **Swipe-back parity on subpages**: allow inner subpage navigation to consume horizontal swipe before the
@@ -666,7 +721,12 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ./gradlew test lint assembleDebug
 ```
 
-- `UiStyleTest` — codec round-trip, defaults, partial/unknown keys, invalid values, button style parsing.
+- `UiStyleTest` — codec round-trip for post card + chrome fields (including escaped custom title), defaults,
+  partial/old payloads, invalid values, button/tab/title enums, Home title resolution.
+- `UiConfigBackupCodecTest` — backup JSON round-trip of every portable field, partial/unknown/out-of-range
+  values overlay onto current config, missing backup object is a no-op.
+- `UiConfigBackupRepositoryTest` — full export (v6) and auto backup (v5) include `uiPreferences` and restore
+  on import; legacy backups without `uiPreferences` leave current UI prefs untouched.
 - `ThemeSpecsTest` — theme ID coverage/normalization, light/dark palette distinctness, paper defaults,
   appearance mode resolution, dynamic color mapping.
 - `StringParityTest` — all keys exist in `values/`, `values-en/`, `values-zh-rTW/`.

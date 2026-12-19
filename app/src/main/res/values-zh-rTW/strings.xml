@@ -176,6 +176,37 @@
     <string name="settings_style_reset_done">已恢復預設樣式</string>
     <string name="settings_style_actions_note">顯示元素與按鈕樣式僅影響首頁列表中的微博卡片，不會修改已發布的微博。</string>
 
+    <string name="settings_chrome_title">介面與導覽</string>
+    <string name="settings_chrome_summary">標籤列、首頁標題、搜尋與選單</string>
+    <string name="settings_chrome_page_desc">自訂底部標籤列的呈現方式，以及首頁頂部的標題、搜尋按鈕與選單入口；修改立即生效。</string>
+    <string name="settings_chrome_tab_section">底部標籤列</string>
+    <string name="settings_chrome_tab_style">標籤樣式</string>
+    <string name="settings_chrome_tab_style_desc">每個標籤顯示圖示與文字、僅圖示或僅文字</string>
+    <string name="settings_chrome_tab_icon_label">圖示 + 文字</string>
+    <string name="settings_chrome_tab_icon_only">僅圖示</string>
+    <string name="settings_chrome_tab_label_only">僅文字</string>
+    <string name="settings_chrome_home_section">首頁頂欄</string>
+    <string name="settings_chrome_show_title">顯示首頁標題</string>
+    <string name="settings_chrome_show_title_desc">關閉後頂部中間留空</string>
+    <string name="settings_chrome_show_quick_menu">標題快速存取選單</string>
+    <string name="settings_chrome_show_quick_menu_desc">點擊標題展開身分篩選與微博快速跳轉；標題隱藏時一併隱藏</string>
+    <string name="settings_chrome_show_search">顯示搜尋按鈕</string>
+    <string name="settings_chrome_show_search_desc">首頁左上角的搜尋入口</string>
+    <string name="settings_chrome_show_more">顯示右上角更多選單</string>
+    <string name="settings_chrome_show_more_desc">首頁右上角的「快速前往」選單</string>
+    <string name="settings_chrome_title_section">首頁標題文字</string>
+    <string name="settings_chrome_title_mode">標題文字</string>
+    <string name="settings_chrome_title_mode_desc">選擇首頁頂部顯示預設標題、應用名稱，或自訂文字</string>
+    <string name="settings_chrome_title_default">預設</string>
+    <string name="settings_chrome_title_app_name">應用名稱</string>
+    <string name="settings_chrome_title_custom">自訂</string>
+    <string name="settings_chrome_custom_title">自訂標題</string>
+    <string name="settings_chrome_custom_title_empty">未設定</string>
+    <string name="settings_chrome_custom_title_dialog_title">自訂首頁標題</string>
+    <string name="settings_chrome_custom_title_placeholder">例如 PocketWeibo</string>
+    <string name="settings_chrome_custom_title_hint">最多 %1$d 個字元；留空時恢復預設標題</string>
+    <string name="settings_chrome_backup_note">主題、介面樣式與導覽自訂都會隨匯出備份和自動備份儲存，並在匯入時還原。</string>
+
     <string name="settings_diagnostic_section">診斷日誌</string>
     <string name="settings_diagnostic_subtitle">開啟後將提醒等相關日誌寫入記憶體；可隨時匯出為文字檔排查問題。關閉或清空後不再累積；程序重啟後緩衝清空。</string>
     <string name="settings_diagnostic_capture_label">記錄到記憶體</string>
