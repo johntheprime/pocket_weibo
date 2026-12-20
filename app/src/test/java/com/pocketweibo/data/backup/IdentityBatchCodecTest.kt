@@ -230,6 +230,20 @@ class IdentityBatchCodecTest {
     }
 
     @Test
+    fun importExampleJsonInResourcesParsesToThreeIdentities() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val raw = context.getString(com.pocketweibo.R.string.identity_import_example)
+        val parsed = IdentityBatchCodec.decode(raw)
+        assertNotNull(parsed)
+        assertEquals(0, parsed!!.skipped)
+        assertEquals(3, parsed.identities.size)
+        assertEquals(
+            listOf("avatar_male", "avatar_female", "avatar_unknown"),
+            parsed.identities.map { it.avatarResName }
+        )
+    }
+
+    @Test
     fun malformedInputReturnsNull() {
         assertNull(IdentityBatchCodec.decode(""))
         assertNull(IdentityBatchCodec.decode("   "))

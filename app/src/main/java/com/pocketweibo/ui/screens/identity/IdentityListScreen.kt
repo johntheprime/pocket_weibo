@@ -1,16 +1,14 @@
 package com.pocketweibo.ui.screens.identity
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.FileProvider
-import com.pocketweibo.data.media.ShareCache
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,13 +22,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Divider
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -49,12 +42,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.content.FileProvider
 import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.R
 import com.pocketweibo.data.local.entity.IdentityEntity
+import com.pocketweibo.data.media.ShareCache
 import com.pocketweibo.ui.components.Avatar
-import com.pocketweibo.ui.components.PocketDropdownMenu
-import com.pocketweibo.ui.components.PocketMenuItem
 import com.pocketweibo.ui.components.WeiboTitleBar
 import com.pocketweibo.ui.theme.Background
 import com.pocketweibo.ui.theme.GrayDark
@@ -66,7 +60,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IdentityListScreen(
     onBack: () -> Unit,
@@ -80,13 +73,32 @@ fun IdentityListScreen(
     val identities by app.repository.allIdentities.collectAsStateWithLifecycle(initialValue = emptyList())
     val activeIdentity by app.repository.activeIdentity.collectAsStateWithLifecycle(initialValue = null)
     var identityToDelete by remember { mutableStateOf<IdentityEntity?>(null) }
-    var showMenu by remember { mutableStateOf(false) }
-    var showFormatHelp by remember { mutableStateOf(false) }
+    var showAddSheet by remember { mutableStateOf(false) }
+    var importState by remember { mutableStateOf<IdentityImportUiState>(IdentityImportUiState.Idle) }
+
+    // Import is opened from "+" > Batch import; show the outcome inline in the sheet.
+    fun importRawJson(raw: String) {
+        scope.launch {
+            importState = IdentityImportUiState.Importing
+            val outcome = withContext(Dispatchers.IO) {
+                if (raw.isBlank()) {
+                    null
+                } else {
+                    runCatching { app.repository.importIdentitiesFromJson(raw) }.getOrNull()
+                }
+            }
+            importState = when {
+                outcome == null || !outcome.valid -> IdentityImportUiState.Failed
+                else -> IdentityImportUiState.Success(outcome.imported, outcome.skipped)
+            }
+        }
+    }
 
     val importIdentitiesLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
+        importState = IdentityImportUiState.Importing
         scope.launch {
             val raw = withContext(Dispatchers.IO) {
                 runCatching {
@@ -95,26 +107,53 @@ fun IdentityListScreen(
                         ?.use { it.readText() }
                 }.getOrNull().orEmpty()
             }
-            if (raw.isBlank()) {
+            importRawJson(raw)
+        }
+    }
+
+    fun importFromClipboard() {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val clip = clipboard?.primaryClip
+        val raw = if (clip != null && clip.itemCount > 0) {
+            clip.getItemAt(0).coerceToText(context)?.toString().orEmpty()
+        } else {
+            ""
+        }
+        importRawJson(raw)
+    }
+
+    fun exportIdentities() {
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = app.repository.exportIdentitiesJson()
+                    val file = ShareCache.file(context, "pocket_weibo_identities.json")
+                    file.writeText(json)
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.provider",
+                        file
+                    )
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(
+                        Intent.createChooser(
+                            send,
+                            context.getString(R.string.identity_export_share_title)
+                        )
+                    )
+                }
+            }
+            if (result.isFailure) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.identity_import_fail),
-                    Toast.LENGTH_LONG
+                    context.getString(R.string.toast_export_fail),
+                    Toast.LENGTH_SHORT
                 ).show()
-                return@launch
             }
-            val outcome = withContext(Dispatchers.IO) {
-                runCatching { app.repository.importIdentitiesFromJson(raw) }.getOrNull()
-            }
-            Toast.makeText(
-                context,
-                if (outcome == null || !outcome.valid) {
-                    context.getString(R.string.identity_import_fail)
-                } else {
-                    context.getString(R.string.identity_import_done, outcome.imported, outcome.skipped)
-                },
-                Toast.LENGTH_LONG
-            ).show()
         }
     }
 
@@ -136,94 +175,16 @@ fun IdentityListScreen(
                 }
             },
             rightIcon = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onAddIdentity) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = stringResource(R.string.add_identity_cd),
-                            tint = WeiboOrange,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Box {
-                        IconButton(onClick = { showMenu = true }) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.identity_more_cd),
-                                tint = WeiboOrange,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        PocketDropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false },
-                            header = stringResource(R.string.identity_menu_header)
-                        ) {
-                            PocketMenuItem(
-                                text = stringResource(R.string.identity_menu_import),
-                                icon = Icons.Default.FileDownload,
-                                onClick = {
-                                    showMenu = false
-                                    importIdentitiesLauncher.launch(
-                                        arrayOf("application/json", "text/plain", "*/*")
-                                    )
-                                }
-                            )
-                            PocketMenuItem(
-                                text = stringResource(R.string.identity_menu_export),
-                                icon = Icons.Default.Share,
-                                onClick = {
-                                    showMenu = false
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) {
-                                            runCatching {
-                                                val json = app.repository.exportIdentitiesJson()
-                                                val file = ShareCache.file(
-                                                    context,
-                                                    "pocket_weibo_identities.json"
-                                                )
-                                                file.writeText(json)
-                                                val uri = FileProvider.getUriForFile(
-                                                    context,
-                                                    "${context.packageName}.provider",
-                                                    file
-                                                )
-                                                val send = Intent(Intent.ACTION_SEND).apply {
-                                                    type = "application/json"
-                                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                }
-                                                context.startActivity(
-                                                    Intent.createChooser(
-                                                        send,
-                                                        context.getString(
-                                                            R.string.identity_export_share_title
-                                                        )
-                                                    )
-                                                )
-                                            }
-                                        }
-                                        if (result.isFailure) {
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.toast_export_fail),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    }
-                                }
-                            )
-                            PocketMenuItem(
-                                text = stringResource(R.string.identity_menu_format),
-                                icon = Icons.Default.Info,
-                                onClick = {
-                                    showMenu = false
-                                    showFormatHelp = true
-                                }
-                            )
-                        }
-                    }
-                }
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = stringResource(R.string.add_identity_cd),
+                    tint = WeiboOrange,
+                    modifier = Modifier.size(24.dp)
+                )
+            },
+            onRightIconClick = {
+                importState = IdentityImportUiState.Idle
+                showAddSheet = true
             }
         )
 
@@ -251,16 +212,29 @@ fun IdentityListScreen(
         }
     }
 
-    if (showFormatHelp) {
-        AlertDialog(
-            onDismissRequest = { showFormatHelp = false },
-            title = { Text(stringResource(R.string.identity_batch_format_title)) },
-            text = { Text(stringResource(R.string.identity_batch_format_help)) },
-            confirmButton = {
-                TextButton(onClick = { showFormatHelp = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
+    if (showAddSheet) {
+        IdentityAddSheet(
+            importState = importState,
+            onDismissRequest = {
+                showAddSheet = false
+                importState = IdentityImportUiState.Idle
+            },
+            onCreateIdentity = {
+                showAddSheet = false
+                importState = IdentityImportUiState.Idle
+                onAddIdentity()
+            },
+            onPickImportFile = {
+                // Any file type so file managers never hide a .json document.
+                importIdentitiesLauncher.launch(arrayOf("*/*"))
+            },
+            onImportFromClipboard = { importFromClipboard() },
+            onResetImportState = { importState = IdentityImportUiState.Idle },
+            onExportIdentities = {
+                showAddSheet = false
+                importState = IdentityImportUiState.Idle
+                exportIdentities()
+            },
         )
     }
 

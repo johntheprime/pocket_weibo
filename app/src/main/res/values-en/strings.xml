@@ -912,20 +912,35 @@
     <string name="md_setting_surfaces">List / detail / comment surfaces</string>
     <string name="md_setting_export">Export settings</string>
     <string name="md_setting_full_backup">Full settings and advanced customizations are stored in uiPreferences in JSON / ZIP backups</string>
-    <string name="identity_more_cd">More identity actions</string>
-    <string name="identity_menu_header">Identity management</string>
-    <string name="identity_menu_import">Import identities from file…</string>
-    <string name="identity_menu_export">Export identity file…</string>
-    <string name="identity_menu_format">Import file format</string>
     <string name="identity_export_share_title">Share identity file</string>
-    <string name="identity_import_fail">Import failed: not a valid identity JSON file</string>
+    <string name="identity_import_fail">Not a valid identity JSON; check the example format and name field</string>
     <string name="identity_import_done">Imported %1$d identities, skipped %2$d</string>
-    <string name="identity_batch_format_title">Batch identity file format</string>
-    <string name="identity_batch_format_help">The JSON file may be a [ … ] array or an object { "identities": [ … ] } (version is optional). Each item accepts: name (required), avatarId, nationality, gender (MALE / FEMALE / OTHER), birthYear, deathYear, occupation, motto, famousWork, bio.
-
-avatarId: 1 male avatar, 2 female avatar, 3 unknown avatar; omitted, 0 or any other value uses the unknown avatar. Numeric ids in older exported files (version 1) are mapped to these three presets automatically.
-
-Example: [{"name":"Confucius","avatarId":1,"nationality":"China","occupation":"Philosopher"}]</string>
+    <string name="identity_add_sheet_title">Add identity</string>
+    <string name="identity_add_sheet_subtitle">Create one identity, or batch import several from a JSON file</string>
+    <string name="identity_add_action_new_title">New identity</string>
+    <string name="identity_add_action_new_desc">Fill in name, avatar, nationality, occupation and bio</string>
+    <string name="identity_add_action_import_title">Batch import identities</string>
+    <string name="identity_add_action_import_desc">Import several identities from a JSON file, with a format example</string>
+    <string name="identity_add_section_data">Identity data</string>
+    <string name="identity_add_action_export_title">Export identity file</string>
+    <string name="identity_add_action_export_desc">Save all identities as a JSON file for backup or batch editing</string>
+    <string name="identity_import_title">Batch import identities</string>
+    <string name="identity_import_subtitle">Prepare a JSON file and pick it below; blank entries and duplicate names (case-insensitive) are skipped automatically.</string>
+    <string name="identity_import_format_title">File format &amp; example</string>
+    <string name="identity_import_format_help">Accepts a [ … ] array or a { \"identities\": [ … ] } object; name is required, avatarId and other fields are optional.</string>
+    <string name="identity_import_avatar_hint">avatarId: 1 male avatar · 2 female avatar · 3 unknown avatar (omitted or 0 also uses unknown)</string>
+    <string name="identity_import_fields_hint">Other optional fields: nationality, gender (MALE / FEMALE / OTHER), birthYear, deathYear, occupation, motto, famousWork, bio</string>
+    <string name="identity_import_example_title">Example JSON</string>
+    <string name="identity_import_copy_example">Copy example</string>
+    <string name="identity_import_example_copied">Example JSON copied</string>
+    <string name="identity_import_example_label">Identity batch import example</string>
+    <string name="identity_import_example">[\n  {\"name\": \"Confucius\", \"avatarId\": 1, \"nationality\": \"China\", \"gender\": \"MALE\", \"occupation\": \"Philosopher\"},\n  {\"name\": \"Marie Curie\", \"avatarId\": 2, \"nationality\": \"Poland\", \"gender\": \"FEMALE\", \"occupation\": \"Physicist\"},\n  {\"name\": \"Anonymous\", \"avatarId\": 3, \"motto\": \"Keep learning\"}\n]</string>
+    <string name="identity_import_pick_file">Choose JSON file &amp; import</string>
+    <string name="identity_import_from_clipboard">Import JSON from clipboard</string>
+    <string name="identity_import_importing">Importing…</string>
+    <string name="identity_import_done_title">Import complete</string>
+    <string name="identity_import_failed_title">Import failed</string>
+    <string name="identity_import_done_action">Done</string>
     <string name="settings_chrome_tabs_section">Bottom tabs</string>
     <string name="settings_chrome_show_photo_tab">Show Photo tab</string>
     <string name="settings_chrome_show_photo_tab_desc">Hide the Photo tab from the bottom bar when off</string>

@@ -912,20 +912,35 @@
     <string name="md_setting_surfaces">列表 / 详情 / 评论配色</string>
     <string name="md_setting_export">导出设置</string>
     <string name="md_setting_full_backup">完整设置与高级自定义已写入 JSON / ZIP 备份的 uiPreferences</string>
-    <string name="identity_more_cd">更多身份操作</string>
-    <string name="identity_menu_header">身份管理</string>
-    <string name="identity_menu_import">从文件导入身份…</string>
-    <string name="identity_menu_export">导出身份文件…</string>
-    <string name="identity_menu_format">导入文件格式说明</string>
     <string name="identity_export_share_title">分享身份文件</string>
-    <string name="identity_import_fail">导入失败：文件不是有效的身份 JSON</string>
+    <string name="identity_import_fail">不是有效的身份 JSON；请对照示例检查格式与 name 字段</string>
     <string name="identity_import_done">已导入 %1$d 个身份，跳过 %2$d 个</string>
-    <string name="identity_batch_format_title">批量身份文件格式</string>
-    <string name="identity_batch_format_help">JSON 文件可以是 [ … ] 数组，也可以是 { "identities": [ … ] }（可省略 version）。每项可填：name（必填）、avatarId、nationality、gender（MALE / FEMALE / OTHER）、birthYear、deathYear、occupation、motto、famousWork、bio。
-
-avatarId：1 男性头像，2 女性头像，3 未知头像；省略、0 或其他值均使用未知头像。旧版导出文件（version 1）中的数字 ID 会自动映射到这三款头像。
-
-示例：[{"name":"孔子","avatarId":1,"nationality":"中国","occupation":"思想家"}]</string>
+    <string name="identity_add_sheet_title">添加身份</string>
+    <string name="identity_add_sheet_subtitle">新建单个身份，或从 JSON 文件批量导入</string>
+    <string name="identity_add_action_new_title">新建身份</string>
+    <string name="identity_add_action_new_desc">填写姓名、头像、国籍、职业与简介</string>
+    <string name="identity_add_action_import_title">批量导入身份</string>
+    <string name="identity_add_action_import_desc">从 JSON 文件一次导入多个身份，含格式示例</string>
+    <string name="identity_add_section_data">身份数据</string>
+    <string name="identity_add_action_export_title">导出身份文件</string>
+    <string name="identity_add_action_export_desc">将当前全部身份保存为 JSON 文件，便于备份或编辑后再导入</string>
+    <string name="identity_import_title">批量导入身份</string>
+    <string name="identity_import_subtitle">准备 JSON 文件后选择文件导入；空白项与重名（不区分大小写）会自动跳过。</string>
+    <string name="identity_import_format_title">文件格式与示例</string>
+    <string name="identity_import_format_help">支持 [ … ] 数组或 { \"identities\": [ … ] } 对象；name 必填，avatarId 与其他字段可选。</string>
+    <string name="identity_import_avatar_hint">avatarId：1 男性头像 · 2 女性头像 · 3 未知头像（省略或 0 也使用未知）</string>
+    <string name="identity_import_fields_hint">其他可选字段：nationality、gender（MALE / FEMALE / OTHER）、birthYear、deathYear、occupation、motto、famousWork、bio</string>
+    <string name="identity_import_example_title">示例 JSON</string>
+    <string name="identity_import_copy_example">复制示例</string>
+    <string name="identity_import_example_copied">示例 JSON 已复制</string>
+    <string name="identity_import_example_label">身份批量导入示例</string>
+    <string name="identity_import_example">[\n  {\"name\": \"孔子\", \"avatarId\": 1, \"nationality\": \"中国\", \"gender\": \"MALE\", \"occupation\": \"思想家\"},\n  {\"name\": \"居里夫人\", \"avatarId\": 2, \"nationality\": \"波兰\", \"gender\": \"FEMALE\", \"occupation\": \"物理学家\"},\n  {\"name\": \"无名氏\", \"avatarId\": 3, \"motto\": \"学而不厌\"}\n]</string>
+    <string name="identity_import_pick_file">选择 JSON 文件并导入</string>
+    <string name="identity_import_from_clipboard">从剪贴板导入 JSON</string>
+    <string name="identity_import_importing">正在导入…</string>
+    <string name="identity_import_done_title">导入完成</string>
+    <string name="identity_import_failed_title">导入失败</string>
+    <string name="identity_import_done_action">完成</string>
     <string name="settings_chrome_tabs_section">底部标签页</string>
     <string name="settings_chrome_show_photo_tab">显示图片页标签</string>
     <string name="settings_chrome_show_photo_tab_desc">关闭后底部标签栏不再显示图片页标签</string>
