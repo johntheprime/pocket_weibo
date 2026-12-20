@@ -18,6 +18,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 
+/**
+ * Returns the cached comments only when they were loaded for [requestedPostId]; otherwise
+ * `null` (loading) so a stale empty/non-empty list from the previously opened post is never
+ * rendered on the first frame after switching posts.
+ */
+internal fun commentsForRequestedPost(
+    requestedPostId: Long,
+    loadedPostId: Long?,
+    comments: List<CommentWithIdentity>?
+): List<CommentWithIdentity>? =
+    if (loadedPostId == requestedPostId) comments else null
+
 class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel() {
 
     private var activePostId: Long = 0L
@@ -35,6 +47,14 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
      */
     private val _comments = MutableStateFlow<List<CommentWithIdentity>?>(null)
     val comments: StateFlow<List<CommentWithIdentity>?> = _comments.asStateFlow()
+
+    /**
+     * Post id the current `_comments` value belongs to. The UI drops cached rows whose id does
+     * not match the requested post, because the Activity-scoped ViewModel can still hold the
+     * previous post's state on the first composition frame before `loadPost(newId)` runs.
+     */
+    private val _commentsPostId = MutableStateFlow<Long?>(null)
+    val commentsPostId: StateFlow<Long?> = _commentsPostId.asStateFlow()
 
     private val _reminders = MutableStateFlow<List<PostReminderEntity>>(emptyList())
     val reminders: StateFlow<List<PostReminderEntity>> = _reminders.asStateFlow()
@@ -59,25 +79,35 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
             // reloading the same post keeps its loaded rows visible while the flow refreshes.
             _post.value = null
             _comments.value = null
+            _commentsPostId.value = null
         }
         todoFiringJob = viewModelScope.launch {
             repository.observeLastReminderFirings().collect { firings ->
-                _todoLastFiredAt.value = firings.firstOrNull { it.postId == postId }?.lastFiredAtMillis
+                if (activePostId == postId) {
+                    _todoLastFiredAt.value = firings.firstOrNull { it.postId == postId }?.lastFiredAtMillis
+                }
             }
         }
         postRefreshJob = viewModelScope.launch {
             repository.allPosts.collect { posts ->
-                _post.value = posts.find { it.id == postId }
+                if (activePostId == postId) {
+                    _post.value = posts.find { it.id == postId }
+                }
             }
         }
         commentsJob = viewModelScope.launch {
             repository.getCommentsByPost(postId).collect { commentList ->
-                _comments.value = commentList
+                if (activePostId == postId) {
+                    _comments.value = commentList
+                    _commentsPostId.value = postId
+                }
             }
         }
         remindersJob = viewModelScope.launch {
             repository.observePostReminders().collect { all ->
-                _reminders.value = all.filter { it.postId == postId }
+                if (activePostId == postId) {
+                    _reminders.value = all.filter { it.postId == postId }
+                }
             }
         }
     }

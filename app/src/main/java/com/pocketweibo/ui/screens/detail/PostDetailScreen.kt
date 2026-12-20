@@ -186,9 +186,14 @@ fun PostDetailScreen(
         detailOpenedAt = SystemClock.elapsedRealtime()
     }
 
-    val post by viewModel.post.collectAsStateWithLifecycle()
+    val cachedPost by viewModel.post.collectAsStateWithLifecycle()
+    // Drop any rows cached for a previously opened post on the first frame after switching,
+    // before LaunchedEffect(postId) has had a chance to call loadPost(postId).
+    val post = cachedPost?.takeIf { it.id == postId }
     // F-122: null = comments not loaded for this post yet; never render the empty state for it.
-    val loadedComments by viewModel.comments.collectAsStateWithLifecycle()
+    val cachedComments by viewModel.comments.collectAsStateWithLifecycle()
+    val loadedCommentsPostId by viewModel.commentsPostId.collectAsStateWithLifecycle()
+    val loadedComments = commentsForRequestedPost(postId, loadedCommentsPostId, cachedComments)
     val comments = loadedComments.orEmpty()
     // F-069: hidden comments fold to the bottom of the list until the user restores them.
     val visibleComments = comments.filter { it.hiddenAt == 0L }

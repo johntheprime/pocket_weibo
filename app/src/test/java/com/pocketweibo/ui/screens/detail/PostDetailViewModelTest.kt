@@ -25,6 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,6 +92,41 @@ class PostDetailViewModelTest {
         assertEquals(listOf("first comment"), comments.map { it.content })
         assertNotNull(vm.post.value)
         assertEquals(postId, vm.post.value?.id)
+        assertEquals(postId, vm.commentsPostId.value)
+    }
+
+    @Test
+    fun staleEmptyCommentsFromPreviousPostAreHiddenForNewPost() = runBlocking {
+        val emptyPost = repo.insertPost(PostEntity(identityId = null, content = "no comments"))
+        val commentedPost = repo.insertPost(PostEntity(identityId = null, content = "has comment"))
+        repo.insertComment(CommentEntity(postId = commentedPost, identityId = null, content = "kept"))
+        val vm = createViewModel()
+
+        vm.loadPost(emptyPost)
+        withTimeout(5_000) { vm.comments.filterNotNull().first() }
+        assertEquals(emptyPost, vm.commentsPostId.value)
+        assertTrue(vm.comments.value!!.isEmpty())
+
+        // Opening the commented post composes one frame before LaunchedEffect calls
+        // loadPost(commentedPost). The cached empty list belongs to emptyPost and must not be
+        // treated as the new post's comments (which would flash the no-comment hint).
+        val beforeLoad = commentsForRequestedPost(
+            commentedPost,
+            vm.commentsPostId.value,
+            vm.comments.value
+        )
+        assertNull(beforeLoad)
+
+        vm.loadPost(commentedPost)
+        assertNull(vm.comments.value)
+        assertNull(vm.commentsPostId.value)
+        val loaded = withTimeout(5_000) { vm.comments.filterNotNull().first() }
+        assertEquals(listOf("kept"), loaded.map { it.content })
+        assertEquals(commentedPost, vm.commentsPostId.value)
+        assertFalse(
+            commentsForRequestedPost(commentedPost, vm.commentsPostId.value, vm.comments.value)
+                .isNullOrEmpty()
+        )
     }
 
     @Test
