@@ -40,8 +40,9 @@ import com.pocketweibo.ui.theme.SurfaceRole
 import com.pocketweibo.ui.theme.surfaceColorFor
 
 /**
- * F-122: the comment section header is symbol-only by default. A zero count is never rendered
- * in any presentation mode; symbol-only keeps the glyph and count in one shared capsule.
+ * F-122: the comment section header is symbol-only by default. In that mode the glyph and the
+ * optional count share one capsule, so they are vertically centred instead of looking cramped
+ * and bottom-heavy. A zero count is never rendered in any presentation mode.
  */
 @Composable
 internal fun CommentsHeader(commentCount: Int) {
@@ -57,6 +58,8 @@ internal fun CommentsHeader(commentCount: Int) {
     } else {
         header
     }
+    val iconTint = if (hasComments) colors.accent else colors.textTertiary
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -71,36 +74,66 @@ internal fun CommentsHeader(commentCount: Int) {
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (showIcon) {
-            Icon(
-                imageVector = Icons.Default.ChatBubbleOutline,
-                contentDescription = null,
-                tint = if (hasComments) colors.accent else colors.textTertiary,
-                modifier = Modifier.size(if (showTitle) 19.dp else 20.dp)
-            )
-        }
-        if (showIcon && showTitle) Spacer(modifier = Modifier.width(7.dp))
-        if (showTitle) {
-            Text(
-                text = header,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.textPrimary
-            )
-            if (hasComments) Spacer(modifier = Modifier.width(8.dp))
-        }
-        if (hasComments) {
+        if (showIcon && !showTitle) {
+            // Symbol-only: one balanced capsule keeps the glyph and count on the same baseline.
             Surface(
                 shape = RoundedCornerShape(50),
-                color = colors.accent.copy(alpha = 0.12f)
+                color = if (hasComments) colors.accent.copy(alpha = 0.12f)
+                else colors.textSecondary.copy(alpha = 0.10f)
             ) {
-                Text(
-                    text = commentCount.toString(),
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.accent,
-                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ChatBubbleOutline,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    if (hasComments) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = commentCount.toString(),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = iconTint
+                        )
+                    }
+                }
+            }
+        } else {
+            if (showIcon) {
+                Icon(
+                    imageVector = Icons.Default.ChatBubbleOutline,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(19.dp)
                 )
+            }
+            if (showIcon && showTitle) Spacer(modifier = Modifier.width(7.dp))
+            if (showTitle) {
+                Text(
+                    text = header,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary
+                )
+                if (hasComments) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = colors.accent.copy(alpha = 0.12f)
+                    ) {
+                        Text(
+                            text = commentCount.toString(),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.accent,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
             }
         }
     }
