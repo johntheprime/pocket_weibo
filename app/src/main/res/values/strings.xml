@@ -907,4 +907,19 @@ avatarId：1–12 为中性头像，13–22 为历史人物头像，0 为默认�
     <string name="settings_chrome_show_discover_tab">显示发现页标签</string>
     <string name="settings_chrome_show_discover_tab_desc">关闭后底部标签栏不再显示发现页标签；微博中的话题仍可正常打开</string>
     <string name="md_setting_tabs">底部标签页</string>
+    <string name="settings_presets_title">风格预设</string>
+    <string name="settings_presets_summary">生活 / 禅意 / 专注一键搭配</string>
+    <string name="settings_presets_page_desc">一键套用精心搭配的显示风格，应用后仍可在各分组继续微调。</string>
+    <string name="settings_preset_living_name">生活模式</string>
+    <string name="settings_preset_living_desc">温暖柔和：暖色卡片与评论、按钮带文字，信息完整而松弛。</string>
+    <string name="settings_preset_living_traits">暖色卡片 · 青苔评论 · 操作带文字 · 舒适密度</string>
+    <string name="settings_preset_zen_name">禅意模式</string>
+    <string name="settings_preset_zen_desc">留白安静：隐藏头像与时间、仅图标操作、沉浸图片与紧凑发现页。</string>
+    <string name="settings_preset_zen_traits">隐藏头像时间 · 仅图标操作 · 纯色卡片 · 紧凑布局</string>
+    <string name="settings_preset_focus_name">专注模式</string>
+    <string name="settings_preset_focus_desc">文字优先：隐藏头像与操作栏、收起图片页标签、菜单仅图标。</string>
+    <string name="settings_preset_focus_traits">纯文字卡片 · 收起图片页 · 仅图标菜单 · 晴空评论</string>
+    <string name="settings_presets_apply">应用此预设</string>
+    <string name="settings_presets_applied">已应用预设，可继续微调</string>
+    <string name="settings_presets_reset">恢复默认样式</string>
 </resources>

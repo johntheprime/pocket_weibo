@@ -11,16 +11,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChatBubbleOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restore
@@ -28,7 +23,6 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,12 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.R
-import com.pocketweibo.data.prefs.ActionButtonStyle
 import com.pocketweibo.data.prefs.AppearanceMode
 import com.pocketweibo.data.prefs.ShakeReminderSettings
 import com.pocketweibo.data.prefs.ThemeIds
 import com.pocketweibo.data.prefs.UiPreferences
-import com.pocketweibo.data.prefs.UiStyle
 import com.pocketweibo.reminder.PostReminderCalendarSync
 import com.pocketweibo.ui.components.WeiboTitleBar
 import com.pocketweibo.ui.settings.SettingsChoice
@@ -136,6 +128,7 @@ internal fun SettingsHomeScreen(
                 onOpenPostDetail = { onOpenPage(PAGE_POST_DETAIL) },
                 onOpenDiscover = { onOpenPage(PAGE_DISCOVER) },
                 onOpenSurface = { onOpenPage(PAGE_SURFACE) },
+                onOpenPresets = { onOpenPage(PAGE_PRESETS) },
                 onOpenComposeBack = { onOpenPage(PAGE_COMPOSE_BACK) },
                 onOpenDiagnostic = { onOpenPage(PAGE_DIAGNOSTIC) }
             )

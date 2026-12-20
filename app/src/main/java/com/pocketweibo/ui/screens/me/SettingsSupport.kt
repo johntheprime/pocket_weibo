@@ -30,6 +30,7 @@ internal const val PAGE_DISCOVER = "discover"
 internal const val PAGE_COMPOSE_BACK = "compose_back"
 internal const val PAGE_DIAGNOSTIC = "diagnostic"
 internal const val PAGE_SURFACE = "surface"
+internal const val PAGE_PRESETS = "presets"
 
 internal fun queryDisplayName(context: Context, uri: Uri): String? {
     if (uri.scheme != android.content.ContentResolver.SCHEME_CONTENT) {

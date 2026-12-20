@@ -101,7 +101,9 @@ granular tweaks.** The design resolves this with progressive disclosure rather t
 | | Automatic text backup | Nav, summary = cadence → Auto backup page |
 | | Restore reminders & schedules | Nav → file picker (existing action) |
 | | Storage | Nav, summary = usage/cache → Storage page |
-| **Advanced** (collapsed) | Post card style | Nav, value = button style → Post card style page |
+| **Advanced** (collapsed) | Style presets | Nav → Style presets page (Living / Zen / Focus bundles) |
+| | List & comment colors | Nav → Surface color page (list / detail / comment tints) |
+| | Post card style | Nav, value = button style → Post card style page |
 | | Compose · when going back | Nav, value = current action → Compose back page |
 | | Diagnostic log | Nav, value = on/off → Diagnostic log page |
 | **About** | App info block | `Custom` info block with version, description, authors |
@@ -134,7 +136,9 @@ calls; pages are separated by responsibility to respect the 500-line file budget
 | `calendar` | System calendar | `SettingsReminderPages.kt` | Runtime calendar permission request, backfill, partial-failure toast, disable removes events |
 | `auto_backup` | Automatic text backup | `SettingsDataPages.kt` | Last backup day, 3-day slot listing, per-slot decrypt/share, decrypt-from-file |
 | `storage` | Storage | `SettingsDataPages.kt` | Measure data/cache on IO, clear cache, re-measure |
-| `post_style` | Post card style | `SettingsAdvancedPages.kt` | Element toggles, action toggles, button presentation, reset to defaults |
+| `presets` | Style presets | `SettingsPresetsPage.kt` | Curated `UiStyle` bundles (living / zen / focus) applied as editable starting points |
+| `surface` | List & comment colors | `SettingsSurfacePage.kt` | Independent `SurfaceTone` for post list, detail and comment cards (AUTO = theme-derived distinct tints) |
+| `post_style` | Post card style | `SettingsAdvancedPages.kt` | Element toggles, action toggles, button presentation, per-group reset |
 | `chrome` | Interface & navigation | `SettingsChromePage.kt` | Bottom tab style; Photo/Discover tab visibility; Home title/search/quick-access/more visibility; Home title default/app name/custom text; per-group reset |
 | `compose_back` | Compose back behavior | `SettingsAdvancedPages.kt` | Discard / Ask first / Save draft |
 | `diagnostic` | Diagnostic log | `SettingsAdvancedPages.kt` | Capture toggle + buffer sync, export text file, clear buffer |

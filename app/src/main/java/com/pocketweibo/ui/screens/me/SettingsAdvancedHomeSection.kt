@@ -8,8 +8,9 @@ import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.runtime.Composable
@@ -39,6 +40,7 @@ internal fun AdvancedHomeSection(
     onOpenPostDetail: () -> Unit,
     onOpenDiscover: () -> Unit,
     onOpenSurface: () -> Unit,
+    onOpenPresets: () -> Unit,
     onOpenComposeBack: () -> Unit,
     onOpenDiagnostic: () -> Unit,
 ) {
@@ -79,6 +81,13 @@ internal fun AdvancedHomeSection(
         )
         SettingsGroupCard(
             listOf(
+                SettingsItem.Nav(
+                    key = "presets",
+                    title = stringResource(R.string.settings_presets_title),
+                    summary = stringResource(R.string.settings_presets_summary),
+                    icon = Icons.Default.Style,
+                    onClick = onOpenPresets
+                ),
                 SettingsItem.Nav(
                     key = "surface_colors",
                     title = stringResource(R.string.settings_surface_title),
@@ -171,7 +180,7 @@ internal fun AdvancedHomeSection(
                     }
                 )
             ),
-            modifier = Modifier.padding(top = 12.dp)
+            modifier = androidx.compose.ui.Modifier.padding(top = 12.dp)
         )
     }
 }

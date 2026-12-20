@@ -907,4 +907,19 @@ avatarId：1–12 為中性頭像，13–22 為歷史人物頭像，0 為預設�
     <string name="settings_chrome_show_discover_tab">顯示發現頁標籤</string>
     <string name="settings_chrome_show_discover_tab_desc">關閉後底部標籤列不再顯示發現頁標籤；微博中的話題仍可正常開啟</string>
     <string name="md_setting_tabs">底部標籤頁</string>
+    <string name="settings_presets_title">風格預設</string>
+    <string name="settings_presets_summary">生活 / 禪意 / 專注一鍵搭配</string>
+    <string name="settings_presets_page_desc">一鍵套用精心搭配的顯示風格，套用後仍可在各分組繼續微調。</string>
+    <string name="settings_preset_living_name">生活模式</string>
+    <string name="settings_preset_living_desc">溫暖柔和：暖色卡片與留言、按鈕帶文字，資訊完整而從容。</string>
+    <string name="settings_preset_living_traits">暖色卡片 · 青苔留言 · 操作帶文字 · 舒適密度</string>
+    <string name="settings_preset_zen_name">禪意模式</string>
+    <string name="settings_preset_zen_desc">留白安靜：隱藏頭像與時間、僅圖示操作、沉浸圖片與緊湊發現頁。</string>
+    <string name="settings_preset_zen_traits">隱藏頭像時間 · 僅圖示操作 · 純色卡片 · 緊湊版面</string>
+    <string name="settings_preset_focus_name">專注模式</string>
+    <string name="settings_preset_focus_desc">文字優先：隱藏頭像與操作列、收起圖片頁標籤、選單僅圖示。</string>
+    <string name="settings_preset_focus_traits">純文字卡片 · 收起圖片頁 · 僅圖示選單 · 晴空留言</string>
+    <string name="settings_presets_apply">套用此預設</string>
+    <string name="settings_presets_applied">已套用預設，可繼續微調</string>
+    <string name="settings_presets_reset">恢復預設樣式</string>
 </resources>

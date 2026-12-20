@@ -907,4 +907,19 @@ Example: [{"name":"Confucius","avatarId":13,"nationality":"China","occupation":"
     <string name="settings_chrome_show_discover_tab">Show Discover tab</string>
     <string name="settings_chrome_show_discover_tab_desc">Hide the Discover tab from the bottom bar when off; hashtags still open from posts</string>
     <string name="md_setting_tabs">Bottom tabs</string>
+    <string name="settings_presets_title">Style presets</string>
+    <string name="settings_presets_summary">Living / Zen / Focus bundles</string>
+    <string name="settings_presets_page_desc">Apply a curated display bundle in one tap; you can still fine-tune every group afterwards.</string>
+    <string name="settings_preset_living_name">Living mode</string>
+    <string name="settings_preset_living_desc">Warm and relaxed: cozy surfaces, labeled actions and the full card layout.</string>
+    <string name="settings_preset_living_traits">Warm surfaces · Sage comments · Labeled actions · Comfortable density</string>
+    <string name="settings_preset_zen_name">Zen mode</string>
+    <string name="settings_preset_zen_desc">Calm and spacious: no avatars or times, icon-only actions, immersive photos and a compact Discover page.</string>
+    <string name="settings_preset_zen_traits">Hidden avatar &amp; time · Icon-only actions · Plain surfaces · Compact layout</string>
+    <string name="settings_preset_focus_name">Focus mode</string>
+    <string name="settings_preset_focus_desc">Text first: no avatars or action row, Photo tab hidden and icon-only menus.</string>
+    <string name="settings_preset_focus_traits">Text-first cards · Photo tab hidden · Icon-only menu · Sky comments</string>
+    <string name="settings_presets_apply">Apply preset</string>
+    <string name="settings_presets_applied">Preset applied — customize further anytime</string>
+    <string name="settings_presets_reset">Restore default style</string>
 </resources>
