@@ -2,6 +2,7 @@ package com.pocketweibo.data.repository
 
 import android.content.Context
 import androidx.room.withTransaction
+import com.pocketweibo.data.backup.BackupExportSelection
 import com.pocketweibo.data.local.AppDatabase
 import com.pocketweibo.data.backup.ZipSafety
 import kotlinx.coroutines.flow.flatMapLatest
@@ -140,11 +141,20 @@ class WeiboRepository(
     suspend fun rescheduleAllIdentitySchedulesFromDb() = identityDelegate.rescheduleAllIdentitySchedulesFromDb()
 
     // Backup / export delegates.
-    suspend fun exportAllData(): String = backupExporter.exportAllData()
+    suspend fun exportAllData(
+        selection: BackupExportSelection = BackupExportSelection.All
+    ): String = backupExporter.exportAllData(selection)
     suspend fun exportTextOnlyForAutoBackup(): String = backupExporter.exportTextOnlyForAutoBackup()
-    suspend fun exportAllDataZip(): File = backupExporter.exportAllDataZip()
-    suspend fun exportAllDataZipTo(uri: Uri): Boolean = backupExporter.exportAllDataZipTo(uri)
-    suspend fun exportAllDataToMarkdown(): String = backupExporter.exportAllDataToMarkdown()
+    suspend fun exportAllDataZip(
+        selection: BackupExportSelection = BackupExportSelection.All
+    ): File = backupExporter.exportAllDataZip(selection)
+    suspend fun exportAllDataZipTo(
+        uri: Uri,
+        selection: BackupExportSelection = BackupExportSelection.All
+    ): Boolean = backupExporter.exportAllDataZipTo(uri, selection)
+    suspend fun exportAllDataToMarkdown(
+        selection: BackupExportSelection = BackupExportSelection.All
+    ): String = backupExporter.exportAllDataToMarkdown(selection)
     suspend fun importData(jsonString: String): Boolean = backupImporter.importData(jsonString)
     suspend fun importData(jsonString: String, override: Boolean): Boolean = backupImporter.importData(jsonString, override)
     suspend fun importBackupFromUri(uri: Uri, override: Boolean): Boolean = backupImporter.importBackupFromUri(uri, override)

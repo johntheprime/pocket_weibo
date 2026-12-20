@@ -79,8 +79,8 @@ Every new entity column must be written by **both** exporters and read by `postF
 
 ### Full JSON export (`exportAllData` / `importData`)
 
-- Single UTF-8 JSON object. **`version`: `6`** (since 3.96.0; `1`–`5` still import).
-- Top-level keys: `identities`, `posts`, `comments`, `postReminders`, `identitySchedules`, `postReminderFirings`, `topicAliases`, `topicExclusions`, `uiPreferences`, `exportedAt`, `version`.
+- Single UTF-8 JSON object. **`version`: `7`** (since 3.110.0; `1`–`6` still import).
+- Top-level keys: `identities`, `posts`, `comments`, `postReminders`, `identitySchedules`, `postReminderFirings`, `topicAliases`, `topicExclusions`, `uiPreferences`, `exportedAt`, `version`. With the F-117 content picker (`BackupExportSelection`) excluded sections are omitted; such exports add `"partial": true` and `"included": [...]`. Partial imports always merge (never clear omitted data), even when Replace is requested.
 - **Posts:** `id`, `identityId` (nullable), `content` (may be empty for image-only posts), `imageUris`, `audioPath`, `extrasJson`, `createdAt`, `likeCount`, `commentCount`, `isLiked`, **`isPinned`** (since v4; missing → `false`), `todoDoneAt` (epoch millis or `null`; older files may omit it).
   - `imageUris` — JSON array of paths relative to `filesDir`, e.g. `["post_attachments/12/0.jpg"]`, or legacy comma-separated values. Images over ~1.5 MB may have been re-encoded to JPEG at publish time unless **本帖原图 / Original files for this post** was on.
   - `extrasJson` — JSON object string, default `{}`, reserved for future fields. Older backups may carry a legacy `location` key (no longer written). Importers should preserve unknown keys when merging.
@@ -90,12 +90,12 @@ Every new entity column must be written by **both** exporters and read by `postF
 - **`identitySchedules`** (since v5): `id`, `identityId`, `hour`, `minute`, `daysOfWeek`, `enabled`. Duplicates (same identity, time and days) are skipped.
 - **`postReminderFirings`:** delivered-notification history (`postId`, `reminderId` nullable, `scheduledForMillis`, `firedAtMillis`, `repeatRule`) used by the TODO list.
 - **`topicAliases`** (`fromKey`, `toKey`) and **`topicExclusions`** (`topicKey`, `postId`), keys lower-cased.
-- **`uiPreferences`** (since v6, F-103): `version` (`1`), `themeId`, `appearanceMode`, `dynamicColor`, `feedThumbnails`, `uiFontScalePercent`, `postFontScalePercent`, `orientationMode`, `composeBackAction`, `shakeReminder` (`eveningHour`, `eveningMinute`, `morningHour`, `morningMinute`), `uiStyle` (`version`, `postCard` boolean visibility fields + `actionButtonStyle`, `chrome` tab style/home title/search/menu visibility + `homeTitleMode`/`homeCustomTitle`, `photo` layout + author/time/caption/image-count visibility, `postDetail` header/action visibility + action/menu icon-text modes + first-comment CTA style, `discover` density + topic meta/span/year-header + todo dot/reason/footer visibility, plus future nested groups). All fields are optional on import and overlaid onto the current configuration (missing/invalid keeps current/default; unknown keys ignored). Old backups without `uiPreferences` leave current UI preferences unchanged.
+- **`uiPreferences`** (since v6, F-103; **`version`: `2`** since F-117): `themeId`, `appearanceMode`, `dynamicColor`, `feedThumbnails`, `uiFontScalePercent`, `postFontScalePercent`, `orientationMode`, `composeBackAction`, `shakeReminder` (`eveningHour`, `eveningMinute`, `morningHour`, `morningMinute`), `uiStyle` (`version`, `postCard` + `actionButtonStyle`, `chrome` tab style/home title/search/menu visibility + `homeTitleMode`/`homeCustomTitle`, `photo` layout + visibility, `postDetail` visibility + icon-text modes + first-comment CTA style, `discover` density + visibility, `surface` tints), plus since v2 `languageCode`, `calendarSyncEnabled`, `diagnosticLogCapture`, `exportSettings` (`headerAppName`, `footerAppName`, `pngResolution`, `showAuthor`, `timeFormat`). All fields are optional on import and overlaid onto the current configuration (missing/invalid keeps current/default; unknown keys ignored). Old backups without `uiPreferences` leave current UI preferences unchanged.
 - JSON alone contains no binary media; paths only resolve on the same device or after a ZIP restore.
 
 ### Automatic text backup (`AutoDailyBackup`)
 
-- Text-only JSON, `kind: "pocket_weibo_text_auto_backup"`, **`version`: `5`** (since 3.96.0; `1`–`4` still import).
+- Text-only JSON, `kind: "pocket_weibo_text_auto_backup"`, **`version`: `6`** (since 3.110.0; `1`–`5` still import).
 - Keys: `kind`, `exportedAt`, `version`, `identities` (no `customAvatarUri`), `posts` (empty `imageUris`), `comments`, `postReminders`, `identitySchedules` (since v4), `postReminderFirings`, `topicAliases`, `topicExclusions`, `uiPreferences` (since v5, same object as full export).
 - Encrypted with AES-256-GCM (`PWB1` header) under `filesDir/auto_text_backups/`, one file per day, newest **3** days kept. The key is derived from `ANDROID_ID` + package name, so files only decrypt on the same device and signing key; with no `ANDROID_ID` the backup is skipped (fail closed). Key strategy is an open decision — see REVIEW.md §5.
 
@@ -115,7 +115,7 @@ All appearance and UI customization preferences are user configuration and **mus
 - **Both exporters required:** any new appearance/UI customization field must be added to `UiConfigSnapshot`, encoded by `UiConfigBackupCodec.encode`, and written under `uiPreferences` by **both** `exportAllData()` (full JSON + ZIP `data.json`) and `exportTextOnlyForAutoBackup()` (`.pwb`). Missing one path is a backup bug.
 - **Additive, tolerant compatibility:** new fields are optional on import. `UiConfigBackupCodec.decode(current, json)` starts from the current configuration and overlays only known fields present in the backup; missing, wrong-typed or out-of-range values keep the current/default (normalized) value; unknown keys are ignored and `version` never fails the import. Old backups (`< v6` full / `< v5` auto, or objects missing new fields) must keep importing without resetting unrelated preferences. Renaming/redefining a key requires a new version + legacy read path — never reuse a key with changed meaning. New style fields in `UiStyleCodec` must default to preserving the current appearance and stay additive inside `ui_style_v1` unless an incompatible change bumps the key.
 - **Apply timing:** preferences are restored only after the import DB transaction commits and side effects run; failed imports leave UI preferences unchanged. UI preference restore is best-effort logged via `DiagnosticLog` and does not roll back imported content.
-- **Scope:** theme, appearance mode, dynamic color, feed thumbnails, UI/post font scale, orientation, compose back action, shake reminder times, and all `UiStyle` sections (`postCard`, `chrome`, future nested groups). Device-level locale/diagnostic capture are not included; if product later decides to back them up, add them to the same snapshot with the same additive rules.
+- **Scope (since F-117):** theme, appearance mode, dynamic color, feed thumbnails, UI/post font scale, orientation, compose back action, shake reminder times, all `UiStyle` sections, language, calendar sync, diagnostic capture and all single-post export settings (`exportSettings`). Export content selection and format are independent: ZIP / JSON / Markdown are formats, while posts / comments / identities / reminders / settings are content sections; Markdown renders the selected sections for reading and is not importable.
 - **Tests required:** pure codec tests (round-trip every field, partial/unknown/overflow/invalid values, missing object keeps current) and repository backup tests (full export + auto backup include and restore; legacy backup without `uiPreferences` leaves prefs untouched) — see `UiStyleTest`, `UiConfigBackupCodecTest`, `UiConfigBackupRepositoryTest`; `StringParityTest` still guards all new strings.
 
 ### Timer-only restore
@@ -124,7 +124,7 @@ Settings → **从备份恢复提醒与定时 / Restore reminders & schedules** 
 
 ### Markdown export
 
-Human-readable only, with an attached-image count per post; no media files.
+Human-readable only, honoring the selected content sections (identities, posts with optional comments, reminders/schedules, settings summary); no media files.
 
 ### Schema notes
 

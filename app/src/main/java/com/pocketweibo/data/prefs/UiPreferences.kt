@@ -339,6 +339,14 @@ object UiPreferences {
             shakeMorningHour = (prefs[KEY_SHAKE_MO_H] ?: 9).coerceIn(0, 23),
             shakeMorningMinute = (prefs[KEY_SHAKE_MO_M] ?: 0).coerceIn(0, 59),
             uiStyle = UiStyleCodec.decode(prefs[KEY_UI_STYLE]),
+            languageCode = UiConfigBackupCodec.normalizeLanguageCode(prefs[KEY_APP_LANGUAGE]),
+            calendarSyncEnabled = prefs[KEY_CALENDAR_SYNC_ENABLED] == true,
+            diagnosticLogCapture = prefs[KEY_DIAGNOSTIC_LOG_CAPTURE] == true,
+            exportHeaderAppName = prefs[KEY_EXPORT_HEADER_APP_NAME] ?: true,
+            exportFooterAppName = prefs[KEY_EXPORT_FOOTER_APP_NAME] == true,
+            exportPngResolution = PngResolution.fromStorage(prefs[KEY_EXPORT_PNG_RESOLUTION]).storageValue,
+            exportShowAuthor = prefs[KEY_EXPORT_SHOW_AUTHOR] ?: true,
+            exportTimeFormat = ExportTimeFormat.fromStorage(prefs[KEY_EXPORT_TIME_FORMAT]).storageValue,
         )
     }
 
@@ -346,6 +354,8 @@ object UiPreferences {
     suspend fun restoreUiConfig(context: Context, config: UiConfigSnapshot) {
         val orientation = normalizeOrientationMode(config.orientationMode)
         val style = config.uiStyle
+        val language = UiConfigBackupCodec.normalizeLanguageCode(config.languageCode)
+        val previousLanguage = getLanguageCode(context)
         context.uiPreferencesDataStore.edit { prefs ->
             prefs[KEY_THEME_ID] = ThemeIds.normalize(config.themeId)
             prefs[KEY_APPEARANCE_MODE] = AppearanceMode.normalize(config.appearanceMode)
@@ -360,11 +370,25 @@ object UiPreferences {
             prefs[KEY_SHAKE_MO_H] = config.shakeMorningHour.coerceIn(0, 23)
             prefs[KEY_SHAKE_MO_M] = config.shakeMorningMinute.coerceIn(0, 59)
             prefs[KEY_UI_STYLE] = UiStyleCodec.encode(style)
+            prefs[KEY_APP_LANGUAGE] = language
+            prefs[KEY_CALENDAR_SYNC_ENABLED] = config.calendarSyncEnabled
+            prefs[KEY_DIAGNOSTIC_LOG_CAPTURE] = config.diagnosticLogCapture
+            prefs[KEY_EXPORT_HEADER_APP_NAME] = config.exportHeaderAppName
+            prefs[KEY_EXPORT_FOOTER_APP_NAME] = config.exportFooterAppName
+            prefs[KEY_EXPORT_PNG_RESOLUTION] =
+                PngResolution.fromStorage(config.exportPngResolution).storageValue
+            prefs[KEY_EXPORT_SHOW_AUTHOR] = config.exportShowAuthor
+            prefs[KEY_EXPORT_TIME_FORMAT] =
+                ExportTimeFormat.fromStorage(config.exportTimeFormat).storageValue
         }
         writeOrientationMirror(context, orientation)
+        writeLanguageMirror(context, language)
+        if (previousLanguage != language) {
+            runCatching { applyLanguageCode(language) }
+        }
     }
 
-    /** F-115: restores every preference on Settings → Display & Reading to its default. */
+    /** F-111: restores every preference on Settings → Display & Reading to its default. */
     suspend fun resetDisplaySettings(context: Context) {
         context.uiPreferencesDataStore.edit { prefs ->
             prefs[KEY_FEED_THUMBNAILS] = true

@@ -154,14 +154,18 @@ internal class RepositoryBackupImporter(
     ): Boolean {
         var sideEffects: BackupImportCodec.ClearSideEffects? = null
         var uiConfigJson: JSONObject? = null
+        var partialBackup = false
         return try {
             // Roadmap P0 / REVIEW-3 §1.2: all DB writes are atomic; file and alarm side effects
             // of the clear run only after the transaction has committed.
             database.withTransaction {
             val json = JSONObject(jsonString.trim().trimStart('\uFEFF'))
             uiConfigJson = json.optJSONObject(UiConfigBackupCodec.JSON_KEY)
+            // F-111: partial exports must never wipe sections they did not include.
+            partialBackup = json.optBoolean("partial", false)
+            val replace = override && !partialBackup
 
-            if (override) {
+            if (replace) {
                 if (!skipClearOnOverride) sideEffects = codec.clearAllRows()
                 if (json.has("identities")) {
                     val identitiesArray = json.getJSONArray("identities")
@@ -399,7 +403,7 @@ internal class RepositoryBackupImporter(
             }
 
             }
-            if (override) {
+            if (override && !partialBackup) {
                 sideEffects?.let { codec.applyClearSideEffects(it) }
                 swapMediaTrees(replaceMediaFrom)
             }

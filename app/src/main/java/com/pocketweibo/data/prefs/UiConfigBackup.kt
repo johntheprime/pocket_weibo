@@ -1,5 +1,7 @@
 package com.pocketweibo.data.prefs
 
+import com.pocketweibo.data.export.ExportTimeFormat
+import com.pocketweibo.data.export.PngResolution
 import org.json.JSONObject
 
 /**
@@ -24,6 +26,15 @@ data class UiConfigSnapshot(
     val shakeMorningHour: Int = 9,
     val shakeMorningMinute: Int = 0,
     val uiStyle: UiStyle = UiStyle.Default,
+    // F-111: remaining app settings live in the same portable snapshot.
+    val languageCode: String = "system",
+    val calendarSyncEnabled: Boolean = false,
+    val diagnosticLogCapture: Boolean = false,
+    val exportHeaderAppName: Boolean = true,
+    val exportFooterAppName: Boolean = false,
+    val exportPngResolution: String = PngResolution.DEFAULT.storageValue,
+    val exportShowAuthor: Boolean = true,
+    val exportTimeFormat: String = ExportTimeFormat.DEFAULT.storageValue,
 ) {
     companion object {
         val Default = UiConfigSnapshot()
@@ -33,7 +44,8 @@ data class UiConfigSnapshot(
 /** Versioned, tolerant JSON codec for [UiConfigSnapshot] inside backup files. */
 object UiConfigBackupCodec {
     const val JSON_KEY = "uiPreferences"
-    const val VERSION = 1
+    /** v2 (F-111): adds surface tints, hidden tabs, export settings, language and sync flags. */
+    const val VERSION = 2
     private const val STYLE_VERSION = 1
 
     fun encode(snapshot: UiConfigSnapshot): JSONObject = JSONObject().apply {
@@ -56,6 +68,19 @@ object UiConfigBackupCodec {
             }
         )
         put("uiStyle", encodeStyle(snapshot.uiStyle))
+        put("languageCode", normalizeLanguageCode(snapshot.languageCode))
+        put("calendarSyncEnabled", snapshot.calendarSyncEnabled)
+        put("diagnosticLogCapture", snapshot.diagnosticLogCapture)
+        put(
+            "exportSettings",
+            JSONObject().apply {
+                put("headerAppName", snapshot.exportHeaderAppName)
+                put("footerAppName", snapshot.exportFooterAppName)
+                put("pngResolution", PngResolution.fromStorage(snapshot.exportPngResolution).storageValue)
+                put("showAuthor", snapshot.exportShowAuthor)
+                put("timeFormat", ExportTimeFormat.fromStorage(snapshot.exportTimeFormat).storageValue)
+            }
+        )
     }
 
     /**
@@ -67,6 +92,7 @@ object UiConfigBackupCodec {
         if (json == null) return current
         val shake = json.optJSONObject("shakeReminder")
         val style = json.optJSONObject("uiStyle")
+        val export = json.optJSONObject("exportSettings")
         return UiConfigSnapshot(
             themeId = ThemeIds.normalize(json.stringOr("themeId", current.themeId)),
             appearanceMode = AppearanceMode.normalize(
@@ -95,7 +121,34 @@ object UiConfigBackupCodec {
             shakeMorningMinute = (shake?.intOr("morningMinute", current.shakeMorningMinute)
                 ?: current.shakeMorningMinute).coerceIn(0, 59),
             uiStyle = decodeStyle(current.uiStyle, style),
+            languageCode = json.stringOr("languageCode", current.languageCode)
+                ?.let(::normalizeLanguageCode) ?: current.languageCode,
+            calendarSyncEnabled = json.boolOr("calendarSyncEnabled", current.calendarSyncEnabled),
+            diagnosticLogCapture = json.boolOr("diagnosticLogCapture", current.diagnosticLogCapture),
+            exportHeaderAppName = export?.boolOr("headerAppName", current.exportHeaderAppName)
+                ?: current.exportHeaderAppName,
+            exportFooterAppName = export?.boolOr("footerAppName", current.exportFooterAppName)
+                ?: current.exportFooterAppName,
+            exportPngResolution = if (export?.has("pngResolution") == true) {
+                PngResolution.fromStorage(export.stringOr("pngResolution", current.exportPngResolution))
+                    .storageValue
+            } else {
+                current.exportPngResolution
+            },
+            exportShowAuthor = export?.boolOr("showAuthor", current.exportShowAuthor)
+                ?: current.exportShowAuthor,
+            exportTimeFormat = if (export?.has("timeFormat") == true) {
+                ExportTimeFormat.fromStorage(export.stringOr("timeFormat", current.exportTimeFormat))
+                    .storageValue
+            } else {
+                current.exportTimeFormat
+            },
         )
+    }
+
+    fun normalizeLanguageCode(value: String?): String = when (value) {
+        "zh", "zh-TW", "en" -> value
+        else -> "system"
     }
 
     private fun encodeStyle(style: UiStyle): JSONObject = JSONObject().apply {

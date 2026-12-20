@@ -68,6 +68,14 @@ class UiConfigBackupCodecTest {
                 comment = SurfaceTone.ROSE,
             ),
         ),
+        languageCode = "en",
+        calendarSyncEnabled = true,
+        diagnosticLogCapture = true,
+        exportHeaderAppName = false,
+        exportFooterAppName = true,
+        exportPngResolution = "1620",
+        exportShowAuthor = false,
+        exportTimeFormat = "date",
     )
 
     @Test
@@ -193,6 +201,23 @@ class UiConfigBackupCodecTest {
         assertTrue(decoded.uiStyle.discover.showTopicMeta)
         assertFalse(decoded.uiStyle.discover.showTodoFooter)
         assertEquals(SurfaceStyle(), decoded.uiStyle.surface)
+        assertEquals("system", decoded.languageCode)
+        assertTrue(decoded.exportHeaderAppName)
+        assertFalse(decoded.exportFooterAppName)
+        assertEquals("2160", decoded.exportPngResolution)
+        assertEquals("full", decoded.exportTimeFormat)
+    }
+
+    @Test
+    fun partialBackupKeepsCurrentNewSettingsWhenAbsent() {
+        val current = richSnapshot()
+        val decoded = UiConfigBackupCodec.decode(current, JSONObject().put("themeId", "pine"))
+        assertEquals("pine", decoded.themeId)
+        assertEquals(current.languageCode, decoded.languageCode)
+        assertEquals(current.calendarSyncEnabled, decoded.calendarSyncEnabled)
+        assertEquals(current.exportPngResolution, decoded.exportPngResolution)
+        assertEquals(current.exportTimeFormat, decoded.exportTimeFormat)
+        assertEquals(current.uiStyle.surface, decoded.uiStyle.surface)
     }
 
     @Test

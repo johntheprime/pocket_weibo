@@ -3,6 +3,7 @@ package com.pocketweibo.data.repository
 import android.content.Context
 import android.net.Uri
 import com.pocketweibo.R
+import com.pocketweibo.data.backup.BackupExportSelection
 import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.data.local.dao.IdentityScheduleDao
 import com.pocketweibo.data.local.dao.CommentDao
@@ -31,6 +32,9 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+
+internal const val EXPORT_VERSION = 7
+internal const val AUTO_BACKUP_VERSION = 6
 
 internal class RepositoryBackupExporter(
     private val identityDao: IdentityDao,
@@ -75,89 +79,103 @@ internal class RepositoryBackupExporter(
         }
     }
 
-    suspend fun exportAllData(): String {
-        val identities = identityDao.getAllIdentities().first()
-        val posts = postDao.getAllPosts().first()
-        val comments = mutableListOf<CommentWithIdentity>()
-        
-        posts.forEach { post ->
-            comments.addAll(commentDao.getCommentsByPostNoAuth(post.id).first())
-        }
+    suspend fun exportAllData(
+        selection: BackupExportSelection = BackupExportSelection.All
+    ): String {
+        val identities = if (selection.identities) identityDao.getAllIdentities().first() else emptyList()
+        val posts = if (selection.posts) postDao.getAllPosts().first() else emptyList()
+        val comments = if (selection.comments) commentDao.listAllForBackup() else emptyList()
 
         val json = JSONObject()
-        
-        val identitiesArray = JSONArray()
-        identities.forEach { identity ->
-            val identityJson = JSONObject().apply {
-                put("id", identity.id)
-                put("name", identity.name)
-                put("avatarResName", identity.avatarResName)
-                identity.customAvatarUri?.takeIf { it.isNotBlank() }?.let { put("customAvatarUri", it) }
-                put("nationality", identity.nationality)
-                put("gender", identity.gender)
-                put("birthYear", identity.birthYear)
-                put("deathYear", identity.deathYear)
-                put("occupation", identity.occupation)
-                put("motto", identity.motto)
-                put("famousWork", identity.famousWork)
-                put("bio", identity.bio)
-                put("isActive", identity.isActive)
-            }
-            identitiesArray.put(identityJson)
-        }
-        json.put("identities", identitiesArray)
 
-        val postsArray = JSONArray()
-        posts.forEach { post ->
-            val postJson = JSONObject().apply {
-                put("id", post.id)
-                if (post.identityId != null) put("identityId", post.identityId) else put("identityId", JSONObject.NULL)
-                put("content", post.content)
-                put("imageUris", post.imageUris)
-                put("audioPath", post.audioPath)
-                put("extrasJson", post.extrasJson)
-                put("createdAt", post.createdAt)
-                put("likeCount", post.likeCount)
-                put("commentCount", post.commentCount)
-                put("isLiked", post.isLiked)
-                put("isPinned", post.isPinned)
-                if (post.todoDoneAt != null) put("todoDoneAt", post.todoDoneAt) else put("todoDoneAt", JSONObject.NULL)
+        if (selection.identities) {
+            val identitiesArray = JSONArray()
+            identities.forEach { identity ->
+                val identityJson = JSONObject().apply {
+                    put("id", identity.id)
+                    put("name", identity.name)
+                    put("avatarResName", identity.avatarResName)
+                    identity.customAvatarUri?.takeIf { it.isNotBlank() }?.let { put("customAvatarUri", it) }
+                    put("nationality", identity.nationality)
+                    put("gender", identity.gender)
+                    put("birthYear", identity.birthYear)
+                    put("deathYear", identity.deathYear)
+                    put("occupation", identity.occupation)
+                    put("motto", identity.motto)
+                    put("famousWork", identity.famousWork)
+                    put("bio", identity.bio)
+                    put("isActive", identity.isActive)
+                }
+                identitiesArray.put(identityJson)
             }
-            postsArray.put(postJson)
+            json.put("identities", identitiesArray)
         }
-        json.put("posts", postsArray)
 
-        val commentsArray = JSONArray()
-        comments.forEach { comment ->
-            val commentJson = JSONObject().apply {
-                put("id", comment.id)
-                put("postId", comment.postId)
-                if (comment.identityId != null) put("identityId", comment.identityId) else put("identityId", JSONObject.NULL)
-                put("content", comment.content)
-                put("audioPath", comment.audioPath)
-                put("createdAt", comment.createdAt)
-                put("replyingToCommentId", comment.replyingToCommentId ?: JSONObject.NULL)
-                put("likeCount", comment.likeCount)
-                put("likedBy", comment.likedBy)
-                put("hiddenAt", comment.hiddenAt)
+        if (selection.posts) {
+            val postsArray = JSONArray()
+            posts.forEach { post ->
+                val pj = JSONObject().apply {
+                    put("id", post.id)
+                    if (post.identityId != null) put("identityId", post.identityId) else put("identityId", JSONObject.NULL)
+                    put("content", post.content)
+                    put("imageUris", post.imageUris)
+                    put("audioPath", post.audioPath)
+                    put("extrasJson", post.extrasJson)
+                    put("createdAt", post.createdAt)
+                    put("likeCount", post.likeCount)
+                    put("commentCount", post.commentCount)
+                    put("isLiked", post.isLiked)
+                    put("isPinned", post.isPinned)
+                    if (post.todoDoneAt != null) put("todoDoneAt", post.todoDoneAt) else put("todoDoneAt", JSONObject.NULL)
+                }
+                postsArray.put(pj)
             }
-            commentsArray.put(commentJson)
+            json.put("posts", postsArray)
         }
-        json.put("comments", commentsArray)
-        json.put("postReminderFirings", reminderFiringsJson(postReminderFiringDao.listAll()))
-        // v5: timers were missing from full exports, so every restore lost them.
-        json.put("postReminders", postRemindersJson(postReminderDao.listAll()))
-        json.put("identitySchedules", identitySchedulesJson())
-        json.put("topicAliases", topicAliasesJson())
-        json.put("topicExclusions", topicExclusionsJson())
-        // v6 (F-103): portable appearance/UI customization configuration.
-        json.put(
-            UiConfigBackupCodec.JSON_KEY,
-            UiConfigBackupCodec.encode(UiPreferences.readUiConfig(context))
-        )
+
+        if (selection.comments) {
+            val commentsArray = JSONArray()
+            comments.forEach { comment ->
+                val commentJson = JSONObject().apply {
+                    put("id", comment.id)
+                    put("postId", comment.postId)
+                    if (comment.identityId != null) put("identityId", comment.identityId) else put("identityId", JSONObject.NULL)
+                    put("content", comment.content)
+                    put("audioPath", comment.audioPath)
+                    put("createdAt", comment.createdAt)
+                    put("replyingToCommentId", comment.replyingToCommentId ?: JSONObject.NULL)
+                    put("likeCount", comment.likeCount)
+                    put("likedBy", comment.likedBy)
+                    put("hiddenAt", comment.hiddenAt)
+                }
+                commentsArray.put(commentJson)
+            }
+            json.put("comments", commentsArray)
+        }
+        if (selection.reminders) {
+            json.put("postReminderFirings", reminderFiringsJson(postReminderFiringDao.listAll()))
+            // v5: timers were missing from full exports, so every restore lost them.
+            json.put("postReminders", postRemindersJson(postReminderDao.listAll()))
+            json.put("identitySchedules", identitySchedulesJson())
+        }
+        if (selection.posts) {
+            json.put("topicAliases", topicAliasesJson())
+            json.put("topicExclusions", topicExclusionsJson())
+        }
+        // v6 (F-103) / v7 (F-111): portable appearance/UI and app settings configuration.
+        if (selection.settings) {
+            json.put(
+                UiConfigBackupCodec.JSON_KEY,
+                UiConfigBackupCodec.encode(UiPreferences.readUiConfig(context))
+            )
+        }
+        if (!selection.isAll) {
+            json.put("partial", true)
+            json.put("included", JSONArray(selection.includedSections()))
+        }
 
         json.put("exportedAt", System.currentTimeMillis())
-        json.put("version", 6)
+        json.put("version", EXPORT_VERSION)
 
         return json.toString(2)
     }
@@ -175,7 +193,7 @@ internal class RepositoryBackupExporter(
         val json = JSONObject()
         json.put("kind", "pocket_weibo_text_auto_backup")
         json.put("exportedAt", System.currentTimeMillis())
-        json.put("version", 5)
+        json.put("version", AUTO_BACKUP_VERSION)
 
         val identitiesArray = JSONArray()
         identities.forEach { identity ->
@@ -269,31 +287,39 @@ internal class RepositoryBackupExporter(
      * FP-P1: ZIP for the share sheet. Uses one fixed file name in [com.pocketweibo.data.media.ShareCache]
      * so repeated exports overwrite instead of piling up full copies of all media in cache.
      */
-    suspend fun exportAllDataZip(): File = withContext(Dispatchers.IO) {
+    suspend fun exportAllDataZip(
+        selection: BackupExportSelection = BackupExportSelection.All
+    ): File = withContext(Dispatchers.IO) {
         val dir = com.pocketweibo.data.media.ShareCache.dir(context)
         // Remove timestamped copies written by older versions.
         dir.listFiles()?.filter { it.name.startsWith("pocket_weibo_backup_") && it.name.endsWith(".zip") }
             ?.forEach { it.delete() }
         val outFile = com.pocketweibo.data.media.ShareCache.file(context, "pocket_weibo_backup.zip")
-        FileOutputStream(outFile).use { writeAllDataZip(it) }
+        FileOutputStream(outFile).use { writeAllDataZip(it, selection) }
         outFile
     }
 
     /** FP-P1: streams the ZIP straight to a user-chosen document (SAF); no cache copy. */
-    suspend fun exportAllDataZipTo(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+    suspend fun exportAllDataZipTo(
+        uri: Uri,
+        selection: BackupExportSelection = BackupExportSelection.All
+    ): Boolean = withContext(Dispatchers.IO) {
         val out = context.contentResolver.openOutputStream(uri, "w") ?: return@withContext false
-        out.use { writeAllDataZip(it) }
+        out.use { writeAllDataZip(it, selection) }
         true
     }
 
-    suspend fun writeAllDataZip(target: java.io.OutputStream) {
-        val json = exportAllData()
+    suspend fun writeAllDataZip(
+        target: java.io.OutputStream,
+        selection: BackupExportSelection = BackupExportSelection.All
+    ) {
+        val json = exportAllData(selection)
         ZipOutputStream(target.buffered()).use { zos ->
             val jsonBytes = json.toByteArray(Charsets.UTF_8)
             zos.putNextEntry(ZipEntry("data.json"))
             zos.write(jsonBytes)
             zos.closeEntry()
-            val posts = postDao.getAllPosts().first()
+            val posts = if (selection.posts) postDao.getAllPosts().first() else emptyList()
             for (post in posts) {
                 val paths = PostAttachmentStorage.parseStoredPaths(post.imageUris)
                 for (rel in paths) {
@@ -314,7 +340,11 @@ internal class RepositoryBackupExporter(
                     }
                 }
             }
-            val identitiesZip = identityDao.getAllIdentities().first()
+            val identitiesZip = if (selection.identities) {
+                identityDao.getAllIdentities().first()
+            } else {
+                emptyList()
+            }
             for (ident in identitiesZip) {
                 val rel = ident.customAvatarUri?.trim()?.takeIf { it.isNotEmpty() && !it.contains("://") }
                     ?: continue
@@ -325,7 +355,8 @@ internal class RepositoryBackupExporter(
                     zos.closeEntry()
                 }
             }
-            for (c in commentDao.listAllForBackup()) {
+            val commentsZip = if (selection.comments) commentDao.listAllForBackup() else emptyList()
+            for (c in commentsZip) {
                 val rel = c.audioPath.trim()
                 if (rel.isEmpty()) continue
                 val cf = CommentAttachmentStorage.fileForRelativePath(context, rel)
@@ -338,61 +369,17 @@ internal class RepositoryBackupExporter(
         }
     }
 
-    suspend fun exportAllDataToMarkdown(): String {
-        val identities = identityDao.getAllIdentities().first()
-        val posts = postDao.getAllPosts().first()
-        val r = context.resources
-
-        val sb = StringBuilder()
-        sb.appendLine("# ${r.getString(R.string.md_backup_title)}")
-        sb.appendLine()
-        sb.appendLine("## ${r.getString(R.string.md_section_identities)}")
-        sb.appendLine()
-
-        identities.forEach { identity ->
-            sb.appendLine("### ${identity.name}")
-            sb.appendLine("- ${r.getString(R.string.md_field_nationality)}: ${identity.nationality}")
-            sb.appendLine("- ${r.getString(R.string.md_field_gender)}: ${identity.gender}")
-            sb.appendLine("- ${r.getString(R.string.md_field_occupation)}: ${identity.occupation}")
-            sb.appendLine("- ${r.getString(R.string.md_field_motto)}: ${identity.motto}")
-            sb.appendLine("- ${r.getString(R.string.md_field_work)}: ${identity.famousWork}")
-            sb.appendLine("- ${r.getString(R.string.md_field_bio)}: ${identity.bio}")
-            sb.appendLine()
-        }
-
-        sb.appendLine("## ${r.getString(R.string.md_section_posts)}")
-        sb.appendLine()
-
-        posts.forEach { post ->
-            val identity = post.identityId?.let { id -> identities.find { it.id == id } }
-            val author = identity?.name
-                ?: if (post.identityId == null) r.getString(R.string.deleted_identity_label)
-                else r.getString(R.string.md_unknown_author)
-            sb.appendLine("### ${r.getString(R.string.md_post_heading, author)}")
-            sb.appendLine()
-            sb.appendLine(post.content)
-            sb.appendLine()
-            val attachmentCount = PostAttachmentStorage.parseStoredPaths(post.imageUris).size
-            if (attachmentCount > 0) {
-                sb.appendLine("- ${r.getString(R.string.md_field_attachments)}: $attachmentCount")
-            }
-            if (post.audioPath.isNotBlank()) {
-                sb.appendLine("- ${r.getString(R.string.md_field_voice_attachment)}")
-            }
-            sb.appendLine("- ${r.getString(R.string.md_field_likes)}: ${post.likeCount}")
-            sb.appendLine("- ${r.getString(R.string.md_field_comments)}: ${post.commentCount}")
-            sb.appendLine(
-                "- ${r.getString(R.string.md_field_posted_at)}: ${
-                    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(post.createdAt))
-                }"
-            )
-            sb.appendLine()
-            sb.appendLine("---")
-            sb.appendLine()
-        }
-
-        return sb.toString()
-    }
+    suspend fun exportAllDataToMarkdown(
+        selection: BackupExportSelection = BackupExportSelection.All
+    ): String = exportAllDataMarkdown(
+        context = context,
+        identityDao = identityDao,
+        postDao = postDao,
+        commentDao = commentDao,
+        postReminderDao = postReminderDao,
+        identityScheduleDao = identityScheduleDao,
+        selection = selection,
+    )
 
     fun postRemindersJson(rows: List<PostReminderEntity>): JSONArray = JSONArray().apply {
         rows.forEach { r ->

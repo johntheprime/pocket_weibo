@@ -14,6 +14,10 @@ import com.pocketweibo.data.prefs.DiscoverStyle
 import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.data.prefs.PostDetailStyle
 import com.pocketweibo.data.prefs.HomeTitleMode
+import com.pocketweibo.data.prefs.SurfaceStyle
+import com.pocketweibo.data.prefs.SurfaceTone
+import com.pocketweibo.data.export.ExportTimeFormat
+import com.pocketweibo.data.export.PngResolution
 import com.pocketweibo.data.prefs.PhotoLayoutStyle
 import com.pocketweibo.data.prefs.PhotoStyle
 import com.pocketweibo.data.prefs.PostCardStyle
@@ -95,6 +99,11 @@ class UiConfigBackupRepositoryTest {
             density = DiscoverDensity.COMPACT,
             showTodoFooter = false,
         ),
+        surface = SurfaceStyle(
+            postList = SurfaceTone.WARM,
+            postDetail = SurfaceTone.SKY,
+            comment = SurfaceTone.ROSE,
+        ),
     )
 
     @Test
@@ -110,16 +119,26 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.setShakeReminderEvening(ctx, 21, 30)
         UiPreferences.setShakeReminderMorning(ctx, 7, 15)
         UiPreferences.setUiStyle(ctx, customStyle)
+        UiPreferences.setCalendarSyncEnabled(ctx, true)
+        UiPreferences.setDiagnosticLogCaptureEnabled(ctx, true)
+        UiPreferences.setExportHeaderAppName(ctx, false)
+        UiPreferences.setExportFooterAppName(ctx, true)
+        UiPreferences.setExportPngResolution(ctx, PngResolution.HIGH)
+        UiPreferences.setExportShowAuthor(ctx, false)
+        UiPreferences.setExportTimeFormat(ctx, ExportTimeFormat.DATE_ONLY)
         val expected = UiPreferences.readUiConfig(ctx)
 
         val exported = repo.exportAllData()
         val root = JSONObject(exported)
-        assertEquals(6, root.getInt("version"))
+        assertEquals(7, root.getInt("version"))
         val prefsJson = root.getJSONObject(UiConfigBackupCodec.JSON_KEY)
         assertEquals("ocean", prefsJson.getString("themeId"))
         assertEquals("dark", prefsJson.getString("appearanceMode"))
         assertEquals("label", prefsJson.getJSONObject("uiStyle").getJSONObject("chrome")
             .getString("tabBarItemStyle"))
+        assertEquals("1620", prefsJson.getJSONObject("exportSettings").getString("pngResolution"))
+        assertEquals("rose", prefsJson.getJSONObject("uiStyle").getJSONObject("surface")
+            .getString("comment"))
 
         UiPreferences.restoreUiConfig(ctx, UiConfigSnapshot.Default)
         assertEquals(UiConfigSnapshot.Default, UiPreferences.readUiConfig(ctx))
@@ -137,7 +156,7 @@ class UiConfigBackupRepositoryTest {
 
         val autoJson = repo.exportTextOnlyForAutoBackup()
         val root = JSONObject(autoJson)
-        assertEquals(5, root.getInt("version"))
+        assertEquals(6, root.getInt("version"))
         assertTrue(root.has(UiConfigBackupCodec.JSON_KEY))
 
         UiPreferences.restoreUiConfig(ctx, UiConfigSnapshot.Default)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -21,6 +22,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.R
+import com.pocketweibo.data.backup.BackupExportFormat
+import com.pocketweibo.data.backup.BackupExportSelection
 import com.pocketweibo.data.media.ShareCache
 import com.pocketweibo.ui.theme.Background
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +50,7 @@ fun MeSettingsScreen(
     var page by rememberSaveable { mutableStateOf<String?>(null) }
     var showExportDialog by rememberSaveable { mutableStateOf(false) }
     var showImportDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingZipSelection by remember { mutableStateOf(BackupExportSelection.All) }
     // Hoisted so leaving the hub for a subpage (which removes it from composition) does not
     // reset the hub's scroll position or the expanded Advanced section on return.
     val homeScrollState = rememberScrollState()
@@ -74,7 +78,9 @@ fun MeSettingsScreen(
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val ok = runCatching { app.repository.exportAllDataZipTo(uri) }.getOrDefault(false)
+            val ok = runCatching {
+                app.repository.exportAllDataZipTo(uri, pendingZipSelection)
+            }.getOrDefault(false)
             Toast.makeText(
                 context,
                 context.getString(if (ok) R.string.toast_export_saved else R.string.toast_export_fail),
@@ -152,67 +158,45 @@ fun MeSettingsScreen(
     if (showExportDialog) {
         ExportDialog(
             onDismiss = { showExportDialog = false },
-            onSaveZipToFile = {
+            onSaveZipToFile = { selection ->
+                pendingZipSelection = selection
                 showExportDialog = false
                 saveZipLauncher.launch("pocket_weibo_backup_${java.time.LocalDate.now()}.zip")
             },
-            onExport = { format ->
+            onExport = { selection, format ->
                 scope.launch {
                     try {
-                        when (format) {
-                            "ZIP" -> {
-                                val zipFile = withContext(Dispatchers.IO) { app.repository.exportAllDataZip() }
-                                val uri = FileProvider.getUriForFile(
-                                    context,
-                                    "${context.packageName}.provider",
-                                    zipFile
-                                )
-                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "application/zip"
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        val file: java.io.File = withContext(Dispatchers.IO) {
+                            when (format) {
+                                BackupExportFormat.ZIP ->
+                                    app.repository.exportAllDataZip(selection)
+                                BackupExportFormat.JSON -> {
+                                    val content = app.repository.exportAllData(selection)
+                                    ShareCache.file(context, "pocket_weibo_backup.json").also {
+                                        it.writeText(content)
+                                    }
                                 }
-                                context.startActivity(
-                                    Intent.createChooser(shareIntent, context.getString(R.string.export_share_title))
-                                )
-                            }
-                            "JSON" -> {
-                                val content = app.repository.exportAllData()
-                                val file = ShareCache.file(context, "pocket_weibo_backup.json")
-                                file.writeText(content)
-                                val uri = FileProvider.getUriForFile(
-                                    context,
-                                    "${context.packageName}.provider",
-                                    file
-                                )
-                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "application/json"
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                BackupExportFormat.MARKDOWN -> {
+                                    val content = app.repository.exportAllDataToMarkdown(selection)
+                                    ShareCache.file(context, "pocket_weibo_backup.md").also {
+                                        it.writeText(content)
+                                    }
                                 }
-                                context.startActivity(
-                                    Intent.createChooser(shareIntent, context.getString(R.string.export_share_title))
-                                )
-                            }
-                            else -> {
-                                val content = app.repository.exportAllDataToMarkdown()
-                                val file = ShareCache.file(context, "pocket_weibo_backup.md")
-                                file.writeText(content)
-                                val uri = FileProvider.getUriForFile(
-                                    context,
-                                    "${context.packageName}.provider",
-                                    file
-                                )
-                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/markdown"
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(
-                                    Intent.createChooser(shareIntent, context.getString(R.string.export_share_title))
-                                )
                             }
                         }
+                        val uri = FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.provider",
+                            file
+                        )
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = format.mimeType
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(
+                            Intent.createChooser(shareIntent, context.getString(R.string.export_share_title))
+                        )
                         Toast.makeText(context, context.getString(R.string.toast_export_done), Toast.LENGTH_SHORT)
                             .show()
                         showExportDialog = false
