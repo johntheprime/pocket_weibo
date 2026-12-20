@@ -40,6 +40,8 @@ class UiConfigBackupCodecTest {
                 showHomeMoreMenu = false,
                 homeTitleMode = HomeTitleMode.CUSTOM,
                 homeCustomTitle = "My;Webo=Note",
+                showPhotoTab = false,
+                showDiscoverTab = false,
             ),
             photo = PhotoStyle(
                 layout = PhotoLayoutStyle.IMMERSIVE,
@@ -186,6 +188,8 @@ class UiConfigBackupCodecTest {
         assertEquals(7, decoded.shakeMorningHour)
         assertEquals(59, decoded.shakeMorningMinute)
         assertTrue(decoded.uiStyle.postCard.showAvatar)
+        assertTrue(decoded.uiStyle.chrome.showPhotoTab)
+        assertTrue(decoded.uiStyle.chrome.showDiscoverTab)
         assertFalse(decoded.uiStyle.postCard.showAuthor)
         assertEquals(ActionButtonStyle.ICON_ONLY, decoded.uiStyle.postCard.actionButtonStyle)
         assertEquals(TabBarItemStyle.ICON_AND_LABEL, decoded.uiStyle.chrome.tabBarItemStyle)
@@ -218,6 +222,8 @@ class UiConfigBackupCodecTest {
         assertEquals(current.exportPngResolution, decoded.exportPngResolution)
         assertEquals(current.exportTimeFormat, decoded.exportTimeFormat)
         assertEquals(current.uiStyle.surface, decoded.uiStyle.surface)
+        assertFalse(decoded.uiStyle.chrome.showPhotoTab)
+        assertFalse(decoded.uiStyle.chrome.showDiscoverTab)
     }
 
     @Test

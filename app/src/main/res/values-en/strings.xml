@@ -901,4 +901,10 @@
 avatarId: 1–12 neutral avatars, 13–22 historical figures, 0 default avatar.
 
 Example: [{"name":"Confucius","avatarId":13,"nationality":"China","occupation":"Philosopher"}]</string>
+    <string name="settings_chrome_tabs_section">Bottom tabs</string>
+    <string name="settings_chrome_show_photo_tab">Show Photo tab</string>
+    <string name="settings_chrome_show_photo_tab_desc">Hide the Photo tab from the bottom bar when off</string>
+    <string name="settings_chrome_show_discover_tab">Show Discover tab</string>
+    <string name="settings_chrome_show_discover_tab_desc">Hide the Discover tab from the bottom bar when off; hashtags still open from posts</string>
+    <string name="md_setting_tabs">Bottom tabs</string>
 </resources>

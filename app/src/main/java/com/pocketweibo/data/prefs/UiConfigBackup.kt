@@ -181,6 +181,8 @@ object UiConfigBackupCodec {
                 put("showHomeMoreMenu", chrome.showHomeMoreMenu)
                 put("homeTitleMode", chrome.homeTitleMode.storageValue)
                 put("homeCustomTitle", ChromeStyle.normalizeCustomTitle(chrome.homeCustomTitle))
+                put("showPhotoTab", chrome.showPhotoTab)
+                put("showDiscoverTab", chrome.showDiscoverTab)
             }
         )
         val photo = style.photo
@@ -289,6 +291,8 @@ object UiConfigBackupCodec {
                 } else {
                     chromeCur.homeCustomTitle
                 },
+                showPhotoTab = chromeJson.boolOr("showPhotoTab", chromeCur.showPhotoTab),
+                showDiscoverTab = chromeJson.boolOr("showDiscoverTab", chromeCur.showDiscoverTab),
             ),
             photo = if (photoJson == null) photoCur else PhotoStyle(
                 layout = if (photoJson.has("layout")) {

@@ -204,6 +204,19 @@ class UiStyleTest {
     }
 
     @Test
+    fun chromeTabVisibilityRoundTripsAndDefaultsVisible() {
+        val custom = UiStyle(
+            chrome = ChromeStyle(showPhotoTab = false, showDiscoverTab = false)
+        )
+        val encoded = UiStyleCodec.encode(custom)
+        assertTrue(encoded.contains("ch.photo_tab=0"))
+        assertEquals(custom, UiStyleCodec.decode(encoded))
+        val old = UiStyleCodec.decode("v=1;pc.avatar=0").chrome
+        assertTrue(old.showPhotoTab)
+        assertTrue(old.showDiscoverTab)
+    }
+
+    @Test
     fun surfaceStyleRoundTripsAndOldPayloadKeepsDefaults() {
         val custom = UiStyle(
             surface = SurfaceStyle(

@@ -135,7 +135,7 @@ calls; pages are separated by responsibility to respect the 500-line file budget
 | `auto_backup` | Automatic text backup | `SettingsDataPages.kt` | Last backup day, 3-day slot listing, per-slot decrypt/share, decrypt-from-file |
 | `storage` | Storage | `SettingsDataPages.kt` | Measure data/cache on IO, clear cache, re-measure |
 | `post_style` | Post card style | `SettingsAdvancedPages.kt` | Element toggles, action toggles, button presentation, reset to defaults |
-| `chrome` | Interface & navigation | `SettingsChromePage.kt` | Bottom tab style; Home title/search/quick-access/more visibility; Home title default/app name/custom text |
+| `chrome` | Interface & navigation | `SettingsChromePage.kt` | Bottom tab style; Photo/Discover tab visibility; Home title/search/quick-access/more visibility; Home title default/app name/custom text; per-group reset |
 | `compose_back` | Compose back behavior | `SettingsAdvancedPages.kt` | Discard / Ask first / Save draft |
 | `diagnostic` | Diagnostic log | `SettingsAdvancedPages.kt` | Capture toggle + buffer sync, export text file, clear buffer |
 

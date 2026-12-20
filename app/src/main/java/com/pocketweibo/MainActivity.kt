@@ -161,6 +161,13 @@ fun MainScreen(
     val topicTimelineListState = rememberLazyListState()
     val todoListState = rememberLazyListState()
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
+    val chromeStyle = com.pocketweibo.ui.theme.PocketTheme.style.chrome
+    LaunchedEffect(chromeStyle.showPhotoTab, chromeStyle.showDiscoverTab) {
+        if (selectedTab == MainTab.PHOTO && !chromeStyle.showPhotoTab) selectedTab = MainTab.HOME
+        if (selectedTab == MainTab.DISCOVER && !chromeStyle.showDiscoverTab) {
+            selectedTab = MainTab.HOME
+        }
+    }
     var selectedTopicKey by rememberSaveable { mutableStateOf<String?>(null) }
     var showTopicManage by rememberSaveable { mutableStateOf(false) }
     var topicQuery by rememberSaveable { mutableStateOf("") }
@@ -251,7 +258,10 @@ fun MainScreen(
         // that topic; topic management returns to the Discover list.
         when {
             postDetailId != null -> postDetailId = null
-            selectedTopicKey != null -> selectedTopicKey = null
+            selectedTopicKey != null -> {
+                selectedTopicKey = null
+                if (!chromeStyle.showDiscoverTab) selectedTab = MainTab.HOME
+            }
             showTopicManage -> showTopicManage = false
             identityDetailId != null -> identityDetailId = null
             showIdentityList -> showIdentityList = false
@@ -433,7 +443,9 @@ fun MainScreen(
                             onPostClick = { postId -> postDetailId = postId },
                             onTopicClick = ::openTopic,
                             onOpenSettings = { showMeSettings = true },
-                            onNavigateToDiscover = { selectedTab = MainTab.DISCOVER },
+                            onNavigateToDiscover = {
+                                if (chromeStyle.showDiscoverTab) selectedTab = MainTab.DISCOVER
+                            },
                             onCompose = { showCompose = true },
                             listState = homeListState,
                             scrollToLatestSignal = homeScrollToLatestSignal,
@@ -445,10 +457,12 @@ fun MainScreen(
                             onSearchChange = { homeSearch = it },
                             modifier = Modifier.padding(paddingValues)
                         )
-                        MainTab.PHOTO -> PhotoScreen(
-                            onPostClick = { postId -> postDetailId = postId },
-                            modifier = Modifier.padding(paddingValues)
-                        )
+                        MainTab.PHOTO -> if (chromeStyle.showPhotoTab) {
+                            PhotoScreen(
+                                onPostClick = { postId -> postDetailId = postId },
+                                modifier = Modifier.padding(paddingValues)
+                            )
+                        }
                         MainTab.DISCOVER -> TopicsScreen(
                             selectedTopicKey = selectedTopicKey,
                             topicQuery = topicQuery,

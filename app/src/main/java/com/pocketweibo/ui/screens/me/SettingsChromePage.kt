@@ -7,10 +7,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShortText
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.ViewAgenda
+import androidx.compose.material.icons.filled.Explore
 import android.widget.Toast
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
@@ -99,6 +101,28 @@ internal fun ChromeSettingsPage(onBack: () -> Unit) {
             ),
             modifier = Modifier.padding(top = 16.dp)
         )
+        SettingsSectionLabel(stringResource(R.string.settings_chrome_tabs_section))
+        SettingsGroupCard(
+            items = listOf(
+                SettingsItem.Toggle(
+                    key = "show_photo_tab",
+                    title = stringResource(R.string.settings_chrome_show_photo_tab),
+                    summary = stringResource(R.string.settings_chrome_show_photo_tab_desc),
+                    icon = Icons.Default.PhotoLibrary,
+                    checked = chrome.showPhotoTab,
+                    onCheckedChange = { value -> update { it.copy(showPhotoTab = value) } }
+                ),
+                SettingsItem.Toggle(
+                    key = "show_discover_tab",
+                    title = stringResource(R.string.settings_chrome_show_discover_tab),
+                    summary = stringResource(R.string.settings_chrome_show_discover_tab_desc),
+                    icon = Icons.Default.Explore,
+                    checked = chrome.showDiscoverTab,
+                    onCheckedChange = { value -> update { it.copy(showDiscoverTab = value) } }
+                )
+            )
+        )
+
         SettingsSectionLabel(stringResource(R.string.settings_chrome_home_section))
         SettingsGroupCard(
             items = listOf(

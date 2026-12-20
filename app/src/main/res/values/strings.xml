@@ -901,4 +901,10 @@
 avatarId：1–12 为中性头像，13–22 为历史人物头像，0 为默认头像。
 
 示例：[{"name":"孔子","avatarId":13,"nationality":"中国","occupation":"思想家"}]</string>
+    <string name="settings_chrome_tabs_section">底部标签页</string>
+    <string name="settings_chrome_show_photo_tab">显示图片页标签</string>
+    <string name="settings_chrome_show_photo_tab_desc">关闭后底部标签栏不再显示图片页标签</string>
+    <string name="settings_chrome_show_discover_tab">显示发现页标签</string>
+    <string name="settings_chrome_show_discover_tab_desc">关闭后底部标签栏不再显示发现页标签；微博中的话题仍可正常打开</string>
+    <string name="md_setting_tabs">底部标签页</string>
 </resources>

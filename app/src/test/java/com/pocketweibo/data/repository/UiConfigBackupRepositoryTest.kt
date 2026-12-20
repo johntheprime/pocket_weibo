@@ -84,6 +84,8 @@ class UiConfigBackupRepositoryTest {
             showHomeMoreMenu = false,
             homeTitleMode = HomeTitleMode.CUSTOM,
             homeCustomTitle = "Pocket Note",
+            showPhotoTab = false,
+            showDiscoverTab = false,
         ),
         photo = PhotoStyle(
             layout = PhotoLayoutStyle.GRID,
@@ -139,6 +141,8 @@ class UiConfigBackupRepositoryTest {
         assertEquals("1620", prefsJson.getJSONObject("exportSettings").getString("pngResolution"))
         assertEquals("rose", prefsJson.getJSONObject("uiStyle").getJSONObject("surface")
             .getString("comment"))
+        assertFalse(prefsJson.getJSONObject("uiStyle").getJSONObject("chrome")
+            .getBoolean("showPhotoTab"))
 
         UiPreferences.restoreUiConfig(ctx, UiConfigSnapshot.Default)
         assertEquals(UiConfigSnapshot.Default, UiPreferences.readUiConfig(ctx))

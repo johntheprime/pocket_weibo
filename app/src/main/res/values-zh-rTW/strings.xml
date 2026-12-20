@@ -901,4 +901,10 @@
 avatarId：1–12 為中性頭像，13–22 為歷史人物頭像，0 為預設頭像。
 
 範例：[{"name":"孔子","avatarId":13,"nationality":"中國","occupation":"思想家"}]</string>
+    <string name="settings_chrome_tabs_section">底部標籤頁</string>
+    <string name="settings_chrome_show_photo_tab">顯示圖片頁標籤</string>
+    <string name="settings_chrome_show_photo_tab_desc">關閉後底部標籤列不再顯示圖片頁標籤</string>
+    <string name="settings_chrome_show_discover_tab">顯示發現頁標籤</string>
+    <string name="settings_chrome_show_discover_tab_desc">關閉後底部標籤列不再顯示發現頁標籤；微博中的話題仍可正常開啟</string>
+    <string name="md_setting_tabs">底部標籤頁</string>
 </resources>

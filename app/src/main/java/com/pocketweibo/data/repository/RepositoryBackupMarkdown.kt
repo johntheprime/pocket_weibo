@@ -149,6 +149,10 @@ internal suspend fun exportAllDataMarkdown(
                     "${style.surface.comment.storageValue}"
             )
             sb.appendLine(
+                "- ${r.getString(R.string.md_setting_tabs)}: " +
+                    "photo=${style.chrome.showPhotoTab}, discover=${style.chrome.showDiscoverTab}"
+            )
+            sb.appendLine(
                 "- ${r.getString(R.string.md_setting_export)}: " +
                     "${config.exportPngResolution}px, ${config.exportTimeFormat}"
             )

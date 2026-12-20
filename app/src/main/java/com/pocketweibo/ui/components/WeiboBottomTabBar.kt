@@ -67,7 +67,8 @@ fun WeiboBottomTabBar(
     onPlusClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val itemStyle = PocketTheme.style.chrome.tabBarItemStyle
+    val chrome = PocketTheme.style.chrome
+    val itemStyle = chrome.tabBarItemStyle
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -82,14 +83,16 @@ fun WeiboBottomTabBar(
             itemStyle = itemStyle,
             onClick = onHomeTabClick
         )
-        TabItem(
-            title = MainTab.PHOTO.tabLabel(),
-            selectedIcon = Icons.Filled.Image,
-            unselectedIcon = Icons.Outlined.Image,
-            isSelected = selectedTab == MainTab.PHOTO,
-            itemStyle = itemStyle,
-            onClick = { onTabSelected(MainTab.PHOTO) }
-        )
+        if (chrome.showPhotoTab) {
+            TabItem(
+                title = MainTab.PHOTO.tabLabel(),
+                selectedIcon = Icons.Filled.Image,
+                unselectedIcon = Icons.Outlined.Image,
+                isSelected = selectedTab == MainTab.PHOTO,
+                itemStyle = itemStyle,
+                onClick = { onTabSelected(MainTab.PHOTO) }
+            )
+        }
 
         Box(
             modifier = Modifier
@@ -118,14 +121,16 @@ fun WeiboBottomTabBar(
             }
         }
 
-        TabItem(
-            title = MainTab.DISCOVER.tabLabel(),
-            selectedIcon = Icons.Filled.Search,
-            unselectedIcon = Icons.Outlined.Search,
-            isSelected = selectedTab == MainTab.DISCOVER,
-            itemStyle = itemStyle,
-            onClick = { onTabSelected(MainTab.DISCOVER) }
-        )
+        if (chrome.showDiscoverTab) {
+            TabItem(
+                title = MainTab.DISCOVER.tabLabel(),
+                selectedIcon = Icons.Filled.Search,
+                unselectedIcon = Icons.Outlined.Search,
+                isSelected = selectedTab == MainTab.DISCOVER,
+                itemStyle = itemStyle,
+                onClick = { onTabSelected(MainTab.DISCOVER) }
+            )
+        }
         TabItem(
             title = MainTab.ME.tabLabel(),
             selectedIcon = Icons.Filled.Person,

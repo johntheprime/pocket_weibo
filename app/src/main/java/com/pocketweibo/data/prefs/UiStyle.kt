@@ -65,6 +65,9 @@ data class ChromeStyle(
     val showHomeMoreMenu: Boolean = true,
     val homeTitleMode: HomeTitleMode = HomeTitleMode.DEFAULT,
     val homeCustomTitle: String = "",
+    /** F-119: allow hiding the Photo / Discover bottom tabs in Advanced → Interface & Navigation. */
+    val showPhotoTab: Boolean = true,
+    val showDiscoverTab: Boolean = true,
 ) {
     fun resolvedHomeTitle(defaultTitle: String, appName: String): String = when (homeTitleMode) {
         HomeTitleMode.APP_NAME -> appName
@@ -230,6 +233,8 @@ object UiStyleCodec {
     private const val CHROME_HOME_MORE_MENU = "ch.home_more"
     private const val CHROME_TITLE_MODE = "ch.title_mode"
     private const val CHROME_TITLE_CUSTOM = "ch.title_custom"
+    private const val CHROME_SHOW_PHOTO_TAB = "ch.photo_tab"
+    private const val CHROME_SHOW_DISCOVER_TAB = "ch.discover_tab"
 
     // F-108: photo page style keys (additive; absent keys keep defaults).
     private const val PHOTO_LAYOUT = "ph.layout"
@@ -285,6 +290,8 @@ object UiStyleCodec {
             bool(CHROME_HOME_MORE_MENU, chrome.showHomeMoreMenu),
             "$CHROME_TITLE_MODE=${chrome.homeTitleMode.storageValue}",
             "$CHROME_TITLE_CUSTOM=${encodeComponent(chrome.homeCustomTitle)}",
+            bool(CHROME_SHOW_PHOTO_TAB, chrome.showPhotoTab),
+            bool(CHROME_SHOW_DISCOVER_TAB, chrome.showDiscoverTab),
             "$PHOTO_LAYOUT=${style.photo.layout.storageValue}",
             bool(PHOTO_SHOW_AUTHOR, style.photo.showAuthor),
             bool(PHOTO_SHOW_TIME, style.photo.showTime),
@@ -351,6 +358,8 @@ object UiStyleCodec {
                 homeCustomTitle = decodeComponent(values[CHROME_TITLE_CUSTOM])
                     .orEmpty()
                     .let(ChromeStyle::normalizeCustomTitle),
+                showPhotoTab = values.bool(CHROME_SHOW_PHOTO_TAB, chromeDefaults.showPhotoTab),
+                showDiscoverTab = values.bool(CHROME_SHOW_DISCOVER_TAB, chromeDefaults.showDiscoverTab),
             ),
             photo = PhotoStyle(
                 layout = PhotoLayoutStyle.fromStorage(values[PHOTO_LAYOUT]),
