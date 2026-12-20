@@ -144,7 +144,10 @@ calls; pages are separated by responsibility to respect the 500-line file budget
 | `diagnostic` | Diagnostic log | `SettingsAdvancedPages.kt` | Capture toggle + buffer sync, export text file, clear buffer |
 
 `ExportSettingsScreen` remains a separate route owned by `MainActivity` (opened from Settings), now using the
-same `SettingsSubpage` shell and shared `ExportOptionsContent` rows.
+same `SettingsSubpage` shell and shared `ExportOptionsContent` rows with a restore-defaults control. The
+collapsed Advanced section also exposes a global "restore all advanced defaults" action while every style
+group subpage (post card, chrome, photo, detail, discover, surface, presets, compose back) has its own
+per-group restore button; Display & reading likewise restores its own defaults.
 
 Subpage back handling: each `SettingsSubpage` registers `BackHandler(onBack)`. Because it is composed deeper
 than `MainActivity`'s `SwipeBackHandler`, system Back closes the subpage before closing Settings. The edge
