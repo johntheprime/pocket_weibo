@@ -167,6 +167,9 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
     val prominent = ctaStyle == CommentCtaStyle.PROMINENT
     val showIcon = actionMode != IconTextMode.TEXT_ONLY
     val showText = actionMode != IconTextMode.ICON_ONLY
+    // Only one chat bubble is needed in the empty state: the hint in text modes, the CTA in icon-only.
+    val showHintIcon = showText
+    val showButtonIcon = showIcon && !showText
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -184,20 +187,22 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .background(colors.accentSoft, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ChatBubbleOutline,
-                        contentDescription = null,
-                        tint = colors.accent,
-                        modifier = Modifier.size(18.dp)
-                    )
+                if (showHintIcon) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(colors.accentSoft, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ChatBubbleOutline,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
                 }
-                Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.comments_empty_title),
@@ -233,14 +238,13 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
                     ),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 9.dp)
                 ) {
-                    if (showIcon) {
+                    if (showButtonIcon) {
                         Icon(
                             imageVector = Icons.Default.ChatBubbleOutline,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
                     }
-                    if (showIcon && showText) Spacer(modifier = Modifier.width(6.dp))
                     if (showText) {
                         Text(
                             text = writeFirstLabel,
@@ -258,14 +262,13 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 9.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent)
                 ) {
-                    if (showIcon) {
+                    if (showButtonIcon) {
                         Icon(
                             imageVector = Icons.Default.ChatBubbleOutline,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
                     }
-                    if (showIcon && showText) Spacer(modifier = Modifier.width(6.dp))
                     if (showText) {
                         Text(
                             text = writeFirstLabel,

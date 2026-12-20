@@ -93,8 +93,12 @@ internal fun PostDetailBodyList(
             // rendering the header/empty card or list, so opening a post never blinks the
             // blank/empty comments state before Room delivers the rows.
             comments?.let { loadedComments ->
-                item(key = "comments_header") {
-                    CommentsHeader(commentCount = loadedComments.size)
+                // No section label when there are no comments: the empty card already names the
+                // section and carries the single chat-bubble symbol.
+                if (loadedComments.isNotEmpty()) {
+                    item(key = "comments_header") {
+                        CommentsHeader(commentCount = loadedComments.size)
+                    }
                 }
 
                 if (loadedComments.isEmpty()) {
