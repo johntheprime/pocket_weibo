@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,9 +41,9 @@ import com.pocketweibo.ui.theme.SurfaceRole
 import com.pocketweibo.ui.theme.surfaceColorFor
 
 /**
- * F-122: the comment section header is symbol-only by default. In that mode the glyph and the
- * optional count share one capsule, so they are vertically centred instead of looking cramped
- * and bottom-heavy. A zero count is never rendered in any presentation mode.
+ * The comment section header is symbol-only by default. In that mode a flat glyph + count label
+ * is aligned with the comment cards and underlined, so it reads as part of the section rather
+ * than a detached capsule. A zero count is never rendered in any presentation mode.
  */
 @Composable
 internal fun CommentsHeader(commentCount: Int) {
@@ -64,10 +65,10 @@ internal fun CommentsHeader(commentCount: Int) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = 16.dp,
-                end = 16.dp,
-                top = if (showTitle) 18.dp else 12.dp,
-                bottom = if (showTitle) 8.dp else 4.dp
+                start = if (showTitle) 16.dp else 26.dp,
+                end = if (showTitle) 16.dp else 12.dp,
+                top = if (showTitle) 18.dp else 10.dp,
+                bottom = if (showTitle) 8.dp else 2.dp
             )
             .semantics(mergeDescendants = true) {
                 contentDescription = description
@@ -75,16 +76,10 @@ internal fun CommentsHeader(commentCount: Int) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (showIcon && !showTitle) {
-            // Symbol-only: one balanced capsule keeps the glyph and count on the same baseline.
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = if (hasComments) colors.accent.copy(alpha = 0.12f)
-                else colors.textSecondary.copy(alpha = 0.10f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            // Flat section label aligned with the comment cards; an oval capsule read as
+            // floating apart from the list it introduced.
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.ChatBubbleOutline,
                         contentDescription = null,
@@ -95,12 +90,19 @@ internal fun CommentsHeader(commentCount: Int) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = commentCount.toString(),
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = iconTint
                         )
                     }
                 }
+                Box(
+                    modifier = Modifier
+                        .padding(top = 3.dp)
+                        .width(22.dp)
+                        .height(2.dp)
+                        .background(iconTint.copy(alpha = 0.55f), RoundedCornerShape(50))
+                )
             }
         } else {
             if (showIcon) {
