@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChatBubbleOutline
@@ -339,7 +339,7 @@ private fun DataHomeSection(
                 key = "auto_backup",
                 title = stringResource(R.string.settings_auto_backup_section),
                 summary = stringResource(R.string.settings_auto_backup_home_summary),
-                icon = Icons.Default.Backup,
+                icon = Icons.Default.Save,
                 onClick = onOpenAutoBackup
             ),
             SettingsItem.Nav(
