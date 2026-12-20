@@ -399,3 +399,22 @@ internal fun SettingsDisclosureRow(
         }
     }
 }
+
+/** F-111: standard per-group "restore defaults" control used at the bottom of style subpages. */
+@Composable
+internal fun SettingsResetButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SettingsPillButton(
+        label = label,
+        onClick = onClick,
+        enabled = enabled,
+        primary = false,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 16.dp)
+    )
+}

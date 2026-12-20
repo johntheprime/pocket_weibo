@@ -364,6 +364,18 @@ object UiPreferences {
         writeOrientationMirror(context, orientation)
     }
 
+    /** F-115: restores every preference on Settings → Display & Reading to its default. */
+    suspend fun resetDisplaySettings(context: Context) {
+        context.uiPreferencesDataStore.edit { prefs ->
+            prefs[KEY_FEED_THUMBNAILS] = true
+            prefs[KEY_DYNAMIC_COLOR] = false
+            prefs[KEY_UI_FONT_SCALE] = FontScale.DEFAULT
+            prefs[KEY_POST_FONT_SCALE] = FontScale.DEFAULT
+            prefs[KEY_ORIENTATION_MODE] = ORIENTATION_SYSTEM
+        }
+        writeOrientationMirror(context, ORIENTATION_SYSTEM)
+    }
+
     /**
      * F-103: overlays a backup's `uiPreferences` object onto the current UI configuration.
      * Missing/invalid fields keep current values; old backups without the object are no-ops.

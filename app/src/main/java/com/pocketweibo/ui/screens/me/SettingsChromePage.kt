@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShortText
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.ViewAgenda
+import android.widget.Toast
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,6 +38,7 @@ import com.pocketweibo.ui.settings.SettingsChoice
 import com.pocketweibo.ui.settings.SettingsGroupCard
 import com.pocketweibo.ui.settings.SettingsItem
 import com.pocketweibo.ui.settings.SettingsNote
+import com.pocketweibo.ui.settings.SettingsResetButton
 import com.pocketweibo.ui.settings.SettingsSectionLabel
 import com.pocketweibo.ui.settings.SettingsSubpage
 import com.pocketweibo.ui.theme.PocketTheme
@@ -97,7 +99,6 @@ internal fun ChromeSettingsPage(onBack: () -> Unit) {
             ),
             modifier = Modifier.padding(top = 16.dp)
         )
-
         SettingsSectionLabel(stringResource(R.string.settings_chrome_home_section))
         SettingsGroupCard(
             items = listOf(
@@ -181,6 +182,20 @@ internal fun ChromeSettingsPage(onBack: () -> Unit) {
                             onClick = { editTitle = true }
                         )
                     )
+                }
+            }
+        )
+        SettingsResetButton(
+            label = stringResource(R.string.settings_reset_group),
+            enabled = chrome != ChromeStyle(),
+            onClick = {
+                scope.launch {
+                    UiPreferences.setUiStyle(appCtx, uiStyle.copy(chrome = ChromeStyle()))
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.settings_style_reset_done),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         )

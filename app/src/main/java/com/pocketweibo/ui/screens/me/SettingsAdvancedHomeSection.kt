@@ -1,18 +1,24 @@
 package com.pocketweibo.ui.screens.me
 
+import android.widget.Toast
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketweibo.R
 import com.pocketweibo.data.prefs.ActionButtonStyle
@@ -21,6 +27,7 @@ import com.pocketweibo.data.prefs.UiStyle
 import com.pocketweibo.ui.settings.SettingsGroupCard
 import com.pocketweibo.ui.settings.SettingsItem
 import com.pocketweibo.ui.settings.SettingsSectionLabel
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun AdvancedHomeSection(
@@ -37,12 +44,15 @@ internal fun AdvancedHomeSection(
 ) {
     val context = LocalContext.current
     val appCtx = context.applicationContext
+    val scope = rememberCoroutineScope()
     val uiStyle by UiPreferences.uiStyleFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = UiStyle.Default)
     val composeBack by UiPreferences.composeBackActionFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = UiPreferences.COMPOSE_BACK_DISCARD)
     val diagnosticOn by UiPreferences.diagnosticLogCaptureFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
+    val hasAdvancedReset = uiStyle != UiStyle.Default ||
+        composeBack != UiPreferences.COMPOSE_BACK_DISCARD
 
     SettingsSectionLabel(
         title = stringResource(R.string.settings_section_advanced),
@@ -136,6 +146,32 @@ internal fun AdvancedHomeSection(
                     onClick = onOpenDiagnostic
                 )
             )
+        )
+        SettingsGroupCard(
+            items = listOf(
+                SettingsItem.Action(
+                    key = "reset_advanced",
+                    title = stringResource(R.string.settings_advanced_reset_all),
+                    summary = stringResource(R.string.settings_advanced_reset_all_desc),
+                    icon = Icons.Default.Restore,
+                    enabled = hasAdvancedReset,
+                    onClick = {
+                        scope.launch {
+                            UiPreferences.setUiStyle(appCtx, UiStyle.Default)
+                            UiPreferences.setComposeBackAction(
+                                appCtx,
+                                UiPreferences.COMPOSE_BACK_DISCARD
+                            )
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.settings_advanced_reset_done),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                )
+            ),
+            modifier = Modifier.padding(top = 12.dp)
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.pocketweibo.ui.screens.me
 
+import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.ChatBubbleOutline
@@ -21,6 +22,7 @@ import com.pocketweibo.ui.settings.SettingsChoice
 import com.pocketweibo.ui.settings.SettingsGroupCard
 import com.pocketweibo.ui.settings.SettingsItem
 import com.pocketweibo.ui.settings.SettingsNote
+import com.pocketweibo.ui.settings.SettingsResetButton
 import com.pocketweibo.ui.settings.SettingsSubpage
 import kotlinx.coroutines.launch
 
@@ -86,6 +88,20 @@ internal fun SurfaceColorSettingsPage(onBack: () -> Unit) {
                     onSelect = { tone -> update { it.copy(comment = tone) } }
                 ),
             )
+        )
+        SettingsResetButton(
+            label = stringResource(R.string.settings_surface_reset),
+            enabled = surface != SurfaceStyle(),
+            onClick = {
+                scope.launch {
+                    UiPreferences.setUiStyle(appCtx, uiStyle.copy(surface = SurfaceStyle()))
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.settings_style_reset_done),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         )
     }
 }

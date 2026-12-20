@@ -47,6 +47,7 @@ import com.pocketweibo.ui.settings.SettingsGroupCard
 import com.pocketweibo.ui.settings.SettingsItem
 import com.pocketweibo.ui.settings.SettingsNote
 import com.pocketweibo.ui.settings.SettingsPillButton
+import com.pocketweibo.ui.settings.SettingsResetButton
 import com.pocketweibo.ui.settings.SettingsSectionLabel
 import com.pocketweibo.ui.settings.SettingsSubpage
 import kotlinx.coroutines.Dispatchers
@@ -187,7 +188,7 @@ internal fun PostCardStyleSettingsPage(onBack: () -> Unit) {
             label = stringResource(R.string.settings_style_reset),
             onClick = {
                 scope.launch {
-                    UiPreferences.setUiStyle(appCtx, UiStyle.Default)
+                    UiPreferences.setUiStyle(appCtx, uiStyle.copy(postCard = PostCardStyle()))
                     Toast.makeText(
                         context,
                         context.getString(R.string.settings_style_reset_done),
@@ -195,7 +196,7 @@ internal fun PostCardStyleSettingsPage(onBack: () -> Unit) {
                     ).show()
                 }
             },
-            enabled = uiStyle != UiStyle.Default,
+            enabled = card != PostCardStyle(),
             primary = false,
             modifier = Modifier
                 .fillMaxWidth()
@@ -246,6 +247,20 @@ internal fun ComposeBackSettingsPage(onBack: () -> Unit) {
                 )
             ),
             modifier = Modifier.padding(top = 16.dp)
+        )
+        SettingsResetButton(
+            label = stringResource(R.string.settings_reset_group),
+            enabled = selected != UiPreferences.COMPOSE_BACK_DISCARD,
+            onClick = {
+                scope.launch {
+                    UiPreferences.setComposeBackAction(appCtx, UiPreferences.COMPOSE_BACK_DISCARD)
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.settings_style_reset_done),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         )
     }
 }

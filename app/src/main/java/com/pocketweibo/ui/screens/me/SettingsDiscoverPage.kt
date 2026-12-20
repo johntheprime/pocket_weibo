@@ -1,5 +1,6 @@
 package com.pocketweibo.ui.screens.me
 
+import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DensityMedium
 import androidx.compose.material.icons.filled.Explore
@@ -21,6 +22,7 @@ import com.pocketweibo.ui.settings.SettingsChoice
 import com.pocketweibo.ui.settings.SettingsGroupCard
 import com.pocketweibo.ui.settings.SettingsItem
 import com.pocketweibo.ui.settings.SettingsNote
+import com.pocketweibo.ui.settings.SettingsResetButton
 import com.pocketweibo.ui.settings.SettingsSectionLabel
 import com.pocketweibo.ui.settings.SettingsSubpage
 import kotlinx.coroutines.launch
@@ -135,6 +137,23 @@ internal fun DiscoverSettingsPage(onBack: () -> Unit) {
             )
         )
 
+        SettingsResetButton(
+            label = stringResource(R.string.settings_reset_group),
+            enabled = discover != DiscoverStyle(),
+            onClick = {
+                scope.launch {
+                    UiPreferences.setUiStyle(
+                        appCtx,
+                        UiStyleCodec.withDiscover(uiStyle, DiscoverStyle())
+                    )
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.settings_style_reset_done),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
         SettingsNote(stringResource(R.string.settings_backup_generic_note))
     }
 }

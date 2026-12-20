@@ -1,5 +1,6 @@
 package com.pocketweibo.ui.screens.me
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import com.pocketweibo.data.export.PngResolution
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.ui.components.ExportOptionsContent
 import com.pocketweibo.ui.components.ExportSettingsUi
+import com.pocketweibo.ui.settings.SettingsResetButton
 import com.pocketweibo.ui.settings.SettingsSubpage
 import kotlinx.coroutines.launch
 
@@ -70,6 +72,26 @@ fun ExportSettingsScreen(
             onPngResolutionChange = { value ->
                 scope.launch { UiPreferences.setExportPngResolution(appCtx, value) }
             },
+        )
+        val isDefault = header && !footer && showAuthor &&
+            timeFormat == ExportTimeFormat.DEFAULT && resolution == PngResolution.DEFAULT
+        SettingsResetButton(
+            label = stringResource(R.string.settings_reset_group),
+            enabled = !isDefault,
+            onClick = {
+                scope.launch {
+                    UiPreferences.setExportHeaderAppName(appCtx, true)
+                    UiPreferences.setExportFooterAppName(appCtx, false)
+                    UiPreferences.setExportShowAuthor(appCtx, true)
+                    UiPreferences.setExportTimeFormat(appCtx, ExportTimeFormat.DEFAULT)
+                    UiPreferences.setExportPngResolution(appCtx, PngResolution.DEFAULT)
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.settings_style_reset_done),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         )
         Spacer(modifier = Modifier.height(8.dp))
     }

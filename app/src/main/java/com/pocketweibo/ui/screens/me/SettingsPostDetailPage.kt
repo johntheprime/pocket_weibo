@@ -1,5 +1,6 @@
 package com.pocketweibo.ui.screens.me
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
@@ -28,6 +29,7 @@ import com.pocketweibo.ui.settings.SettingsChoice
 import com.pocketweibo.ui.settings.SettingsGroupCard
 import com.pocketweibo.ui.settings.SettingsItem
 import com.pocketweibo.ui.settings.SettingsNote
+import com.pocketweibo.ui.settings.SettingsResetButton
 import com.pocketweibo.ui.settings.SettingsSectionLabel
 import com.pocketweibo.ui.settings.SettingsSubpage
 import kotlinx.coroutines.launch
@@ -158,6 +160,20 @@ internal fun PostDetailSettingsPage(onBack: () -> Unit) {
                     }
                 )
             )
+        )
+        SettingsResetButton(
+            label = stringResource(R.string.settings_reset_group),
+            enabled = detail != PostDetailStyle(),
+            onClick = {
+                scope.launch {
+                    UiPreferences.setUiStyle(appCtx, uiStyle.copy(postDetail = PostDetailStyle()))
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.settings_style_reset_done),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         )
         SettingsNote(stringResource(R.string.settings_backup_generic_note))
     }

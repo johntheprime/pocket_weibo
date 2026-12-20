@@ -1,5 +1,6 @@
 package com.pocketweibo.ui.screens.me
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
@@ -24,6 +25,7 @@ import com.pocketweibo.ui.settings.SettingsChoice
 import com.pocketweibo.ui.settings.SettingsGroupCard
 import com.pocketweibo.ui.settings.SettingsItem
 import com.pocketweibo.ui.settings.SettingsNote
+import com.pocketweibo.ui.settings.SettingsResetButton
 import com.pocketweibo.ui.settings.SettingsSectionLabel
 import com.pocketweibo.ui.settings.SettingsSubpage
 import kotlinx.coroutines.launch
@@ -115,6 +117,20 @@ internal fun PhotoSettingsPage(onBack: () -> Unit) {
                     onCheckedChange = { value -> update { it.copy(showImageCount = value) } }
                 )
             )
+        )
+        SettingsResetButton(
+            label = stringResource(R.string.settings_reset_group),
+            enabled = photo != PhotoStyle(),
+            onClick = {
+                scope.launch {
+                    UiPreferences.setUiStyle(appCtx, uiStyle.copy(photo = PhotoStyle()))
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.settings_style_reset_done),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         )
         SettingsNote(stringResource(R.string.settings_backup_generic_note))
     }

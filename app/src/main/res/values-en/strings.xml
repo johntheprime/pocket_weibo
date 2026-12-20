@@ -847,4 +847,10 @@
     <string name="post_export_preview_format_png">PNG long image</string>
     <string name="post_export_preview_format_pdf">PDF document</string>
     <string name="post_export_preview_live_hint">Style changes refresh the preview instantly</string>
+    <string name="settings_reset_group">Restore group defaults</string>
+    <string name="settings_display_reset_done">Display settings restored</string>
+    <string name="settings_advanced_reset_all">Restore all advanced defaults</string>
+    <string name="settings_advanced_reset_all_desc">Resets every interface style group and the compose back action; content and backups stay untouched</string>
+    <string name="settings_advanced_reset_done">All advanced settings restored</string>
+    <string name="settings_surface_reset">Restore default colors</string>
 </resources>

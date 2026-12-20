@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -53,6 +54,7 @@ import com.pocketweibo.ui.settings.SettingsChoice
 import com.pocketweibo.ui.settings.SettingsGroupCard
 import com.pocketweibo.ui.settings.SettingsItem
 import com.pocketweibo.ui.settings.SettingsNote
+import com.pocketweibo.ui.settings.SettingsResetButton
 import com.pocketweibo.ui.settings.SettingsSectionLabel
 import com.pocketweibo.ui.settings.SettingsSliderRow
 import com.pocketweibo.ui.settings.SettingsSubpage
@@ -60,6 +62,7 @@ import com.pocketweibo.ui.theme.LocalDarkTheme
 import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.ThemeSpec
 import com.pocketweibo.ui.theme.ThemeSpecs
+import com.pocketweibo.ui.util.findActivity
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -386,5 +389,28 @@ internal fun DisplaySettingsPage(onBack: () -> Unit) {
             )
         )
         SettingsNote(stringResource(R.string.settings_dynamic_color_note))
+        val displayIsDefault = thumbs &&
+            !(dynamic && dynamicSupported) &&
+            uiFontPercent == FontScale.DEFAULT &&
+            postFontPercent == FontScale.DEFAULT &&
+            orientation == UiPreferences.ORIENTATION_SYSTEM
+        SettingsResetButton(
+            label = stringResource(R.string.settings_reset_group),
+            enabled = !displayIsDefault,
+            onClick = {
+                scope.launch {
+                    UiPreferences.resetDisplaySettings(appCtx)
+                    UiPreferences.applyScreenOrientation(
+                        context.findActivity() ?: return@launch,
+                        UiPreferences.ORIENTATION_SYSTEM
+                    )
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.settings_display_reset_done),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
     }
 }
