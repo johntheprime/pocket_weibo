@@ -236,9 +236,14 @@ private fun PreviewContentDialog(
                         .weight(1f)
                         .fillMaxWidth()
                 ) {
-                    when (preview) {
-                        is PostExportPreview.Png -> PngPreview(preview)
-                        is PostExportPreview.Pdf -> PdfPreview(preview)
+                    ZoomablePreview(
+                        resetKey = preview,
+                        modifier = Modifier.fillMaxSize(),
+                    ) { zoomed ->
+                        when (preview) {
+                            is PostExportPreview.Png -> PngPreview(preview)
+                            is PostExportPreview.Pdf -> PdfPreview(preview, scrollEnabled = !zoomed)
+                        }
                     }
                     if (refreshing) {
                         LinearProgressIndicator(
@@ -412,9 +417,10 @@ private fun PngPreview(preview: PostExportPreview.Png) {
 }
 
 @Composable
-private fun PdfPreview(preview: PostExportPreview.Pdf) {
+private fun PdfPreview(preview: PostExportPreview.Pdf, scrollEnabled: Boolean) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = scrollEnabled,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

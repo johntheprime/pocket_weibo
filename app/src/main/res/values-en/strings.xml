@@ -869,6 +869,9 @@
     <string name="post_export_preview_format_png">PNG long image</string>
     <string name="post_export_preview_format_pdf">PDF document</string>
     <string name="post_export_preview_live_hint">Style changes refresh the preview instantly</string>
+    <string name="post_export_preview_zoom_value">%1$d%%</string>
+    <string name="post_export_preview_zoom_in_cd">Zoom in preview (currently %1$d%%); you can also pinch or double-tap to zoom</string>
+    <string name="post_export_preview_zoom_reset_cd">Reset zoom (currently %1$d%%); you can also double-tap to reset</string>
     <string name="settings_reset_group">Restore group defaults</string>
     <string name="settings_display_reset_done">Display settings restored</string>
     <string name="settings_advanced_reset_all">Restore all advanced defaults</string>

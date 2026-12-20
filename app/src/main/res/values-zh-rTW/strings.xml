@@ -869,6 +869,9 @@
     <string name="post_export_preview_format_png">PNG 長圖</string>
     <string name="post_export_preview_format_pdf">PDF 文件</string>
     <string name="post_export_preview_live_hint">修改樣式會立即重新整理預覽</string>
+    <string name="post_export_preview_zoom_value">%1$d%%</string>
+    <string name="post_export_preview_zoom_in_cd">放大預覽（目前 %1$d%%）；也可雙指縮放或雙擊放大</string>
+    <string name="post_export_preview_zoom_reset_cd">恢復原始大小（目前 %1$d%%）；也可雙擊恢復</string>
     <string name="settings_reset_group">恢復本組預設設定</string>
     <string name="settings_display_reset_done">已恢復顯示預設設定</string>
     <string name="settings_advanced_reset_all">恢復全部進階設定為預設</string>
