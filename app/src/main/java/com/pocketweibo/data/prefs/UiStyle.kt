@@ -120,8 +120,9 @@ enum class CommentCtaStyle(val storageValue: String) {
     HIDDEN("hidden");
 
     companion object {
+        /** F-112: the empty-comments card defaults to a compact, clearly tappable button. */
         fun fromStorage(value: String?): CommentCtaStyle =
-            entries.firstOrNull { it.storageValue == value } ?: QUIET
+            entries.firstOrNull { it.storageValue == value } ?: PROMINENT
     }
 }
 
@@ -134,7 +135,7 @@ data class PostDetailStyle(
     val showShareAction: Boolean = true,
     val actionButtonStyle: IconTextMode = IconTextMode.ICON_AND_TEXT,
     val menuStyle: IconTextMode = IconTextMode.ICON_AND_TEXT,
-    val commentCtaStyle: CommentCtaStyle = CommentCtaStyle.QUIET,
+    val commentCtaStyle: CommentCtaStyle = CommentCtaStyle.PROMINENT,
 )
 
 /** F-110: density of Discover topic cards, todo rows and topic timeline rows. */

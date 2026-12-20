@@ -172,7 +172,7 @@ class UiStyleTest {
         ).postDetail
         assertEquals(IconTextMode.ICON_AND_TEXT, bad.actionButtonStyle)
         assertEquals(IconTextMode.ICON_AND_TEXT, bad.menuStyle)
-        assertEquals(CommentCtaStyle.QUIET, bad.commentCtaStyle)
+        assertEquals(CommentCtaStyle.PROMINENT, bad.commentCtaStyle)
     }
 
     @Test
@@ -194,6 +194,13 @@ class UiStyleTest {
             DiscoverDensity.COMFORTABLE,
             UiStyleCodec.decode("v=1;dv.density=roomy").discover.density
         )
+    }
+
+    @Test
+    fun commentCtaDefaultsToProminent() {
+        assertEquals(CommentCtaStyle.PROMINENT, PostDetailStyle().commentCtaStyle)
+        assertEquals(CommentCtaStyle.PROMINENT, CommentCtaStyle.fromStorage(null))
+        assertEquals(CommentCtaStyle.QUIET, CommentCtaStyle.fromStorage("quiet"))
     }
 
     @Test

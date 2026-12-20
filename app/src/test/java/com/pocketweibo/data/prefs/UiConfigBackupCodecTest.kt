@@ -188,7 +188,7 @@ class UiConfigBackupCodecTest {
         assertFalse(decoded.uiStyle.photo.showCaption)
         assertEquals(IconTextMode.ICON_AND_TEXT, decoded.uiStyle.postDetail.actionButtonStyle)
         assertEquals(IconTextMode.ICON_AND_TEXT, decoded.uiStyle.postDetail.menuStyle)
-        assertEquals(CommentCtaStyle.QUIET, decoded.uiStyle.postDetail.commentCtaStyle)
+        assertEquals(CommentCtaStyle.PROMINENT, decoded.uiStyle.postDetail.commentCtaStyle)
         assertEquals(DiscoverDensity.COMFORTABLE, decoded.uiStyle.discover.density)
         assertTrue(decoded.uiStyle.discover.showTopicMeta)
         assertFalse(decoded.uiStyle.discover.showTodoFooter)
