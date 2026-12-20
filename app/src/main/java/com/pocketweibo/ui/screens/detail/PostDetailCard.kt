@@ -298,7 +298,14 @@ internal fun PostDetailCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        space = 8.dp,
+                        alignment = if (detailStyle.remindActionPosition == RemindActionPosition.TRAILING) {
+                            Alignment.End
+                        } else {
+                            Alignment.Start
+                        }
+                    ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val remindFirst = detailStyle.remindActionPosition != RemindActionPosition.TRAILING
