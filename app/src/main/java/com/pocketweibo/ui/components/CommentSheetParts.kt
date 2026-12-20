@@ -75,7 +75,8 @@ internal fun commentSheetHairlineColor(): Color = PocketTheme.colors.divider.cop
 
 @Composable
 internal fun CommentSheetHeader(
-    commentCount: Int,
+    /** `null` while comments are loading: no count pill until the real count is known. */
+    commentCount: Int?,
     onDismiss: () -> Unit
 ) {
     val primaryText = MaterialTheme.colorScheme.onSurface
@@ -92,19 +93,22 @@ internal fun CommentSheetHeader(
             fontWeight = FontWeight.Bold,
             color = primaryText
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = if (commentCount > 0) WeiboOrange.copy(alpha = 0.12f)
-            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
-        ) {
-            Text(
-                text = commentCount.toString(),
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (commentCount > 0) WeiboOrange else secondaryText,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-            )
+        if (commentCount != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            val hasComments = commentCount > 0
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = if (hasComments) WeiboOrange.copy(alpha = 0.12f)
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+            ) {
+                Text(
+                    text = commentCount.toString(),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (hasComments) WeiboOrange else secondaryText,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
         }
         Spacer(modifier = Modifier.weight(1f))
         IconButton(

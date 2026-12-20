@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,7 +65,8 @@ fun isCommentWithinDeleteWindow(createdAt: Long): Boolean =
 @Composable
 fun CommentBottomSheet(
     sheetState: SheetState,
-    comments: List<CommentWithIdentity>,
+    /** `null` while the post's comments are still loading; empty list is a real empty state. */
+    comments: List<CommentWithIdentity>?,
     activeIdentity: IdentityEntity?,
     onDismiss: () -> Unit,
     onSendComment: (String, File?) -> Unit,
@@ -105,8 +107,8 @@ fun CommentBottomSheet(
     val commentListState = rememberLazyListState()
     var scrollToNewestAfterSend by remember { mutableStateOf(false) }
 
-    LaunchedEffect(comments.size, comments.firstOrNull()?.id) {
-        if (scrollToNewestAfterSend && comments.isNotEmpty()) {
+    LaunchedEffect(comments?.size, comments?.firstOrNull()?.id) {
+        if (scrollToNewestAfterSend && !comments.isNullOrEmpty()) {
             scrollToNewestAfterSend = false
             delay(48)
             runCatching { commentListState.scrollToItem(0) }
@@ -147,39 +149,51 @@ fun CommentBottomSheet(
                 .heightIn(max = maxSheetHeight)
         ) {
             CommentSheetHeader(
-                commentCount = comments.size,
+                commentCount = comments?.size,
                 onDismiss = onDismiss
             )
             Divider(thickness = 0.5.dp, color = commentSheetHairlineColor())
 
-            if (comments.isEmpty()) {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                ) {
-                    item(key = "comments_empty") {
-                        CommentSheetEmptyState()
+            when {
+                // Wait for the first Room emission before showing either the empty card or a
+                // list, so opening a post with comments never blinks the empty state.
+                comments == null -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
+                }
+                comments.isEmpty() -> {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        item(key = "comments_empty") {
+                            CommentSheetEmptyState()
+                        }
                     }
                 }
-            } else {
-                LazyColumn(
-                    state = commentListState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
-                ) {
-                    items(comments, key = { it.id }) { comment ->
-                        CommentSheetItem(
-                            comment = comment,
-                            isOwnComment = activeIdentity != null && comment.identityId == activeIdentity.id,
-                            canDeleteComment = isCommentWithinDeleteWindow(comment.createdAt),
-                            onDelete = { onDeleteComment(comment.id) }
-                        )
+                else -> {
+                    LazyColumn(
+                        state = commentListState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentPadding = PaddingValues(vertical = 8.dp)
+                    ) {
+                        items(comments, key = { it.id }) { comment ->
+                            CommentSheetItem(
+                                comment = comment,
+                                isOwnComment = activeIdentity != null && comment.identityId == activeIdentity.id,
+                                canDeleteComment = isCommentWithinDeleteWindow(comment.createdAt),
+                                onDelete = { onDeleteComment(comment.id) }
+                            )
+                        }
                     }
                 }
             }

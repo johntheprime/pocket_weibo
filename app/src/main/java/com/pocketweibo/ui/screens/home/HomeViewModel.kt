@@ -20,8 +20,13 @@ class HomeViewModel(private val repository: WeiboRepository) : ViewModel() {
     private val _selectedPostId = MutableStateFlow<Long?>(null)
     val selectedPostId: StateFlow<Long?> = _selectedPostId.asStateFlow()
     
-    private val _comments = MutableStateFlow<List<CommentWithIdentity>>(emptyList())
-    val comments: StateFlow<List<CommentWithIdentity>> = _comments.asStateFlow()
+    /**
+     * `null` means comments for the selected post have not been loaded yet (or are being
+     * switched); an empty list is a real "no comments" result. This keeps the comment sheet
+     * from flashing the empty state before Room delivers the rows (same sentinel as detail).
+     */
+    private val _comments = MutableStateFlow<List<CommentWithIdentity>?>(null)
+    val comments: StateFlow<List<CommentWithIdentity>?> = _comments.asStateFlow()
     
     private val _showCommentSheet = MutableStateFlow(false)
     val showCommentSheet: StateFlow<Boolean> = _showCommentSheet.asStateFlow()
@@ -29,9 +34,15 @@ class HomeViewModel(private val repository: WeiboRepository) : ViewModel() {
     fun openComments(postId: Long) {
         commentsCollectJob?.cancel()
         _selectedPostId.value = postId
+        // Reset before the sheet composes so neither the previous post's comments nor the
+        // empty-comments card can appear while the new query is still loading.
+        _comments.value = null
         commentsCollectJob = viewModelScope.launch {
             repository.getCommentsByPost(postId).collect { commentList ->
-                _comments.value = commentList
+                // Ignore a late emission from a cancelled/open-previous-post collector.
+                if (_selectedPostId.value == postId) {
+                    _comments.value = commentList
+                }
             }
         }
         _showCommentSheet.value = true
@@ -42,7 +53,7 @@ class HomeViewModel(private val repository: WeiboRepository) : ViewModel() {
         commentsCollectJob = null
         _showCommentSheet.value = false
         _selectedPostId.value = null
-        _comments.value = emptyList()
+        _comments.value = null
     }
     
     fun addComment(postId: Long, content: String, preparedVoice: File? = null) {
