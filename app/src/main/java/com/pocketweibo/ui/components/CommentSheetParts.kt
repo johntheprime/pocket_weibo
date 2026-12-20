@@ -45,31 +45,33 @@ import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
 import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.data.local.entity.IdentityEntity
-import com.pocketweibo.ui.theme.LocalDarkTheme
+import androidx.compose.ui.graphics.lerp
+import com.pocketweibo.ui.theme.PocketTheme
+import com.pocketweibo.ui.theme.SurfaceRole
 import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.theme.postTextStyle
+import com.pocketweibo.ui.theme.surfaceColorFor
 import com.pocketweibo.ui.util.RelativeTimePreset
 import com.pocketweibo.ui.util.copyPlainToClipboard
 import com.pocketweibo.ui.util.identityDisplayName
 import com.pocketweibo.ui.util.postOrCommentBodyForDisplay
 import java.io.File
 
-/** Warm paper panel behind the comment cards; the dock and cards sit lighter on top of it. */
+/** F-111: comment sheet surfaces follow the theme and the customizable comment tint. */
 @Composable
-internal fun commentSheetPanelColor(): Color =
-    if (LocalDarkTheme.current) Color(0xFF171716) else Color(0xFFF1EEE9)
+internal fun commentSheetPanelColor(): Color {
+    val colors = PocketTheme.colors
+    return lerp(colors.background, surfaceColorFor(SurfaceRole.COMMENT), 0.55f)
+}
 
 @Composable
-internal fun commentSheetDockColor(): Color =
-    if (LocalDarkTheme.current) Color(0xFF1F1F1E) else Color(0xFFFAF8F4)
+internal fun commentSheetDockColor(): Color = PocketTheme.colors.surface
 
 @Composable
-private fun commentSheetCardColor(): Color =
-    if (LocalDarkTheme.current) Color(0xFF242423) else Color(0xFFFFFFFF)
+private fun commentSheetCardColor(): Color = surfaceColorFor(SurfaceRole.COMMENT)
 
 @Composable
-internal fun commentSheetHairlineColor(): Color =
-    if (LocalDarkTheme.current) Color.White.copy(alpha = 0.08f) else Color(0xFFE3DED5)
+internal fun commentSheetHairlineColor(): Color = PocketTheme.colors.divider.copy(alpha = 0.8f)
 
 @Composable
 internal fun CommentSheetHeader(

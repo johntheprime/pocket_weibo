@@ -102,6 +102,7 @@ fun MeSettingsScreen(
             PAGE_PHOTO -> PhotoSettingsPage(onBack = { page = null })
             PAGE_POST_DETAIL -> PostDetailSettingsPage(onBack = { page = null })
             PAGE_DISCOVER -> DiscoverSettingsPage(onBack = { page = null })
+            PAGE_SURFACE -> SurfaceColorSettingsPage(onBack = { page = null })
             PAGE_COMPOSE_BACK -> ComposeBackSettingsPage(onBack = { page = null })
             PAGE_DIAGNOSTIC -> DiagnosticLogSettingsPage(onBack = { page = null })
             else -> SettingsHomeScreen(

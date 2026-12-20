@@ -195,4 +195,23 @@ class UiStyleTest {
             UiStyleCodec.decode("v=1;dv.density=roomy").discover.density
         )
     }
+
+    @Test
+    fun surfaceStyleRoundTripsAndOldPayloadKeepsDefaults() {
+        val custom = UiStyle(
+            surface = SurfaceStyle(
+                postList = SurfaceTone.WARM,
+                postDetail = SurfaceTone.SKY,
+                comment = SurfaceTone.ROSE,
+            )
+        )
+        val encoded = UiStyleCodec.encode(custom)
+        assertTrue(encoded.contains("sf.comment=rose"))
+        assertEquals(custom, UiStyleCodec.decode(encoded))
+        assertEquals(SurfaceStyle(), UiStyleCodec.decode("v=1;pc.avatar=0").surface)
+        val bad = UiStyleCodec.decode("v=1;sf.list=neon;sf.detail=;sf.comment=paper").surface
+        assertEquals(SurfaceTone.AUTO, bad.postList)
+        assertEquals(SurfaceTone.AUTO, bad.postDetail)
+        assertEquals(SurfaceTone.AUTO, bad.comment)
+    }
 }

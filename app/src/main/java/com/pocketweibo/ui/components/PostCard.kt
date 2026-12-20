@@ -47,6 +47,8 @@ import com.pocketweibo.data.local.dao.PostWithIdentity
 import com.pocketweibo.data.media.PostAttachmentStorage
 import com.pocketweibo.data.prefs.ActionButtonStyle
 import com.pocketweibo.ui.theme.PocketTheme
+import com.pocketweibo.ui.theme.SurfaceRole
+import com.pocketweibo.ui.theme.surfaceColorFor
 import com.pocketweibo.ui.util.RelativeTimePreset
 import com.pocketweibo.ui.util.formatReminderFireAt
 import com.pocketweibo.ui.util.identityDisplayName
@@ -74,6 +76,7 @@ fun PostCard(
     val colors = PocketTheme.colors
     val shapes = PocketTheme.shapes
     val cardStyle = PocketTheme.style.postCard
+    val cardSurface = surfaceColorFor(SurfaceRole.POST_LIST)
     var showSelectableCopy by remember { mutableStateOf(false) }
     val displayName = identityDisplayName(post.identityName)
     val reminderLabel = reminderFireAtMillis?.let {
@@ -98,7 +101,7 @@ fun PostCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.card, RoundedCornerShape(shapes.cardCorner))
+                .background(cardSurface, RoundedCornerShape(shapes.cardCorner))
                 .combinedClickable(
                     onClick = onPostClick,
                     onLongClick = { showSelectableCopy = true }

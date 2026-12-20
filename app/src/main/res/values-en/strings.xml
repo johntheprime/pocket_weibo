@@ -827,4 +827,20 @@
     <string name="settings_export_time_format_date">Date only</string>
     <string name="settings_export_time_format_time">Time only</string>
     <string name="settings_export_time_format_hidden">Hidden</string>
+    <string name="settings_surface_title">List &amp; comment colors</string>
+    <string name="settings_surface_summary">Separate tints for list, detail and comments</string>
+    <string name="settings_surface_page_desc">Pick a surface tint for post list cards, detail cards and comment cards. Auto derives a soft distinction from the current theme.</string>
+    <string name="settings_surface_auto">Auto</string>
+    <string name="settings_surface_plain">Plain</string>
+    <string name="settings_surface_warm">Warm</string>
+    <string name="settings_surface_sage">Sage</string>
+    <string name="settings_surface_sky">Sky</string>
+    <string name="settings_surface_rose">Rose</string>
+    <string name="settings_surface_lavender">Lavender</string>
+    <string name="settings_surface_list_title">Post list cards</string>
+    <string name="settings_surface_list_desc">Surface of post cards in the home feed</string>
+    <string name="settings_surface_detail_title">Detail card</string>
+    <string name="settings_surface_detail_desc">Surface of the post body and reminder cards</string>
+    <string name="settings_surface_comment_title">Comment cards</string>
+    <string name="settings_surface_comment_desc">Surface of detail comments and the comment panel</string>
 </resources>

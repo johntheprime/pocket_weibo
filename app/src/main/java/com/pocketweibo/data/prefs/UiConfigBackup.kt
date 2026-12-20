@@ -168,6 +168,15 @@ object UiConfigBackupCodec {
                 put("showTimelineYearHeaders", discover.showTimelineYearHeaders)
             }
         )
+        val surface = style.surface
+        put(
+            "surface",
+            JSONObject().apply {
+                put("postList", surface.postList.storageValue)
+                put("postDetail", surface.postDetail.storageValue)
+                put("comment", surface.comment.storageValue)
+            }
+        )
     }
 
     private fun decodeStyle(current: UiStyle, json: JSONObject?): UiStyle {
@@ -177,11 +186,13 @@ object UiConfigBackupCodec {
         val photoJson = json.optJSONObject("photo")
         val detailJson = json.optJSONObject("postDetail")
         val discoverJson = json.optJSONObject("discover")
+        val surfaceJson = json.optJSONObject("surface")
         val cardCur = current.postCard
         val chromeCur = current.chrome
         val photoCur = current.photo
         val detailCur = current.postDetail
         val discoverCur = current.discover
+        val surfaceCur = current.surface
         return UiStyle(
             postCard = if (cardJson == null) cardCur else PostCardStyle(
                 showAvatar = cardJson.boolOr("showAvatar", cardCur.showAvatar),
@@ -280,6 +291,23 @@ object UiConfigBackupCodec {
                     "showTimelineYearHeaders",
                     discoverCur.showTimelineYearHeaders
                 ),
+            ),
+            surface = if (surfaceJson == null) surfaceCur else SurfaceStyle(
+                postList = if (surfaceJson.has("postList")) {
+                    SurfaceTone.fromStorage(surfaceJson.stringOr("postList", null))
+                } else {
+                    surfaceCur.postList
+                },
+                postDetail = if (surfaceJson.has("postDetail")) {
+                    SurfaceTone.fromStorage(surfaceJson.stringOr("postDetail", null))
+                } else {
+                    surfaceCur.postDetail
+                },
+                comment = if (surfaceJson.has("comment")) {
+                    SurfaceTone.fromStorage(surfaceJson.stringOr("comment", null))
+                } else {
+                    surfaceCur.comment
+                },
             ),
         )
     }

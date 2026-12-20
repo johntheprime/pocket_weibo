@@ -159,6 +159,33 @@ data class DiscoverStyle(
     val showTimelineYearHeaders: Boolean = true,
 )
 
+/** F-111: surface tint for post list cards, post detail and comments. */
+enum class SurfaceTone(val storageValue: String) {
+    AUTO("auto"),
+    PLAIN("plain"),
+    WARM("warm"),
+    SAGE("sage"),
+    SKY("sky"),
+    ROSE("rose"),
+    LAVENDER("lavender");
+
+    companion object {
+        fun fromStorage(value: String?): SurfaceTone =
+            entries.firstOrNull { it.storageValue == value } ?: AUTO
+    }
+}
+
+/**
+ * F-111: independent surface tints. AUTO follows each role's theme-derived tint (list = card,
+ * detail = soft accent wash, comments = soft secondary wash), so the three areas look distinct
+ * out of the box while remaining customizable.
+ */
+data class SurfaceStyle(
+    val postList: SurfaceTone = SurfaceTone.AUTO,
+    val postDetail: SurfaceTone = SurfaceTone.AUTO,
+    val comment: SurfaceTone = SurfaceTone.AUTO,
+)
+
 /**
  * User-level UI style overrides, persisted independently from color themes.
  * Extensible: add a new nested style group (e.g. detail card, tab bar) and wire it
@@ -170,6 +197,7 @@ data class UiStyle(
     val photo: PhotoStyle = PhotoStyle(),
     val postDetail: PostDetailStyle = PostDetailStyle(),
     val discover: DiscoverStyle = DiscoverStyle(),
+    val surface: SurfaceStyle = SurfaceStyle(),
 ) {
     companion object {
         val Default = UiStyle()
@@ -228,6 +256,11 @@ object UiStyleCodec {
     private const val DISCOVER_TODO_FOOTER = "dv.todo_footer"
     private const val DISCOVER_YEAR_HEADERS = "dv.year_headers"
 
+    // F-111: surface tint keys.
+    private const val SURFACE_LIST = "sf.list"
+    private const val SURFACE_DETAIL = "sf.detail"
+    private const val SURFACE_COMMENT = "sf.comment"
+
     fun encode(style: UiStyle): String {
         val card = style.postCard
         val chrome = style.chrome
@@ -271,6 +304,9 @@ object UiStyleCodec {
             bool(DISCOVER_TODO_REASON, style.discover.showTodoReason),
             bool(DISCOVER_TODO_FOOTER, style.discover.showTodoFooter),
             bool(DISCOVER_YEAR_HEADERS, style.discover.showTimelineYearHeaders),
+            "$SURFACE_LIST=${style.surface.postList.storageValue}",
+            "$SURFACE_DETAIL=${style.surface.postDetail.storageValue}",
+            "$SURFACE_COMMENT=${style.surface.comment.storageValue}",
         ).joinToString(";")
     }
 
@@ -343,6 +379,11 @@ object UiStyleCodec {
                     DISCOVER_YEAR_HEADERS,
                     discoverDefaults.showTimelineYearHeaders
                 ),
+            ),
+            surface = SurfaceStyle(
+                postList = SurfaceTone.fromStorage(values[SURFACE_LIST]),
+                postDetail = SurfaceTone.fromStorage(values[SURFACE_DETAIL]),
+                comment = SurfaceTone.fromStorage(values[SURFACE_COMMENT]),
             )
         )
     }
@@ -366,6 +407,10 @@ object UiStyleCodec {
     fun toDiscoverStyle(style: UiStyle): DiscoverStyle = style.discover
 
     fun withDiscover(style: UiStyle, discover: DiscoverStyle): UiStyle = style.copy(discover = discover)
+
+    fun toSurfaceStyle(style: UiStyle): SurfaceStyle = style.surface
+
+    fun withSurface(style: UiStyle, surface: SurfaceStyle): UiStyle = style.copy(surface = surface)
 
     private fun bool(key: String, value: Boolean): String = "$key=${if (value) 1 else 0}"
 

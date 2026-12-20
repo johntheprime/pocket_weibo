@@ -827,4 +827,20 @@
     <string name="settings_export_time_format_date">僅日期</string>
     <string name="settings_export_time_format_time">僅時間</string>
     <string name="settings_export_time_format_hidden">不顯示</string>
+    <string name="settings_surface_title">列表與留言配色</string>
+    <string name="settings_surface_summary">列表 / 詳情 / 留言獨立底色</string>
+    <string name="settings_surface_page_desc">為微博列表卡片、詳情卡片與留言卡片分別選擇底色；「自動」會依目前主題給出柔和區分。</string>
+    <string name="settings_surface_auto">自動</string>
+    <string name="settings_surface_plain">純卡片</string>
+    <string name="settings_surface_warm">暖紙</string>
+    <string name="settings_surface_sage">青苔</string>
+    <string name="settings_surface_sky">晴空</string>
+    <string name="settings_surface_rose">玫瑰</string>
+    <string name="settings_surface_lavender">薰衣草</string>
+    <string name="settings_surface_list_title">微博列表卡片</string>
+    <string name="settings_surface_list_desc">首頁等資訊流中的微博卡片底色</string>
+    <string name="settings_surface_detail_title">詳情頁卡片</string>
+    <string name="settings_surface_detail_desc">微博詳情正文與提醒卡片的底色</string>
+    <string name="settings_surface_comment_title">留言卡片</string>
+    <string name="settings_surface_comment_desc">詳情頁留言與留言面板的底色</string>
 </resources>

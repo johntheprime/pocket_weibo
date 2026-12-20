@@ -62,6 +62,11 @@ class UiConfigBackupCodecTest {
                 showTodoReason = false,
                 showTimelineYearHeaders = false,
             ),
+            surface = SurfaceStyle(
+                postList = SurfaceTone.WARM,
+                postDetail = SurfaceTone.SKY,
+                comment = SurfaceTone.ROSE,
+            ),
         ),
     )
 
@@ -187,5 +192,20 @@ class UiConfigBackupCodecTest {
         assertEquals(DiscoverDensity.COMFORTABLE, decoded.uiStyle.discover.density)
         assertTrue(decoded.uiStyle.discover.showTopicMeta)
         assertFalse(decoded.uiStyle.discover.showTodoFooter)
+        assertEquals(SurfaceStyle(), decoded.uiStyle.surface)
+    }
+
+    @Test
+    fun surfaceTintOverlaysIndependently() {
+        val current = richSnapshot()
+        val decoded = UiConfigBackupCodec.decode(
+            current,
+            JSONObject().put(
+                "uiStyle",
+                JSONObject().put("surface", JSONObject().put("comment", "sage"))
+            )
+        )
+        assertEquals(current.uiStyle.surface.postList, decoded.uiStyle.surface.postList)
+        assertEquals(SurfaceTone.SAGE, decoded.uiStyle.surface.comment)
     }
 }

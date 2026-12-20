@@ -12,8 +12,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.pocketweibo.data.prefs.SurfaceTone
 import com.pocketweibo.ui.theme.PocketColors
 import com.pocketweibo.ui.theme.PocketTheme
+import com.pocketweibo.ui.theme.SurfaceRole
+import com.pocketweibo.ui.theme.resolveSurfaceColor
+import com.pocketweibo.ui.theme.toneFor
 
 /**
  * F-106: detail surfaces now follow the active theme and stay close to the cosy feed-list
@@ -28,17 +32,25 @@ internal fun detailCanvasColor(): Color = PocketTheme.colors.background
 internal fun detailChromeColor(): Color = PocketTheme.colors.surface
 
 /** Pure gradient endpoints derived from palette tokens; exposed for unit tests. */
-internal fun detailCardGradient(colors: PocketColors): Pair<Color, Color> =
-    colors.card to lerp(colors.card, colors.background, 0.35f)
+internal fun detailCardGradient(
+    colors: PocketColors,
+    role: SurfaceRole = SurfaceRole.POST_DETAIL,
+    tone: SurfaceTone = SurfaceTone.AUTO,
+): Pair<Color, Color> {
+    val top = resolveSurfaceColor(colors, tone, role)
+    return top to lerp(top, colors.background, 0.35f)
+}
 
 @Composable
 internal fun Modifier.detailCard(
     shape: Shape,
     elevation: Dp = 2.dp,
-    outline: Color? = null
+    outline: Color? = null,
+    role: SurfaceRole = SurfaceRole.POST_DETAIL,
 ): Modifier {
     val colors = PocketTheme.colors
-    val (top, bottom) = detailCardGradient(colors)
+    val tone = PocketTheme.style.surface.toneFor(role)
+    val (top, bottom) = detailCardGradient(colors, role, tone)
     val brush = Brush.verticalGradient(listOf(top, bottom))
     val outlineColor = outline ?: colors.divider.copy(alpha = 0.75f)
     val ambient = if (colors.isDark) {

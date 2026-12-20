@@ -68,6 +68,7 @@ import com.pocketweibo.ui.util.identityDisplayName
 import com.pocketweibo.ui.theme.GrayDark
 import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.theme.PocketTheme
+import com.pocketweibo.ui.theme.SurfaceRole
 import com.pocketweibo.ui.theme.postTextStyle
 
 private const val COMMENT_VOICE_MAX_RECORD_MS = 120_000L
@@ -184,7 +185,7 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(top = 2.dp)
-            .detailCard(RoundedCornerShape(16.dp))
+            .detailCard(RoundedCornerShape(16.dp), role = SurfaceRole.COMMENT)
     ) {
         Column(
             modifier = Modifier
@@ -317,7 +318,7 @@ internal fun CommentCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
-            .detailCard(RoundedCornerShape(16.dp))
+            .detailCard(RoundedCornerShape(16.dp), role = SurfaceRole.COMMENT)
             .combinedClickable(
                 onClick = {},
                 onLongClick = {
@@ -474,7 +475,7 @@ internal fun HiddenCommentsFold(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .padding(top = 4.dp)
-                .detailCard(RoundedCornerShape(14.dp))
+                .detailCard(RoundedCornerShape(14.dp), role = SurfaceRole.COMMENT)
                 .clickable(onClick = onToggleExpanded)
         ) {
             Row(
