@@ -844,4 +844,7 @@
     <string name="settings_surface_comment_title">留言卡片</string>
     <string name="settings_surface_comment_desc">詳情頁留言與留言面板的底色</string>
     <string name="comments_header_count_cd">%1$s，共 %2$d 則</string>
+    <string name="post_export_preview_format_png">PNG 長圖</string>
+    <string name="post_export_preview_format_pdf">PDF 文件</string>
+    <string name="post_export_preview_live_hint">修改樣式會立即重新整理預覽</string>
 </resources>

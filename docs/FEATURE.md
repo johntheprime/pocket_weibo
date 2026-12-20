@@ -132,6 +132,7 @@ Follow the reusable `app-dev-playbook` skill (`.agents/skills/app-dev-playbook/S
 | F-111 | **列表 / 详情 / 评论独立底色与自定义**：新增 `SurfaceStyle` / `SurfaceTone`（`ui_style_v1` `sf.*` 与 `uiPreferences` 备份），默认 `AUTO` 按主题派生柔和区分——列表保持卡片色、详情叠加强调色淡洗、评论叠加次级色淡洗（深色模式自动适配），并同步用于评论面板；高级 → 「列表与评论配色」可分别为列表卡片、详情卡片、评论卡片选择自动 / 纯卡片 / 暖纸 / 青苔 / 晴空 / 玫瑰 / 薰衣草。更新 `PostDetailSurfaceTest` 并补充样式/备份编解码测试，三语言同步，版本 **3.104.0 (286)**。 | ✅ Done · `60cb101` 2026-12-20 |
 | F-112 | **无评论空态卡紧凑化 + 默认醒目按钮**：无评论空态卡由「图标 / 标题 / 说明 / 低调文字入口」四行压缩为紧凑三行内——图标 + 标题/说明单行块，下方整行按钮；`CommentCtaStyle` 默认值改为 `PROMINENT`（醒目实心按钮，仅图标模式下仅显示气泡符号），`QUIET` 改为描边按钮，`HIDDEN` 保持仅提示文字并直接常驻输入栏；更新样式与备份编解码测试预期，版本 **3.105.0 (288)**。 | ✅ Done · `447cb02` 2026-12-20 |
 | F-113 | **历史人物头像改为温暖柔和配色**：10 个 `avatar_figure_*` 矢量头像去除灰色底与厚重深色头发块，改为各自的暖彩 / 柔和底色（杏橙、鼠尾草绿、晴空蓝、蜜桃、淡紫等），线条改为暖棕并减细，服饰使用柔和协调色，加入柔光圆形、地平线与淡腮红，整体更生动、亲切、cozy；同步更新 `AvatarCatalog` 预设列表测试兼容。版本 **3.106.0 (291)**。 | ✅ Done · `56e45d2` 2026-12-20 |
+| F-114 | **微博导出预览与导出设置界面升级**：导出预览弹窗全面主题化（加载框、预览画布、占位区、底部操作栏、自定义面板不再写死白色/深色文字）；顶部新增 PNG 长图 / PDF 文档格式胶囊与「修改样式会立即刷新预览」提示，底部改为带图标的自定义/分享操作栏，自定义面板增加标题与关闭按钮；导出设置控件补充分组图标（作者、页眉、页脚、时间），时间与 PNG 清晰度选项保持即时生效。三语言同步，版本 **3.107.0 (292)**。 | ✅ Done · `PENDING` 2026-12-20 |
 _Add new rows for upcoming work; keep IDs incrementing. F-001–F-003 predate the git history (initial import) and have no commit reference. F-077–F-079 shipped on feature branches and reached `main` through the integration commit `da004bd`._
 
 ---

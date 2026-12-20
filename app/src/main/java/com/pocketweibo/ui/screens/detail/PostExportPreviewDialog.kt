@@ -1,6 +1,7 @@
 package com.pocketweibo.ui.screens.detail
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,9 +29,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,9 +52,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,15 +73,11 @@ import com.pocketweibo.data.export.renderPdfPreviewPage
 import com.pocketweibo.ui.components.ExportOptionsContent
 import com.pocketweibo.ui.components.ExportSettingsUi
 import com.pocketweibo.ui.components.WeiboTitleBar
-import com.pocketweibo.ui.theme.Background
-import com.pocketweibo.ui.theme.GrayMiddle
-import com.pocketweibo.ui.theme.WeiboOrange
+import com.pocketweibo.ui.theme.PocketTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
-
-private val PaperBorder = Color(0xFFE4DED4)
 
 private sealed interface PreviewLoad {
     object Loading : PreviewLoad
@@ -86,9 +86,9 @@ private sealed interface PreviewLoad {
 }
 
 /**
- * F-091 / F-092: full-screen preview for a rendered post export (PNG long image or paginated
- * PDF), with a share action that writes a timestamped file and an in-preview customization
- * sheet that re-renders the preview whenever a setting changes.
+ * F-091 / F-092 / F-111: full-screen preview for a rendered post export (PNG long image or
+ * paginated PDF), fully theme-aware, with a compact action bar and a live customization sheet
+ * that re-renders the preview whenever a setting changes.
  */
 @Composable
 fun PostExportPreviewDialog(
@@ -123,26 +123,28 @@ fun PostExportPreviewDialog(
 
 @Composable
 private fun PreviewLoadingDialog() {
+    val colors = PocketTheme.colors
     Dialog(onDismissRequest = {}) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = Color.White,
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.divider),
             tonalElevation = 2.dp,
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                     strokeWidth = 2.5.dp,
-                    color = WeiboOrange,
+                    color = colors.accent,
                 )
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(14.dp))
                 Text(
                     text = stringResource(R.string.post_export_preview_generating),
                     fontSize = 15.sp,
-                    color = GrayMiddle,
+                    color = colors.textPrimary,
                 )
             }
         }
@@ -163,6 +165,7 @@ private fun PreviewContentDialog(
     onDismiss: () -> Unit,
     onShare: (PostExportFormat, ByteArray) -> Unit,
 ) {
+    val colors = PocketTheme.colors
     val preview = state.preview
     var showStyleSheet by remember { mutableStateOf(false) }
     DisposableEffect(preview) {
@@ -175,7 +178,7 @@ private fun PreviewContentDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Background) {
+        Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -189,12 +192,45 @@ private fun PreviewContentDialog(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = stringResource(R.string.post_export_preview_close),
-                                tint = WeiboOrange,
+                                tint = colors.accent,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
                     },
                 )
+                Divider(thickness = 0.5.dp, color = colors.divider)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = colors.accentSoft,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (state.format == PostExportFormat.PNG) {
+                                    R.string.post_export_preview_format_png
+                                } else {
+                                    R.string.post_export_preview_format_pdf
+                                }
+                            ),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.accent,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.post_export_preview_live_hint),
+                        fontSize = 12.sp,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -209,50 +245,68 @@ private fun PreviewContentDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .align(Alignment.TopCenter),
-                            color = WeiboOrange,
+                            color = colors.accent,
+                            trackColor = colors.accentSoft,
                         )
                     }
                 }
-                Surface(color = Color.White) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = { showStyleSheet = true },
-                            modifier = Modifier.height(44.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.post_export_preview_customize),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                        Button(
-                            onClick = { onShare(state.format, preview.bytes) },
-                            enabled = !refreshing,
+                Surface(color = colors.surface) {
+                    Column {
+                        Divider(thickness = 0.5.dp, color = colors.divider)
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = WeiboOrange,
-                                contentColor = Color.White,
-                            ),
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.post_export_preview_share),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
+                            OutlinedButton(
+                                onClick = { showStyleSheet = true },
+                                modifier = Modifier.height(46.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, colors.divider),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = colors.textPrimary,
+                                    containerColor = colors.surface,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Tune,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.post_export_preview_customize),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                            Button(
+                                onClick = { onShare(state.format, preview.bytes) },
+                                enabled = !refreshing,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(46.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.accent,
+                                    contentColor = colors.onAccent,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.post_export_preview_share),
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
                         }
                     }
                 }
@@ -265,6 +319,7 @@ private fun PreviewContentDialog(
             ModalBottomSheet(
                 onDismissRequest = { showStyleSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = colors.surface,
             ) {
                 Column(
                     modifier = Modifier
@@ -272,13 +327,35 @@ private fun PreviewContentDialog(
                         .verticalScroll(rememberScrollState())
                         .padding(bottom = 24.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.post_export_preview_style_title),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF1F2328),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 12.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.post_export_preview_style_title),
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.textPrimary,
+                            )
+                            Text(
+                                text = stringResource(R.string.post_export_preview_live_hint),
+                                fontSize = 12.sp,
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                        IconButton(onClick = { showStyleSheet = false }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.close_cd),
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
                     ExportOptionsContent(
                         settings = settings,
                         showResolution = state.format == PostExportFormat.PNG,
@@ -296,6 +373,7 @@ private fun PreviewContentDialog(
 
 @Composable
 private fun PngPreview(preview: PostExportPreview.Png) {
+    val colors = PocketTheme.colors
     val load by produceState<PreviewLoad>(initialValue = PreviewLoad.Loading, preview.bytes) {
         value = withContext(Dispatchers.IO) {
             decodePngPreview(preview.bytes)
@@ -325,7 +403,8 @@ private fun PngPreview(preview: PostExportPreview.Png) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(bitmap.width.toFloat() / bitmap.height.toFloat())
-                        .border(1.dp, PaperBorder),
+                        .clip(RoundedCornerShape(6.dp))
+                        .border(1.dp, colors.divider, RoundedCornerShape(6.dp)),
                 )
             }
         }
@@ -352,6 +431,7 @@ private fun PdfPreview(preview: PostExportPreview.Pdf) {
 
 @Composable
 private fun PdfPagePreview(file: File, pageIndex: Int, pageCount: Int) {
+    val colors = PocketTheme.colors
     val load by produceState<PreviewLoad>(
         initialValue = PreviewLoad.Loading,
         file,
@@ -389,14 +469,15 @@ private fun PdfPagePreview(file: File, pageIndex: Int, pageCount: Int) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(bitmap.width.toFloat() / bitmap.height.toFloat())
-                        .border(1.dp, PaperBorder),
+                        .clip(RoundedCornerShape(6.dp))
+                        .border(1.dp, colors.divider, RoundedCornerShape(6.dp)),
                 )
             }
         }
         Text(
             text = stringResource(R.string.post_export_page_fmt, pageIndex + 1, pageCount),
             fontSize = 12.sp,
-            color = GrayMiddle,
+            color = colors.textSecondary,
             modifier = Modifier.padding(top = 6.dp),
         )
     }
@@ -407,21 +488,24 @@ private fun PreviewPlaceholder(
     modifier: Modifier,
     showProgress: Boolean = true,
 ) {
+    val colors = PocketTheme.colors
     Box(
-        modifier = modifier.background(Color.White),
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.surfaceMuted),
         contentAlignment = Alignment.Center,
     ) {
         if (showProgress) {
             CircularProgressIndicator(
                 modifier = Modifier.size(28.dp),
                 strokeWidth = 2.5.dp,
-                color = WeiboOrange,
+                color = colors.accent,
             )
         } else {
             Text(
                 text = stringResource(R.string.post_export_failed),
                 fontSize = 13.sp,
-                color = GrayMiddle,
+                color = colors.textSecondary,
             )
         }
     }

@@ -4,6 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Label
+import androidx.compose.material.icons.filled.Notes
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -57,6 +62,7 @@ fun ExportOptionsContent(
                     key = "show_author",
                     title = stringResource(R.string.settings_export_show_author_title),
                     summary = stringResource(R.string.settings_export_show_author_desc),
+                    icon = Icons.Default.Person,
                     checked = settings.showAuthor,
                     onCheckedChange = onShowAuthorChange
                 ),
@@ -64,6 +70,7 @@ fun ExportOptionsContent(
                     key = "header_app_name",
                     title = stringResource(R.string.settings_export_header_app_name_title),
                     summary = stringResource(R.string.settings_export_header_app_name_desc),
+                    icon = Icons.Default.Label,
                     checked = settings.headerAppName,
                     onCheckedChange = onHeaderAppNameChange
                 ),
@@ -71,6 +78,7 @@ fun ExportOptionsContent(
                     key = "footer_app_name",
                     title = stringResource(R.string.settings_export_footer_app_name_title),
                     summary = stringResource(R.string.settings_export_footer_app_name_desc),
+                    icon = Icons.Default.Notes,
                     checked = settings.footerAppName,
                     onCheckedChange = onFooterAppNameChange
                 ),
@@ -82,6 +90,7 @@ fun ExportOptionsContent(
                     key = "time_format",
                     title = stringResource(R.string.settings_export_time_section_title),
                     summary = stringResource(R.string.settings_export_time_format_desc),
+                    icon = Icons.Default.Schedule,
                     options = listOf(
                         SettingsChoice(
                             ExportTimeFormat.FULL.storageValue,

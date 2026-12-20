@@ -844,4 +844,7 @@
     <string name="settings_surface_comment_title">Comment cards</string>
     <string name="settings_surface_comment_desc">Surface of detail comments and the comment panel</string>
     <string name="comments_header_count_cd">%1$s, %2$d total</string>
+    <string name="post_export_preview_format_png">PNG long image</string>
+    <string name="post_export_preview_format_pdf">PDF document</string>
+    <string name="post_export_preview_live_hint">Style changes refresh the preview instantly</string>
 </resources>
