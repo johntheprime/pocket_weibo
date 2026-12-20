@@ -57,6 +57,7 @@ internal fun ComposeScreenLayout(
     onQuickSend: () -> Unit,
     identities: List<IdentityEntity>,
     selectedIdentity: IdentityEntity?,
+    identitySelectionEnabled: Boolean,
     showIdentityPicker: Boolean,
     onToggleIdentityPicker: () -> Unit,
     onSelectIdentity: (Long) -> Unit,
@@ -119,6 +120,7 @@ internal fun ComposeScreenLayout(
                 ComposeEditorCard(
                     identities = identities,
                     selectedIdentity = selectedIdentity,
+                    identitySelectionEnabled = identitySelectionEnabled,
                     showIdentityPicker = showIdentityPicker,
                     onToggleIdentityPicker = onToggleIdentityPicker,
                     onSelectIdentity = onSelectIdentity,

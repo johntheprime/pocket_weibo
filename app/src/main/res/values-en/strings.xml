@@ -685,6 +685,7 @@
     <string name="md_post_heading">Post by %1$s</string>
     <string name="md_unknown_author">Unknown</string>
     <string name="deleted_identity_label">Deleted account</string>
+    <string name="anonymous_identity_name">Anonymous</string>
     <string name="md_field_nationality">Nationality</string>
     <string name="md_field_gender">Gender</string>
     <string name="md_field_occupation">Occupation</string>
@@ -959,6 +960,10 @@
     <string name="settings_preset_focus_name">Focus mode</string>
     <string name="settings_preset_focus_desc">Text first: no avatars or action row, Photo tab hidden and icon-only menus.</string>
     <string name="settings_preset_focus_traits">Text-first cards · Photo tab hidden · Icon-only menu · Sky comments</string>
+    <string name="settings_preset_tweaks_title">Optional details (synced: cards &amp; detail)</string>
+    <string name="settings_preset_tweak_time">Show time</string>
+    <string name="settings_preset_tweak_author">Show author</string>
+    <string name="settings_preset_tweak_avatar">Show avatar</string>
     <string name="settings_presets_apply">Apply preset</string>
     <string name="settings_presets_applied">Preset applied — customize further anytime</string>
     <string name="settings_presets_reset">Restore default style</string>

@@ -37,9 +37,11 @@ object UiStylePresets {
         StylePreset.ZEN -> UiStyle(
             postCard = PostCardStyle(
                 showAvatar = false,
+                showAuthor = false,
                 showTimestamp = false,
                 showShareAction = false,
                 showRemindAction = false,
+                showCommentAction = false,
                 actionButtonStyle = ActionButtonStyle.ICON_ONLY,
             ),
             chrome = ChromeStyle(
@@ -55,11 +57,13 @@ object UiStylePresets {
             ),
             postDetail = PostDetailStyle(
                 showAvatar = false,
+                showAuthor = false,
                 showTimestamp = false,
                 showShareAction = false,
                 actionButtonStyle = IconTextMode.ICON_ONLY,
                 menuStyle = IconTextMode.ICON_ONLY,
-                commentCtaStyle = CommentCtaStyle.QUIET,
+                commentCtaStyle = CommentCtaStyle.HIDDEN,
+                menuPosition = PostDetailMenuPosition.BOTTOM_RIGHT,
             ),
             discover = DiscoverStyle(
                 density = DiscoverDensity.COMPACT,
@@ -72,6 +76,7 @@ object UiStylePresets {
                 postDetail = SurfaceTone.AUTO,
                 comment = SurfaceTone.SAGE,
             ),
+            useAnonymousIdentity = true,
         )
         StylePreset.FOCUS -> UiStyle(
             postCard = PostCardStyle(
@@ -93,4 +98,8 @@ object UiStylePresets {
             ),
         )
     }
+
+    /** F-132: applies the preset first, then the user's hard-to-decide toggles on top. */
+    fun styleFor(preset: StylePreset, tweaks: PresetTweaks?): UiStyle =
+        (tweaks ?: PresetTweaks.None).applyTo(styleFor(preset))
 }

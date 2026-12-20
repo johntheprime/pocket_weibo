@@ -111,6 +111,7 @@ import com.pocketweibo.ui.util.COMPOSE_MAX_CHARS
 import com.pocketweibo.ui.util.clipComposeText
 import com.pocketweibo.ui.util.findActivity
 import com.pocketweibo.ui.util.formatReminderFireAt
+import com.pocketweibo.ui.util.identityDisplayName
 import com.pocketweibo.ui.util.reminderRepeatShortLabel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -136,6 +137,7 @@ private val reminderSaver: Saver<Pair<Long, String>?, Any> = listSaver(
 internal fun ComposeEditorCard(
     identities: List<IdentityEntity>,
     selectedIdentity: IdentityEntity?,
+    identitySelectionEnabled: Boolean,
     showIdentityPicker: Boolean,
     onToggleIdentityPicker: () -> Unit,
     onSelectIdentity: (Long) -> Unit,
@@ -150,6 +152,7 @@ internal fun ComposeEditorCard(
     onUseOriginalChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
+    val selectedName = selectedIdentity?.let { identityDisplayName(it.name) }
 Surface(
     modifier = Modifier
         .fillMaxWidth()
@@ -162,18 +165,18 @@ Surface(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.clickable { onToggleIdentityPicker() }
+            modifier = Modifier.clickable(enabled = identitySelectionEnabled) { onToggleIdentityPicker() }
         ) {
-            if (selectedIdentity != null) {
+            if (selectedIdentity != null && selectedName != null) {
                 Avatar(
-                    name = selectedIdentity!!.name,
+                    name = selectedName,
                     color = Color(0xFF4A90D9),
                     size = 32.dp,
-                    avatarResName = selectedIdentity!!.avatarResName,
-                    customAvatarUri = selectedIdentity!!.customAvatarUri
+                    avatarResName = selectedIdentity.avatarResName,
+                    customAvatarUri = selectedIdentity.customAvatarUri
                 )
                 Text(
-                    text = selectedIdentity!!.name,
+                    text = selectedName,
                     fontSize = 14.sp,
                     color = GrayDark,
                     modifier = Modifier.padding(start = 8.dp)
@@ -196,7 +199,7 @@ Surface(
             }
         }
 
-        if (showIdentityPicker && identities.isNotEmpty()) {
+        if (identitySelectionEnabled && showIdentityPicker && identities.isNotEmpty()) {
             LazyRow(
                 modifier = Modifier.padding(top = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -221,7 +224,7 @@ Surface(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = identity.name.first().toString().uppercase(),
+                            text = identityDisplayName(identity.name).first().toString().uppercase(),
                             color = Color.White,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold

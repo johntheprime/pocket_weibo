@@ -685,6 +685,7 @@
     <string name="md_post_heading">%1$s 的微博</string>
     <string name="md_unknown_author">未知</string>
     <string name="deleted_identity_label">已注销账号</string>
+    <string name="anonymous_identity_name">匿名</string>
     <string name="md_field_nationality">国籍</string>
     <string name="md_field_gender">性别</string>
     <string name="md_field_occupation">职业</string>
@@ -959,6 +960,10 @@
     <string name="settings_preset_focus_name">专注模式</string>
     <string name="settings_preset_focus_desc">文字优先：隐藏头像与操作栏、收起图片页标签、菜单仅图标。</string>
     <string name="settings_preset_focus_traits">纯文字卡片 · 收起图片页 · 仅图标菜单 · 晴空评论</string>
+    <string name="settings_preset_tweaks_title">可选细节（卡片与详情同步）</string>
+    <string name="settings_preset_tweak_time">显示时间</string>
+    <string name="settings_preset_tweak_author">显示作者</string>
+    <string name="settings_preset_tweak_avatar">显示头像</string>
     <string name="settings_presets_apply">应用此预设</string>
     <string name="settings_presets_applied">已应用预设，可继续微调</string>
     <string name="settings_presets_reset">恢复默认样式</string>

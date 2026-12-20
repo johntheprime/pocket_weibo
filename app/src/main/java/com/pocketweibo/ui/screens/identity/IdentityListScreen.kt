@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.FileProvider
 import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.R
+import com.pocketweibo.data.AnonymousIdentity
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.data.media.ShareCache
 import com.pocketweibo.ui.components.Avatar
@@ -70,7 +71,11 @@ fun IdentityListScreen(
     val context = LocalContext.current
     val app = context.applicationContext as PocketWeiboApp
     val scope = rememberCoroutineScope()
-    val identities by app.repository.allIdentities.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allIdentities by app.repository.allIdentities.collectAsStateWithLifecycle(initialValue = emptyList())
+    // F-132: the constant anonymous account is a posting identity, not a user-managed one.
+    val identities = remember(allIdentities) {
+        allIdentities.filterNot { AnonymousIdentity.isAnonymous(it.name) }
+    }
     val activeIdentity by app.repository.activeIdentity.collectAsStateWithLifecycle(initialValue = null)
     var identityToDelete by remember { mutableStateOf<IdentityEntity?>(null) }
     var showAddSheet by remember { mutableStateOf(false) }

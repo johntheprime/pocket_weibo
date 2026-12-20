@@ -60,6 +60,7 @@ class UiConfigBackupCodecTest {
                 commentCtaStyle = CommentCtaStyle.HIDDEN,
                 commentHeaderStyle = IconTextMode.ICON_AND_TEXT,
                 remindActionPosition = RemindActionPosition.TRAILING,
+                menuPosition = PostDetailMenuPosition.BOTTOM_RIGHT,
             ),
             discover = DiscoverStyle(
                 density = DiscoverDensity.COMPACT,
@@ -71,6 +72,11 @@ class UiConfigBackupCodecTest {
                 postList = SurfaceTone.WARM,
                 postDetail = SurfaceTone.SKY,
                 comment = SurfaceTone.ROSE,
+            ),
+            useAnonymousIdentity = true,
+            presetTweaks = mapOf(
+                StylePreset.ZEN to PresetTweaks(showTimestamp = true, showAuthor = false),
+                StylePreset.FOCUS to PresetTweaks(showAvatar = true),
             ),
         ),
         languageCode = "en",
@@ -159,6 +165,7 @@ class UiConfigBackupCodecTest {
                 put("morningMinute", 200)
             })
             put("uiStyle", JSONObject().apply {
+                put("useAnonymousIdentity", "maybe")
                 put("postCard", JSONObject().apply {
                     put("showAvatar", "maybe")
                     put("showAuthor", "false")
@@ -180,6 +187,7 @@ class UiConfigBackupCodecTest {
                     put("commentCtaStyle", "loud")
                     put("commentHeaderStyle", "loud")
                     put("remindActionPosition", "nowhere")
+                    put("menuPosition", "floating")
                 })
                 put("discover", JSONObject().apply {
                     put("density", "tiny")
@@ -214,6 +222,9 @@ class UiConfigBackupCodecTest {
         assertEquals(CommentCtaStyle.PROMINENT, decoded.uiStyle.postDetail.commentCtaStyle)
         assertEquals(IconTextMode.ICON_ONLY, decoded.uiStyle.postDetail.commentHeaderStyle)
         assertEquals(RemindActionPosition.LEADING, decoded.uiStyle.postDetail.remindActionPosition)
+        assertEquals(PostDetailMenuPosition.TOP_RIGHT, decoded.uiStyle.postDetail.menuPosition)
+        assertFalse(decoded.uiStyle.useAnonymousIdentity)
+        assertEquals(current.uiStyle.presetTweaks, decoded.uiStyle.presetTweaks)
         assertEquals(DiscoverDensity.COMFORTABLE, decoded.uiStyle.discover.density)
         assertTrue(decoded.uiStyle.discover.showTopicMeta)
         assertFalse(decoded.uiStyle.discover.showTodoFooter)

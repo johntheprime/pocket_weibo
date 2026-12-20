@@ -125,6 +125,7 @@ class WeiboRepository(
     // Identity & schedule delegates.
     suspend fun getIdentityById(id: Long): IdentityEntity? = identityDelegate.getIdentityById(id)
     suspend fun insertIdentity(identity: IdentityEntity): Long = identityDelegate.insertIdentity(identity)
+    suspend fun ensureAnonymousIdentity(): Long = identityDelegate.ensureAnonymousIdentity()
     suspend fun updateIdentity(identity: IdentityEntity) = identityDelegate.updateIdentity(identity)
     suspend fun clearCustomAvatar(identityId: Long) = identityDelegate.clearCustomAvatar(identityId)
     suspend fun saveIdentityWithAvatarOptions(

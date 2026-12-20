@@ -9,6 +9,7 @@ import com.pocketweibo.data.local.dao.IdentityScheduleDao
 import com.pocketweibo.data.local.dao.IdentityScheduleWithIdentityName
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.data.local.entity.IdentityScheduleEntity
+import com.pocketweibo.data.AnonymousIdentity
 import com.pocketweibo.data.backup.IdentityBatchCodec
 import com.pocketweibo.data.backup.IdentityBatchImportOutcome
 import com.pocketweibo.data.media.IdentityAvatarStorage
@@ -35,6 +36,12 @@ internal class RepositoryIdentityDelegate(
             identityDao.update(identity)
             identity.id
         }
+    }
+
+    /** F-132: idempotent bootstrap for the constant zen posting account. */
+    suspend fun ensureAnonymousIdentity(): Long = withContext(Dispatchers.IO) {
+        identityDao.findByName(AnonymousIdentity.NAME_KEY)?.id
+            ?: identityDao.insert(AnonymousIdentity.entity())
     }
 
     suspend fun updateIdentity(identity: IdentityEntity) = identityDao.update(identity)
@@ -134,6 +141,7 @@ internal class RepositoryIdentityDelegate(
         }
 
     suspend fun deleteIdentity(identity: IdentityEntity) = withContext(Dispatchers.IO) {
+        if (AnonymousIdentity.isAnonymous(identity.name)) return@withContext
         val wasActive = identity.isActive
         // REVIEW-3 §2.1: delete + active reassignment commit together; the file goes after commit.
         database.withTransaction {

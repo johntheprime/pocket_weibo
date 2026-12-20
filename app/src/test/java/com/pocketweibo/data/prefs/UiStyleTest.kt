@@ -165,22 +165,32 @@ class UiStyleTest {
                 commentCtaStyle = CommentCtaStyle.HIDDEN,
                 commentHeaderStyle = IconTextMode.ICON_AND_TEXT,
                 remindActionPosition = RemindActionPosition.TRAILING,
-            )
+                menuPosition = PostDetailMenuPosition.BOTTOM_RIGHT,
+            ),
+            useAnonymousIdentity = true,
+            presetTweaks = mapOf(
+                StylePreset.ZEN to PresetTweaks(showTimestamp = true, showAuthor = false),
+            ),
         )
         val encoded = UiStyleCodec.encode(custom)
         assertTrue(encoded.contains("pd.comment_header=both"))
         assertTrue(encoded.contains("pd.remind_position=trailing"))
+        assertTrue(encoded.contains("pd.menu_position=bottom_right"))
+        assertTrue(encoded.contains("sh.anonymous=1"))
+        assertTrue(encoded.contains("pr.zen.time=1"))
+        assertTrue(encoded.contains("pr.zen.author=0"))
         assertEquals(custom, UiStyleCodec.decode(encoded))
         assertEquals(PostDetailStyle(), UiStyleCodec.decode("v=1;pc.avatar=0").postDetail)
         val bad = UiStyleCodec.decode(
             "v=1;pd.action_style=bogus;pd.menu_style=weird;pd.comment_cta=loud;" +
-                "pd.comment_header=loud;pd.remind_position=nowhere"
+                "pd.comment_header=loud;pd.remind_position=nowhere;pd.menu_position=float"
         ).postDetail
         assertEquals(IconTextMode.ICON_AND_TEXT, bad.actionButtonStyle)
         assertEquals(IconTextMode.ICON_AND_TEXT, bad.menuStyle)
         assertEquals(CommentCtaStyle.PROMINENT, bad.commentCtaStyle)
         assertEquals(IconTextMode.ICON_ONLY, bad.commentHeaderStyle)
         assertEquals(RemindActionPosition.LEADING, bad.remindActionPosition)
+        assertEquals(PostDetailMenuPosition.TOP_RIGHT, bad.menuPosition)
     }
 
     @Test
@@ -189,6 +199,10 @@ class UiStyleTest {
         assertFalse(defaults.showShareAction)
         assertEquals(IconTextMode.ICON_ONLY, defaults.commentHeaderStyle)
         assertEquals(RemindActionPosition.LEADING, defaults.remindActionPosition)
+        assertEquals(PostDetailMenuPosition.TOP_RIGHT, defaults.menuPosition)
+        assertFalse(UiStyle.Default.useAnonymousIdentity)
+        assertTrue(UiStyle.Default.presetTweaks.isEmpty())
+        assertTrue(UiStyleCodec.decode("v=1;pr.zen.time=maybe").presetTweaks.isEmpty())
     }
 
     @Test

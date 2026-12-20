@@ -47,8 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
 import com.pocketweibo.data.export.ExportTimeFormat
+import com.pocketweibo.data.local.dao.PostWithIdentity
 import com.pocketweibo.data.media.PostAttachmentStorage
 import com.pocketweibo.data.prefs.IconTextMode
+import com.pocketweibo.data.prefs.PostDetailMenuPosition
 import com.pocketweibo.data.prefs.RemindActionPosition
 import com.pocketweibo.ui.components.Avatar
 import com.pocketweibo.ui.components.PocketDropdownMenu
@@ -71,7 +73,7 @@ private const val COMMENT_VOICE_MAX_RECORD_MS = 120_000L
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PostDetailCard(
-    post: com.pocketweibo.data.local.dao.PostWithIdentity,
+    post: PostWithIdentity,
     onTopicClick: (String) -> Unit,
     onShareClick: () -> Unit,
     onPostImageClick: (Int) -> Unit,
@@ -94,7 +96,6 @@ internal fun PostDetailCard(
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
     val shareLabel = stringResource(R.string.post_detail_action_share)
     val remindLabel = stringResource(R.string.post_detail_action_remind)
-    val moreCd = stringResource(R.string.post_detail_more_cd)
     val detailStyle = PocketTheme.style.postDetail
     val shareCd = stringResource(R.string.post_detail_share_cd)
     val displayName = identityDisplayName(post.identityName)
@@ -122,137 +123,65 @@ internal fun PostDetailCard(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (detailStyle.showAvatar) {
-                    Avatar(
-                        name = displayName,
-                        color = PocketTheme.colors.avatarDefault,
-                        size = 48.dp,
-                        avatarResName = post.identityAvatarResName,
-                        customAvatarUri = post.identityCustomAvatarUri
-                    )
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = if (detailStyle.showAvatar) 12.dp else 0.dp)
-                ) {
-                    if (detailStyle.showAuthor) {
-                        Text(
-                            text = displayName,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = primaryText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+            val menuAtBottom = detailStyle.menuPosition == PostDetailMenuPosition.BOTTOM_RIGHT
+            val hasHeader = detailStyle.showAvatar || detailStyle.showAuthor ||
+                detailStyle.showTimestamp || !menuAtBottom
+            val moreMenu: @Composable () -> Unit = {
+                PostMoreMenu(
+                    post = post,
+                    commentCount = commentCount,
+                    menuStyle = detailStyle.menuStyle,
+                    expanded = moreExpanded,
+                    onExpandedChange = { moreExpanded = it },
+                    onDeleteRequested = { showDeleteConfirm = true },
+                    onCopyPost = onCopyPost,
+                    onCopyAllComments = onCopyAllComments,
+                    onExportPdf = onExportPdf,
+                    onExportPng = onExportPng,
+                    onPrint = onPrint,
+                    onTogglePin = onTogglePin,
+                )
+            }
+            if (hasHeader) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (detailStyle.showAvatar) {
+                        Avatar(
+                            name = displayName,
+                            color = PocketTheme.colors.avatarDefault,
+                            size = 48.dp,
+                            avatarResName = post.identityAvatarResName,
+                            customAvatarUri = post.identityCustomAvatarUri
                         )
                     }
-                    if (detailStyle.showTimestamp) {
-                        Text(
-                            text = timeMeta,
-                            fontSize = 12.sp,
-                            color = secondaryText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(
-                                top = if (detailStyle.showAuthor) 3.dp else 0.dp
-                            )
-                        )
-                    }
-                }
-                Box {
-                    IconButton(
-                        onClick = { moreExpanded = true },
-                        modifier = Modifier.size(36.dp)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = if (detailStyle.showAvatar) 12.dp else 0.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = moreCd,
-                            tint = secondaryText,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    val compactMenu = detailStyle.menuStyle == IconTextMode.ICON_ONLY
-                    PocketDropdownMenu(
-                        expanded = moreExpanded,
-                        onDismissRequest = { moreExpanded = false },
-                        header = stringResource(R.string.post_detail_menu_header),
-                        minWidth = if (compactMenu) 48.dp else 200.dp,
-                        maxWidth = if (compactMenu) 360.dp else 280.dp,
-                        horizontal = compactMenu,
-                    ) {
-                        PocketMenuItem(
-                            iconTextMode = detailStyle.menuStyle,
-                            text = stringResource(R.string.post_detail_menu_copy),
-                            icon = Icons.Default.ContentCopy,
-                            onClick = {
-                                moreExpanded = false
-                                onCopyPost()
-                            }
-                        )
-                        if (commentCount > 0) {
-                            PocketMenuItem(
-                                iconTextMode = detailStyle.menuStyle,
-                                text = stringResource(R.string.comments_copy_all),
-                                icon = Icons.Default.Comment,
-                                onClick = {
-                                    moreExpanded = false
-                                    onCopyAllComments()
-                                }
+                        if (detailStyle.showAuthor) {
+                            Text(
+                                text = displayName,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = primaryText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        PocketMenuItem(
-                            iconTextMode = detailStyle.menuStyle,
-                            text = stringResource(R.string.post_detail_menu_export_pdf),
-                            icon = Icons.Default.PictureAsPdf,
-                            onClick = {
-                                moreExpanded = false
-                                onExportPdf()
-                            }
-                        )
-                        PocketMenuItem(
-                            iconTextMode = detailStyle.menuStyle,
-                            text = stringResource(R.string.post_detail_menu_export_png),
-                            icon = Icons.Default.Image,
-                            onClick = {
-                                moreExpanded = false
-                                onExportPng()
-                            }
-                        )
-                        PocketMenuItem(
-                            iconTextMode = detailStyle.menuStyle,
-                            text = stringResource(R.string.post_detail_menu_print),
-                            icon = Icons.Default.Print,
-                            onClick = {
-                                moreExpanded = false
-                                onPrint()
-                            }
-                        )
-                        PocketMenuDivider(vertical = compactMenu)
-                        PocketMenuItem(
-                            iconTextMode = detailStyle.menuStyle,
-                            text = if (post.isPinned) stringResource(R.string.post_detail_menu_unpin)
-                            else stringResource(R.string.post_detail_menu_pin),
-                            icon = if (post.isPinned) Icons.Outlined.PushPin else Icons.Default.PushPin,
-                            onClick = {
-                                moreExpanded = false
-                                onTogglePin()
-                            }
-                        )
-                        PocketMenuDivider(vertical = compactMenu)
-                        PocketMenuItem(
-                            iconTextMode = detailStyle.menuStyle,
-                            text = stringResource(R.string.post_detail_menu_delete),
-                            icon = Icons.Default.DeleteOutline,
-                            destructive = true,
-                            onClick = {
-                                moreExpanded = false
-                                showDeleteConfirm = true
-                            }
-                        )
+                        if (detailStyle.showTimestamp) {
+                            Text(
+                                text = timeMeta,
+                                fontSize = 12.sp,
+                                color = secondaryText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(
+                                    top = if (detailStyle.showAuthor) 3.dp else 0.dp
+                                )
+                            )
+                        }
                     }
+                    if (!menuAtBottom) moreMenu()
                 }
             }
 
@@ -341,6 +270,18 @@ internal fun PostDetailCard(
                 }
             }
 
+            if (menuAtBottom) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = if (detailStyle.showRemindAction || detailStyle.showShareAction) 10.dp else 16.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    moreMenu()
+                }
+            }
+
             if (showDeleteConfirm) {
                 AlertDialog(
                     onDismissRequest = { showDeleteConfirm = false },
@@ -376,6 +317,118 @@ internal fun PostDetailCard(
                     additionalHint = null
                 )
             }
+        }
+    }
+}
+
+/** F-132: shared overflow menu so it can sit at the top or bottom of the post card. */
+@Composable
+private fun PostMoreMenu(
+    post: PostWithIdentity,
+    commentCount: Int,
+    menuStyle: IconTextMode,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onDeleteRequested: () -> Unit,
+    onCopyPost: () -> Unit,
+    onCopyAllComments: () -> Unit,
+    onExportPdf: () -> Unit,
+    onExportPng: () -> Unit,
+    onPrint: () -> Unit,
+    onTogglePin: () -> Unit,
+) {
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val moreCd = stringResource(R.string.post_detail_more_cd)
+    val compactMenu = menuStyle == IconTextMode.ICON_ONLY
+    Box {
+        IconButton(
+            onClick = { onExpandedChange(true) },
+            modifier = Modifier.size(36.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = moreCd,
+                tint = secondaryText,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        PocketDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) },
+            header = stringResource(R.string.post_detail_menu_header),
+            minWidth = if (compactMenu) 48.dp else 200.dp,
+            maxWidth = if (compactMenu) 360.dp else 280.dp,
+            horizontal = compactMenu,
+        ) {
+            PocketMenuItem(
+                iconTextMode = menuStyle,
+                text = stringResource(R.string.post_detail_menu_copy),
+                icon = Icons.Default.ContentCopy,
+                onClick = {
+                    onExpandedChange(false)
+                    onCopyPost()
+                }
+            )
+            if (commentCount > 0) {
+                PocketMenuItem(
+                    iconTextMode = menuStyle,
+                    text = stringResource(R.string.comments_copy_all),
+                    icon = Icons.Default.Comment,
+                    onClick = {
+                        onExpandedChange(false)
+                        onCopyAllComments()
+                    }
+                )
+            }
+            PocketMenuItem(
+                iconTextMode = menuStyle,
+                text = stringResource(R.string.post_detail_menu_export_pdf),
+                icon = Icons.Default.PictureAsPdf,
+                onClick = {
+                    onExpandedChange(false)
+                    onExportPdf()
+                }
+            )
+            PocketMenuItem(
+                iconTextMode = menuStyle,
+                text = stringResource(R.string.post_detail_menu_export_png),
+                icon = Icons.Default.Image,
+                onClick = {
+                    onExpandedChange(false)
+                    onExportPng()
+                }
+            )
+            PocketMenuItem(
+                iconTextMode = menuStyle,
+                text = stringResource(R.string.post_detail_menu_print),
+                icon = Icons.Default.Print,
+                onClick = {
+                    onExpandedChange(false)
+                    onPrint()
+                }
+            )
+            PocketMenuDivider(vertical = compactMenu)
+            PocketMenuItem(
+                iconTextMode = menuStyle,
+                text = if (post.isPinned) stringResource(R.string.post_detail_menu_unpin)
+                else stringResource(R.string.post_detail_menu_pin),
+                icon = if (post.isPinned) Icons.Outlined.PushPin else Icons.Default.PushPin,
+                onClick = {
+                    onExpandedChange(false)
+                    onTogglePin()
+                }
+            )
+            PocketMenuDivider(vertical = compactMenu)
+            PocketMenuItem(
+                iconTextMode = menuStyle,
+                text = stringResource(R.string.post_detail_menu_delete),
+                icon = Icons.Default.DeleteOutline,
+                destructive = true,
+                onClick = {
+                    onExpandedChange(false)
+                    onDeleteRequested()
+                }
+            )
         }
     }
 }

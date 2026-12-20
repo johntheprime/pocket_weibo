@@ -78,6 +78,8 @@ class PocketWeiboApp : Application() {
             runCatching { com.pocketweibo.data.media.CacheSweeper.sweep(this@PocketWeiboApp) }
             runCatching { repository.sweepOrphanMedia() }
             DataSeeder.seedIfFirstRun(this@PocketWeiboApp, repository)
+            // F-132: after seeding so the constant account never suppresses first-run samples.
+            runCatching { repository.ensureAnonymousIdentity() }
             AutoDailyBackup.runIfDue(this@PocketWeiboApp, repository)
         }
     }

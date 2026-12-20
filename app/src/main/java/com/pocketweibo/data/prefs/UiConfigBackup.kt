@@ -159,6 +159,7 @@ object UiConfigBackupCodec {
 
     private fun encodeStyle(style: UiStyle): JSONObject = JSONObject().apply {
         put("version", STYLE_VERSION)
+        put("useAnonymousIdentity", style.useAnonymousIdentity)
         val card = style.postCard
         put(
             "postCard",
@@ -216,6 +217,7 @@ object UiConfigBackupCodec {
                 put("commentCtaStyle", detail.commentCtaStyle.storageValue)
                 put("commentHeaderStyle", detail.commentHeaderStyle.storageValue)
                 put("remindActionPosition", detail.remindActionPosition.storageValue)
+                put("menuPosition", detail.menuPosition.storageValue)
             }
         )
         val discover = style.discover
@@ -238,6 +240,23 @@ object UiConfigBackupCodec {
                 put("postList", surface.postList.storageValue)
                 put("postDetail", surface.postDetail.storageValue)
                 put("comment", surface.comment.storageValue)
+            }
+        )
+        put(
+            "presetTweaks",
+            JSONObject().apply {
+                StylePreset.entries.forEach { preset ->
+                    val tweaks = style.presetTweaks[preset] ?: return@forEach
+                    if (tweaks.isEmpty) return@forEach
+                    put(
+                        preset.storageValue,
+                        JSONObject().apply {
+                            tweaks.showTimestamp?.let { put("showTimestamp", it) }
+                            tweaks.showAuthor?.let { put("showAuthor", it) }
+                            tweaks.showAvatar?.let { put("showAvatar", it) }
+                        }
+                    )
+                }
             }
         )
     }
@@ -346,6 +365,11 @@ object UiConfigBackupCodec {
                 } else {
                     detailCur.remindActionPosition
                 },
+                menuPosition = if (detailJson.has("menuPosition")) {
+                    PostDetailMenuPosition.fromStorage(detailJson.stringOr("menuPosition", null))
+                } else {
+                    detailCur.menuPosition
+                },
             ),
             discover = if (discoverJson == null) discoverCur else DiscoverStyle(
                 density = if (discoverJson.has("density")) {
@@ -386,7 +410,28 @@ object UiConfigBackupCodec {
                     surfaceCur.comment
                 },
             ),
+            useAnonymousIdentity = json.boolOr("useAnonymousIdentity", current.useAnonymousIdentity),
+            presetTweaks = decodePresetTweaks(current.presetTweaks, json.optJSONObject("presetTweaks")),
         )
+    }
+
+    private fun decodePresetTweaks(
+        current: Map<StylePreset, PresetTweaks>,
+        json: JSONObject?,
+    ): Map<StylePreset, PresetTweaks> {
+        if (json == null) return current
+        val result = linkedMapOf<StylePreset, PresetTweaks>()
+        StylePreset.entries.forEach { preset ->
+            val base = current[preset] ?: PresetTweaks.None
+            val item = json.optJSONObject(preset.storageValue)
+            val tweaks = if (item == null) base else PresetTweaks(
+                showTimestamp = item.triBoolOr("showTimestamp", base.showTimestamp),
+                showAuthor = item.triBoolOr("showAuthor", base.showAuthor),
+                showAvatar = item.triBoolOr("showAvatar", base.showAvatar),
+            )
+            if (!tweaks.isEmpty) result[preset] = tweaks
+        }
+        return result
     }
 
     private fun JSONObject.stringOr(key: String, fallback: String?): String? {
@@ -403,6 +448,20 @@ object UiConfigBackupCodec {
         if (!has(key) || isNull(key)) return fallback
         val value = opt(key)
         return when (value) {
+            is Boolean -> value
+            is String -> when (value.trim().lowercase()) {
+                "true", "1", "yes", "on" -> true
+                "false", "0", "no", "off" -> false
+                else -> fallback
+            }
+            is Number -> value.toInt() != 0
+            else -> fallback
+        }
+    }
+
+    private fun JSONObject.triBoolOr(key: String, fallback: Boolean?): Boolean? {
+        if (!has(key) || isNull(key)) return fallback
+        return when (val value = opt(key)) {
             is Boolean -> value
             is String -> when (value.trim().lowercase()) {
                 "true", "1", "yes", "on" -> true

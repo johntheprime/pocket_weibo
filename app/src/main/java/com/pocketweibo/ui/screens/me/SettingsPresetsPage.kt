@@ -2,6 +2,7 @@ package com.pocketweibo.ui.screens.me
 
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketweibo.R
+import com.pocketweibo.data.prefs.PresetTweaks
 import com.pocketweibo.data.prefs.StylePreset
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.data.prefs.UiStyle
@@ -50,13 +53,32 @@ internal fun StylePresetsSettingsPage(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             StylePreset.entries.forEach { preset ->
-                val presetStyle = UiStylePresets.styleFor(preset)
+                val baseStyle = UiStylePresets.styleFor(preset)
+                val tweaks = uiStyle.presetTweaks[preset] ?: PresetTweaks.None
+                val previewStyle = UiStylePresets.styleFor(preset, tweaks)
+                val isCurrent = uiStyle.copy(presetTweaks = emptyMap()) == previewStyle
                 PresetCard(
                     preset = preset,
-                    isCurrent = uiStyle == presetStyle,
+                    baseStyle = baseStyle,
+                    tweaks = tweaks,
+                    isCurrent = isCurrent,
+                    onTweakChange = { updated ->
+                        val newMap = uiStyle.presetTweaks.toMutableMap().apply {
+                            if (updated.isEmpty) remove(preset) else put(preset, updated)
+                        }
+                        val next = if (isCurrent) {
+                            UiStylePresets.styleFor(preset, updated).copy(presetTweaks = newMap)
+                        } else {
+                            uiStyle.copy(presetTweaks = newMap)
+                        }
+                        scope.launch { UiPreferences.setUiStyle(appCtx, next) }
+                    },
                     onApply = {
                         scope.launch {
-                            UiPreferences.setUiStyle(appCtx, presetStyle)
+                            UiPreferences.setUiStyle(
+                                appCtx,
+                                previewStyle.copy(presetTweaks = uiStyle.presetTweaks)
+                            )
                             Toast.makeText(
                                 context,
                                 context.getString(R.string.settings_presets_applied),
@@ -88,7 +110,10 @@ internal fun StylePresetsSettingsPage(onBack: () -> Unit) {
 @Composable
 private fun PresetCard(
     preset: StylePreset,
+    baseStyle: UiStyle,
+    tweaks: PresetTweaks,
     isCurrent: Boolean,
+    onTweakChange: (PresetTweaks) -> Unit,
     onApply: () -> Unit,
 ) {
     val colors = PocketTheme.colors
@@ -151,6 +176,42 @@ private fun PresetCard(
                 color = colors.textTertiary,
                 modifier = Modifier.padding(top = 8.dp)
             )
+            // F-132: hard-to-decide choices can be toggled on top of the preset; the three
+            // switches keep post cards and post detail in sync.
+            Column(
+                modifier = Modifier.padding(top = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_preset_tweaks_title),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textSecondary
+                    )
+                }
+                PresetTweakRow(
+                    label = stringResource(R.string.settings_preset_tweak_time),
+                    checked = tweaks.showTimestamp
+                        ?: (baseStyle.postCard.showTimestamp && baseStyle.postDetail.showTimestamp),
+                    onCheckedChange = { onTweakChange(tweaks.copy(showTimestamp = it)) }
+                )
+                PresetTweakRow(
+                    label = stringResource(R.string.settings_preset_tweak_author),
+                    checked = tweaks.showAuthor
+                        ?: (baseStyle.postCard.showAuthor && baseStyle.postDetail.showAuthor),
+                    onCheckedChange = { onTweakChange(tweaks.copy(showAuthor = it)) }
+                )
+                PresetTweakRow(
+                    label = stringResource(R.string.settings_preset_tweak_avatar),
+                    checked = tweaks.showAvatar
+                        ?: (baseStyle.postCard.showAvatar && baseStyle.postDetail.showAvatar),
+                    onCheckedChange = { onTweakChange(tweaks.copy(showAvatar = it)) }
+                )
+            }
             SettingsPillButton(
                 label = stringResource(R.string.settings_presets_apply),
                 onClick = onApply,
@@ -161,5 +222,31 @@ private fun PresetCard(
                     .padding(top = 10.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun PresetTweakRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            color = PocketTheme.colors.textSecondary,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
     }
 }

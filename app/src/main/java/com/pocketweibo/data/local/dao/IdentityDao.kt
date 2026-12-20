@@ -15,6 +15,9 @@ interface IdentityDao {
     @Query("SELECT * FROM identities WHERE id = :id")
     suspend fun getIdentityById(id: Long): IdentityEntity?
 
+    @Query("SELECT * FROM identities WHERE name = :name LIMIT 1")
+    suspend fun findByName(name: String): IdentityEntity?
+
     /** New row only ([IdentityEntity.id] = 0 for auto id). Never use REPLACE on this table: SQLite deletes the old row first and can orphan linked rows unpredictably. */
     @Query("SELECT id FROM identities")
     suspend fun listAllIds(): List<Long>

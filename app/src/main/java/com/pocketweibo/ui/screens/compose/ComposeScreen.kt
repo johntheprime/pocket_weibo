@@ -33,7 +33,9 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.pocketweibo.R
 import com.pocketweibo.PocketWeiboApp
+import com.pocketweibo.data.AnonymousIdentity
 import com.pocketweibo.data.media.PostAttachmentStorage
+import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.util.clipComposeText
 import com.pocketweibo.ui.util.findActivity
 import kotlinx.coroutines.delay
@@ -88,6 +90,11 @@ fun ComposeScreen(
 
     var selectedIdentityId by rememberSaveable { mutableStateOf<Long?>(null) }
     val selectedIdentity = identities.find { it.id == selectedIdentityId }
+    // F-132: zen posts through one constant account, regardless of the active identity.
+    val zenAnonymous = PocketTheme.style.useAnonymousIdentity
+    val anonymousIdentity = identities.firstOrNull { AnonymousIdentity.isAnonymous(it.name) }
+    val effectiveIdentity = if (zenAnonymous) anonymousIdentity
+    else selectedIdentity?.takeIf { !AnonymousIdentity.isAnonymous(it.name) }
     var content by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     var showIdentityPicker by rememberSaveable { mutableStateOf(false) }
     var preparedImagePaths by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -298,8 +305,8 @@ fun ComposeScreen(
 
     fun saveDraftAndDismiss() {
         scope.launch {
-            if (!privateMode && content.text.isNotBlank() && selectedIdentity != null) {
-                app.repository.saveDraft(content.text, selectedIdentity!!.id)
+            if (!privateMode && content.text.isNotBlank() && effectiveIdentity != null) {
+                app.repository.saveDraft(content.text, effectiveIdentity.id)
             }
             onDismiss()
         }
@@ -340,19 +347,22 @@ fun ComposeScreen(
         }
     }
 
-    LaunchedEffect(activeIdentity) {
-        if (selectedIdentityId == null && activeIdentity != null) {
-            selectedIdentityId = activeIdentity!!.id
-        }
-    }
+    ComposeIdentityBootstrap(
+        app = app,
+        zenAnonymous = zenAnonymous,
+        identities = identities,
+        activeIdentity = activeIdentity,
+        selectedIdentityId = selectedIdentityId,
+        onSelectedIdentityIdChange = { selectedIdentityId = it },
+    )
 
     fun performSend(reminderSpecOverride: Pair<Long, String>? = null): Boolean {
-        if (selectedIdentity == null) return false
+        if (effectiveIdentity == null) return false
         if (!content.text.isNotBlank() && preparedImagePaths.isEmpty()) return false
         if (isSending || isPreparingImages) return false
         isSending = true
         lastPostedAt = SystemClock.elapsedRealtime()
-        val identityId = selectedIdentity!!.id
+        val identityId = effectiveIdentity.id
         val text = content.text
         val filesToSend = preparedImageFiles.toList()
         val reminderSpec = reminderSpecOverride ?: pendingComposeReminder
@@ -385,7 +395,7 @@ fun ComposeScreen(
 
     val canQuickSend =
         (content.text.isNotBlank() || preparedImagePaths.isNotEmpty()) &&
-            selectedIdentity != null &&
+            effectiveIdentity != null &&
             !isSending &&
             !isPreparingImages
     val canQuickSendState by rememberUpdatedState(canQuickSend)
@@ -393,7 +403,7 @@ fun ComposeScreen(
 
     ShakeToSendEffect(
         canSend = (content.text.isNotBlank() || preparedImagePaths.isNotEmpty()) &&
-            selectedIdentity != null &&
+            effectiveIdentity != null &&
             !isSending &&
             !isPreparingImages,
         lastContentEditedAtMark = lastContentEditedAt,
@@ -417,7 +427,7 @@ fun ComposeScreen(
             } else {
                 // X close keeps a draft (explicit "save for later").
                 if (content.text.isNotBlank()) {
-                    scope.launch { app.repository.saveDraft(content.text, selectedIdentity?.id ?: 0L) }
+                    scope.launch { app.repository.saveDraft(content.text, effectiveIdentity?.id ?: 0L) }
                 }
                 onDismiss()
             }
@@ -427,8 +437,9 @@ fun ComposeScreen(
         canQuickSend = canQuickSend,
         onQuickSend = { performSend() },
         identities = identities,
-        selectedIdentity = selectedIdentity,
-        showIdentityPicker = showIdentityPicker,
+        selectedIdentity = effectiveIdentity,
+        identitySelectionEnabled = !zenAnonymous,
+        showIdentityPicker = showIdentityPicker && !zenAnonymous,
         onToggleIdentityPicker = { showIdentityPicker = !showIdentityPicker },
         onSelectIdentity = { id ->
             selectedIdentityId = id

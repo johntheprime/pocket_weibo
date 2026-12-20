@@ -127,6 +127,17 @@ enum class RemindActionPosition(val storageValue: String) {
     }
 }
 
+/** F-132: where the post-detail overflow menu sits in the card. */
+enum class PostDetailMenuPosition(val storageValue: String) {
+    TOP_RIGHT("top_right"),
+    BOTTOM_RIGHT("bottom_right");
+
+    companion object {
+        fun fromStorage(value: String?): PostDetailMenuPosition =
+            entries.firstOrNull { it.storageValue == value } ?: TOP_RIGHT
+    }
+}
+
 /** F-109: prominence of the empty-comments first-comment call to action. */
 enum class CommentCtaStyle(val storageValue: String) {
     QUIET("quiet"),
@@ -155,6 +166,8 @@ data class PostDetailStyle(
     val commentHeaderStyle: IconTextMode = IconTextMode.ICON_ONLY,
     /** F-122: reminder action stays at the start unless moved to the trailing end. */
     val remindActionPosition: RemindActionPosition = RemindActionPosition.LEADING,
+    /** F-132: zen keeps the post body first and docks the overflow menu at the bottom right. */
+    val menuPosition: PostDetailMenuPosition = PostDetailMenuPosition.TOP_RIGHT,
 )
 
 /** F-110: density of Discover topic cards, todo rows and topic timeline rows. */
@@ -207,6 +220,36 @@ data class SurfaceStyle(
 )
 
 /**
+ * F-132: hard-to-decide choices layered on top of a preset. Null follows the preset; the three
+ * toggles always keep the post card and post detail in sync. Time is the key choice for zen.
+ */
+data class PresetTweaks(
+    val showTimestamp: Boolean? = null,
+    val showAuthor: Boolean? = null,
+    val showAvatar: Boolean? = null,
+) {
+    val isEmpty: Boolean
+        get() = showTimestamp == null && showAuthor == null && showAvatar == null
+
+    fun applyTo(base: UiStyle): UiStyle = if (isEmpty) base else base.copy(
+        postCard = base.postCard.copy(
+            showAvatar = showAvatar ?: base.postCard.showAvatar,
+            showAuthor = showAuthor ?: base.postCard.showAuthor,
+            showTimestamp = showTimestamp ?: base.postCard.showTimestamp,
+        ),
+        postDetail = base.postDetail.copy(
+            showAvatar = showAvatar ?: base.postDetail.showAvatar,
+            showAuthor = showAuthor ?: base.postDetail.showAuthor,
+            showTimestamp = showTimestamp ?: base.postDetail.showTimestamp,
+        ),
+    )
+
+    companion object {
+        val None = PresetTweaks()
+    }
+}
+
+/**
  * User-level UI style overrides, persisted independently from color themes.
  * Extensible: add a new nested style group (e.g. detail card, tab bar) and wire it
  * through [UiStyleCodec] with default-on values so older stored values still load.
@@ -218,6 +261,10 @@ data class UiStyle(
     val postDetail: PostDetailStyle = PostDetailStyle(),
     val discover: DiscoverStyle = DiscoverStyle(),
     val surface: SurfaceStyle = SurfaceStyle(),
+    /** F-132: zen publishes under the constant anonymous identity instead of the active one. */
+    val useAnonymousIdentity: Boolean = false,
+    /** F-132: per-preset hard-to-decide toggles remembered across applies and backups. */
+    val presetTweaks: Map<StylePreset, PresetTweaks> = emptyMap(),
 ) {
     companion object {
         val Default = UiStyle()
@@ -270,6 +317,13 @@ object UiStyleCodec {
     private const val DETAIL_COMMENT_CTA = "pd.comment_cta"
     private const val DETAIL_COMMENT_HEADER = "pd.comment_header"
     private const val DETAIL_REMIND_POSITION = "pd.remind_position"
+    private const val DETAIL_MENU_POSITION = "pd.menu_position"
+
+    // F-132: shared style keys (additive; absent keys keep defaults).
+    private const val ANONYMOUS_POSTING = "sh.anonymous"
+    private const val PRESET_TWEAK_TIME = "time"
+    private const val PRESET_TWEAK_AUTHOR = "author"
+    private const val PRESET_TWEAK_AVATAR = "avatar"
 
     // F-110: discover page style keys (additive; absent keys keep defaults).
     private const val DISCOVER_DENSITY = "dv.density"
@@ -288,7 +342,7 @@ object UiStyleCodec {
     fun encode(style: UiStyle): String {
         val card = style.postCard
         val chrome = style.chrome
-        return listOf(
+        return (listOf(
             "$VERSION_KEY=$VERSION",
             bool(AVATAR, card.showAvatar),
             bool(AUTHOR, card.showAuthor),
@@ -325,6 +379,8 @@ object UiStyleCodec {
             "$DETAIL_COMMENT_CTA=${style.postDetail.commentCtaStyle.storageValue}",
             "$DETAIL_COMMENT_HEADER=${style.postDetail.commentHeaderStyle.storageValue}",
             "$DETAIL_REMIND_POSITION=${style.postDetail.remindActionPosition.storageValue}",
+            "$DETAIL_MENU_POSITION=${style.postDetail.menuPosition.storageValue}",
+            bool(ANONYMOUS_POSTING, style.useAnonymousIdentity),
             "$DISCOVER_DENSITY=${style.discover.density.storageValue}",
             bool(DISCOVER_TOPIC_META, style.discover.showTopicMeta),
             bool(DISCOVER_TOPIC_SPAN, style.discover.showTopicYearSpan),
@@ -335,8 +391,21 @@ object UiStyleCodec {
             "$SURFACE_LIST=${style.surface.postList.storageValue}",
             "$SURFACE_DETAIL=${style.surface.postDetail.storageValue}",
             "$SURFACE_COMMENT=${style.surface.comment.storageValue}",
-        ).joinToString(";")
+        ) + encodePresetTweaks(style.presetTweaks)).joinToString(";")
     }
+
+    private fun presetTweakKey(preset: StylePreset, field: String): String =
+        "pr.${preset.storageValue}.$field"
+
+    private fun encodePresetTweaks(tweaks: Map<StylePreset, PresetTweaks>): List<String> =
+        buildList {
+            StylePreset.entries.forEach { preset ->
+                val item = tweaks[preset] ?: return@forEach
+                item.showTimestamp?.let { add(bool(presetTweakKey(preset, PRESET_TWEAK_TIME), it)) }
+                item.showAuthor?.let { add(bool(presetTweakKey(preset, PRESET_TWEAK_AUTHOR), it)) }
+                item.showAvatar?.let { add(bool(presetTweakKey(preset, PRESET_TWEAK_AVATAR), it)) }
+            }
+        }
 
     fun decode(raw: String?): UiStyle {
         if (raw.isNullOrBlank()) return UiStyle.Default
@@ -401,6 +470,7 @@ object UiStyleCodec {
                     ?.let { stored -> IconTextMode.entries.firstOrNull { it.storageValue == stored } }
                     ?: detailDefaults.commentHeaderStyle,
                 remindActionPosition = RemindActionPosition.fromStorage(values[DETAIL_REMIND_POSITION]),
+                menuPosition = PostDetailMenuPosition.fromStorage(values[DETAIL_MENU_POSITION]),
             ),
             discover = DiscoverStyle(
                 density = DiscoverDensity.fromStorage(values[DISCOVER_DENSITY]),
@@ -418,8 +488,30 @@ object UiStyleCodec {
                 postList = SurfaceTone.fromStorage(values[SURFACE_LIST]),
                 postDetail = SurfaceTone.fromStorage(values[SURFACE_DETAIL]),
                 comment = SurfaceTone.fromStorage(values[SURFACE_COMMENT]),
-            )
+            ),
+            useAnonymousIdentity = values.bool(ANONYMOUS_POSTING, UiStyle.Default.useAnonymousIdentity),
+            presetTweaks = decodePresetTweaks(values),
         )
+    }
+
+    private fun decodePresetTweaks(values: Map<String, String>): Map<StylePreset, PresetTweaks> {
+        val result = linkedMapOf<StylePreset, PresetTweaks>()
+        StylePreset.entries.forEach { preset ->
+            fun tri(field: String): Boolean? = when (
+                values[presetTweakKey(preset, field)]?.lowercase()
+            ) {
+                "1", "true", "yes", "on" -> true
+                "0", "false", "no", "off" -> false
+                else -> null
+            }
+            val tweaks = PresetTweaks(
+                showTimestamp = tri(PRESET_TWEAK_TIME),
+                showAuthor = tri(PRESET_TWEAK_AUTHOR),
+                showAvatar = tri(PRESET_TWEAK_AVATAR),
+            )
+            if (!tweaks.isEmpty) result[preset] = tweaks
+        }
+        return result
     }
 
     fun toPostCardStyle(style: UiStyle): PostCardStyle = style.postCard
