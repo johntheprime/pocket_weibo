@@ -206,7 +206,7 @@ fun MeScreen(
                         Divider()
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            color = Color.White
+                            color = SurfaceColor
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp)
