@@ -209,6 +209,7 @@ object UiConfigBackupCodec {
                 put("menuStyle", detail.menuStyle.storageValue)
                 put("commentCtaStyle", detail.commentCtaStyle.storageValue)
                 put("commentHeaderStyle", detail.commentHeaderStyle.storageValue)
+                put("remindActionPosition", detail.remindActionPosition.storageValue)
             }
         )
         val discover = style.discover
@@ -333,6 +334,11 @@ object UiConfigBackupCodec {
                         ?: detailCur.commentHeaderStyle
                 } else {
                     detailCur.commentHeaderStyle
+                },
+                remindActionPosition = if (detailJson.has("remindActionPosition")) {
+                    RemindActionPosition.fromStorage(detailJson.stringOr("remindActionPosition", null))
+                } else {
+                    detailCur.remindActionPosition
                 },
             ),
             discover = if (discoverJson == null) discoverCur else DiscoverStyle(

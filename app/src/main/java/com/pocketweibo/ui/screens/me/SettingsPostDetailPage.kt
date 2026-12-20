@@ -23,6 +23,7 @@ import com.pocketweibo.R
 import com.pocketweibo.data.prefs.CommentCtaStyle
 import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.data.prefs.PostDetailStyle
+import com.pocketweibo.data.prefs.RemindActionPosition
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.data.prefs.UiStyle
 import com.pocketweibo.ui.settings.SettingsChoice
@@ -144,6 +145,27 @@ internal fun PostDetailSettingsPage(onBack: () -> Unit) {
                                     ?: IconTextMode.ICON_ONLY
                             )
                         }
+                    }
+                ),
+                SettingsItem.Choice(
+                    key = "detail_remind_position",
+                    title = stringResource(R.string.settings_detail_remind_position),
+                    summary = stringResource(R.string.settings_detail_remind_position_desc),
+                    icon = Icons.Default.Alarm,
+                    options = listOf(
+                        SettingsChoice(
+                            RemindActionPosition.LEADING.storageValue,
+                            stringResource(R.string.settings_detail_remind_position_leading)
+                        ),
+                        SettingsChoice(
+                            RemindActionPosition.TRAILING.storageValue,
+                            stringResource(R.string.settings_detail_remind_position_trailing)
+                        ),
+                    ),
+                    selected = detail.remindActionPosition.storageValue,
+                    columns = 0,
+                    onSelect = { value ->
+                        update { it.copy(remindActionPosition = RemindActionPosition.fromStorage(value)) }
                     }
                 )
             )

@@ -245,6 +245,10 @@
     <string name="settings_detail_menu_style_desc">詳情頁右上角選單項目的圖示與文字</string>
     <string name="settings_detail_comment_header_style">評論標題呈現</string>
     <string name="settings_detail_comment_header_style_desc">評論區標題的圖示與文字（預設僅圖示）</string>
+    <string name="settings_detail_remind_position">提醒按鈕位置</string>
+    <string name="settings_detail_remind_position_desc">詳情頁底部操作區中提醒按鈕的左右位置</string>
+    <string name="settings_detail_remind_position_leading">左側</string>
+    <string name="settings_detail_remind_position_trailing">右側</string>
     <string name="settings_detail_icon_text_both">圖示 + 文字</string>
     <string name="settings_detail_icon_only">僅圖示</string>
     <string name="settings_detail_text_only">僅文字</string>

@@ -13,6 +13,7 @@ import com.pocketweibo.data.prefs.DiscoverDensity
 import com.pocketweibo.data.prefs.DiscoverStyle
 import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.data.prefs.PostDetailStyle
+import com.pocketweibo.data.prefs.RemindActionPosition
 import com.pocketweibo.data.prefs.HomeTitleMode
 import com.pocketweibo.data.prefs.SurfaceStyle
 import com.pocketweibo.data.prefs.SurfaceTone
@@ -97,6 +98,7 @@ class UiConfigBackupRepositoryTest {
             menuStyle = IconTextMode.TEXT_ONLY,
             commentCtaStyle = CommentCtaStyle.HIDDEN,
             commentHeaderStyle = IconTextMode.ICON_AND_TEXT,
+            remindActionPosition = RemindActionPosition.TRAILING,
         ),
         discover = DiscoverStyle(
             density = DiscoverDensity.COMPACT,

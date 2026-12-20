@@ -116,6 +116,17 @@ enum class IconTextMode(val storageValue: String) {
     }
 }
 
+/** F-122: where the post-detail reminder action sits in the bottom action row. */
+enum class RemindActionPosition(val storageValue: String) {
+    LEADING("leading"),
+    TRAILING("trailing");
+
+    companion object {
+        fun fromStorage(value: String?): RemindActionPosition =
+            entries.firstOrNull { it.storageValue == value } ?: LEADING
+    }
+}
+
 /** F-109: prominence of the empty-comments first-comment call to action. */
 enum class CommentCtaStyle(val storageValue: String) {
     QUIET("quiet"),
@@ -135,13 +146,15 @@ data class PostDetailStyle(
     val showAuthor: Boolean = true,
     val showTimestamp: Boolean = true,
     val showRemindAction: Boolean = true,
-    /** Share is opt-in from F-123; existing stored preferences are preserved. */
+    /** F-122: share is opt-in from now on; existing stored preferences are preserved. */
     val showShareAction: Boolean = false,
     val actionButtonStyle: IconTextMode = IconTextMode.ICON_AND_TEXT,
     val menuStyle: IconTextMode = IconTextMode.ICON_AND_TEXT,
     val commentCtaStyle: CommentCtaStyle = CommentCtaStyle.PROMINENT,
     /** F-122: comment section header defaults to the calm symbol-only presentation. */
     val commentHeaderStyle: IconTextMode = IconTextMode.ICON_ONLY,
+    /** F-122: reminder action stays at the start unless moved to the trailing end. */
+    val remindActionPosition: RemindActionPosition = RemindActionPosition.LEADING,
 )
 
 /** F-110: density of Discover topic cards, todo rows and topic timeline rows. */
@@ -256,6 +269,7 @@ object UiStyleCodec {
     private const val DETAIL_MENU_STYLE = "pd.menu_style"
     private const val DETAIL_COMMENT_CTA = "pd.comment_cta"
     private const val DETAIL_COMMENT_HEADER = "pd.comment_header"
+    private const val DETAIL_REMIND_POSITION = "pd.remind_position"
 
     // F-110: discover page style keys (additive; absent keys keep defaults).
     private const val DISCOVER_DENSITY = "dv.density"
@@ -310,6 +324,7 @@ object UiStyleCodec {
             "$DETAIL_MENU_STYLE=${style.postDetail.menuStyle.storageValue}",
             "$DETAIL_COMMENT_CTA=${style.postDetail.commentCtaStyle.storageValue}",
             "$DETAIL_COMMENT_HEADER=${style.postDetail.commentHeaderStyle.storageValue}",
+            "$DETAIL_REMIND_POSITION=${style.postDetail.remindActionPosition.storageValue}",
             "$DISCOVER_DENSITY=${style.discover.density.storageValue}",
             bool(DISCOVER_TOPIC_META, style.discover.showTopicMeta),
             bool(DISCOVER_TOPIC_SPAN, style.discover.showTopicYearSpan),
@@ -385,6 +400,7 @@ object UiStyleCodec {
                 commentHeaderStyle = values[DETAIL_COMMENT_HEADER]
                     ?.let { stored -> IconTextMode.entries.firstOrNull { it.storageValue == stored } }
                     ?: detailDefaults.commentHeaderStyle,
+                remindActionPosition = RemindActionPosition.fromStorage(values[DETAIL_REMIND_POSITION]),
             ),
             discover = DiscoverStyle(
                 density = DiscoverDensity.fromStorage(values[DISCOVER_DENSITY]),

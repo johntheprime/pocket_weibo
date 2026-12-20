@@ -244,7 +244,11 @@
     <string name="settings_detail_menu_style">Dropdown menu style</string>
     <string name="settings_detail_menu_style_desc">Symbols and text for items in the detail top-right menu</string>
     <string name="settings_detail_comment_header_style">Comment header style</string>
-    <string name="settings_detail_comment_header_style_desc">Symbols and text for the comment section header (symbol-only by default)</string>
+    <string name="settings_detail_comment_header_style_desc">Symbols and text for the comments section header (symbol only by default)</string>
+    <string name="settings_detail_remind_position">Reminder button position</string>
+    <string name="settings_detail_remind_position_desc">Where the reminder action sits in the detail action row</string>
+    <string name="settings_detail_remind_position_leading">Left</string>
+    <string name="settings_detail_remind_position_trailing">Right</string>
     <string name="settings_detail_icon_text_both">Icon + text</string>
     <string name="settings_detail_icon_only">Icon only</string>
     <string name="settings_detail_text_only">Text only</string>

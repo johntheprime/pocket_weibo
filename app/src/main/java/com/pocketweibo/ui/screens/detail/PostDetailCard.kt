@@ -49,6 +49,7 @@ import com.pocketweibo.R
 import com.pocketweibo.data.export.ExportTimeFormat
 import com.pocketweibo.data.media.PostAttachmentStorage
 import com.pocketweibo.data.prefs.IconTextMode
+import com.pocketweibo.data.prefs.RemindActionPosition
 import com.pocketweibo.ui.components.Avatar
 import com.pocketweibo.ui.components.PocketDropdownMenu
 import com.pocketweibo.ui.components.PocketMenuItem
@@ -300,7 +301,8 @@ internal fun PostDetailCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (detailStyle.showRemindAction) {
+                    val remindFirst = detailStyle.remindActionPosition != RemindActionPosition.TRAILING
+                    if (detailStyle.showRemindAction && remindFirst) {
                         PostActionPill(
                             icon = Icons.Default.Alarm,
                             label = remindLabel,
@@ -317,6 +319,16 @@ internal fun PostDetailCard(
                             contentDescription = shareCd,
                             mode = detailStyle.actionButtonStyle,
                             onClick = onShareClick
+                        )
+                    }
+                    if (detailStyle.showRemindAction && !remindFirst) {
+                        PostActionPill(
+                            icon = Icons.Default.Alarm,
+                            label = remindLabel,
+                            contentDescription = remindLabel,
+                            highlighted = true,
+                            mode = detailStyle.actionButtonStyle,
+                            onClick = { showRemindPicker = true }
                         )
                     }
                 }

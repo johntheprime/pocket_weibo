@@ -164,30 +164,31 @@ class UiStyleTest {
                 menuStyle = IconTextMode.TEXT_ONLY,
                 commentCtaStyle = CommentCtaStyle.HIDDEN,
                 commentHeaderStyle = IconTextMode.ICON_AND_TEXT,
+                remindActionPosition = RemindActionPosition.TRAILING,
             )
         )
         val encoded = UiStyleCodec.encode(custom)
         assertTrue(encoded.contains("pd.comment_header=both"))
+        assertTrue(encoded.contains("pd.remind_position=trailing"))
         assertEquals(custom, UiStyleCodec.decode(encoded))
         assertEquals(PostDetailStyle(), UiStyleCodec.decode("v=1;pc.avatar=0").postDetail)
         val bad = UiStyleCodec.decode(
             "v=1;pd.action_style=bogus;pd.menu_style=weird;pd.comment_cta=loud;" +
-                "pd.comment_header=loud"
+                "pd.comment_header=loud;pd.remind_position=nowhere"
         ).postDetail
         assertEquals(IconTextMode.ICON_AND_TEXT, bad.actionButtonStyle)
         assertEquals(IconTextMode.ICON_AND_TEXT, bad.menuStyle)
         assertEquals(CommentCtaStyle.PROMINENT, bad.commentCtaStyle)
         assertEquals(IconTextMode.ICON_ONLY, bad.commentHeaderStyle)
+        assertEquals(RemindActionPosition.LEADING, bad.remindActionPosition)
     }
 
     @Test
-    fun postDetailDefaultsToSymbolOnlyCommentHeader() {
-        assertEquals(IconTextMode.ICON_ONLY, PostDetailStyle().commentHeaderStyle)
-    }
-
-    @Test
-    fun postDetailDefaultsHideShareAction() {
-        assertFalse(PostDetailStyle().showShareAction)
+    fun postDetailDefaultsHideShareAndUseSymbolOnlyCommentHeader() {
+        val defaults = PostDetailStyle()
+        assertFalse(defaults.showShareAction)
+        assertEquals(IconTextMode.ICON_ONLY, defaults.commentHeaderStyle)
+        assertEquals(RemindActionPosition.LEADING, defaults.remindActionPosition)
     }
 
     @Test
