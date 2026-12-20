@@ -253,6 +253,29 @@
     <string name="settings_detail_comment_cta_prominent">Prominent button</string>
     <string name="settings_detail_comment_cta_hidden">Hidden (composer always shown)</string>
 
+    <string name="settings_discover_title">Discover style</string>
+    <string name="settings_discover_summary">Card density, topic meta and todo details</string>
+    <string name="settings_discover_page_desc">Customize how the Discover topic list, todo list and topic timeline look. Changes apply immediately.</string>
+    <string name="settings_discover_layout_section">Layout</string>
+    <string name="settings_discover_density_title">Card density</string>
+    <string name="settings_discover_density_desc">Comfortable spacing or compact rows for topic cards, todos and the topic timeline</string>
+    <string name="settings_discover_density_comfortable">Comfortable</string>
+    <string name="settings_discover_density_compact">Compact</string>
+    <string name="settings_discover_topics_section">Topic cards &amp; timeline</string>
+    <string name="settings_discover_show_topic_meta">Show topic meta</string>
+    <string name="settings_discover_show_topic_meta_desc">Post count, identity count and last activity time</string>
+    <string name="settings_discover_show_topic_span">Show year span</string>
+    <string name="settings_discover_show_topic_span_desc">Year-span hint when a topic covers multiple years</string>
+    <string name="settings_discover_show_year_headers">Show year group headers</string>
+    <string name="settings_discover_show_year_headers_desc">Sticky year group headers in the topic detail timeline</string>
+    <string name="settings_discover_todo_section">Todo list</string>
+    <string name="settings_discover_show_todo_dot">Show status dot</string>
+    <string name="settings_discover_show_todo_dot_desc">Pending/done status dot before each row</string>
+    <string name="settings_discover_show_todo_reason">Show todo reason</string>
+    <string name="settings_discover_show_todo_reason_desc">Marker, reminder, or combined reason chip</string>
+    <string name="settings_discover_show_todo_footer">Show comment and image counts</string>
+    <string name="settings_discover_show_todo_footer_desc">Comment count and image indicator at the bottom of todo cards</string>
+
     <string name="settings_diagnostic_section">Diagnostic log</string>
     <string name="settings_diagnostic_subtitle">When enabled, reminder-related diagnostics are kept in memory; export as a text file for troubleshooting. Turning off or clearing stops accumulation; the buffer is empty after a process restart.</string>
     <string name="settings_diagnostic_capture_label">Capture to memory</string>

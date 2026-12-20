@@ -3,7 +3,6 @@ package com.pocketweibo.ui.screens.topics
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,19 +17,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CallMerge
 import androidx.compose.material.icons.filled.CallSplit
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,29 +39,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
 import com.pocketweibo.data.local.dao.PostWithIdentity
-import com.pocketweibo.ui.components.Avatar
-import com.pocketweibo.ui.components.ListPostImageIndicator
 import com.pocketweibo.ui.components.PocketDropdownMenu
 import com.pocketweibo.ui.components.PocketMenuItem
 import com.pocketweibo.ui.components.PocketMenuDivider
-import com.pocketweibo.ui.components.SelectableCopyDialog
-import com.pocketweibo.ui.components.TopicText
-import com.pocketweibo.ui.theme.WeiboOrange
-import com.pocketweibo.ui.util.RelativeTimePreset
-import com.pocketweibo.ui.util.formatRelativeTime
-import com.pocketweibo.ui.util.identityDisplayName
-import com.pocketweibo.ui.util.postOrCommentBodyForDisplay
+import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.util.stripTopicPrefix
 import com.pocketweibo.ui.util.topicKeysForPost
 
@@ -123,13 +111,20 @@ internal fun TopicDetailContent(
         result
     }
 
+    val colors = PocketTheme.colors
     Column(modifier = Modifier.fillMaxSize()) {
-        Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = colors.card
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
                 Text(
                     text = stringResource(R.string.topics_detail_summary, topic.postCount, topic.identityCount),
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colors.textSecondary
                 )
                 if (mergedSourceKeys.isNotEmpty()) {
                     Text(
@@ -138,59 +133,67 @@ internal fun TopicDetailContent(
                             mergedSourceKeys.joinToString("、") { "#$it" }
                         ),
                         fontSize = 11.sp,
-                        color = WeiboOrange,
+                        color = colors.accent,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
-                    modifier = Modifier.clickable(onClick = onDiscussAgain),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(colors.accentSoft)
+                        .clickable(onClick = onDiscussAgain)
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = null,
-                        tint = WeiboOrange,
-                        modifier = Modifier.size(18.dp)
+                        tint = colors.accent,
+                        modifier = Modifier.size(15.dp)
                     )
                     Text(
                         text = stringResource(R.string.topics_discuss_again),
-                        fontSize = 13.sp,
-                        color = WeiboOrange,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 12.5.sp,
+                        color = colors.accent,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
         }
-        Divider()
         if (entries.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     text = stringResource(R.string.topics_detail_empty),
                     fontSize = 15.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = PocketTheme.colors.textSecondary
                 )
             }
         } else {
+            val showYearHeaders = PocketTheme.style.discover.showTimelineYearHeaders
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 rows.forEach { row ->
                     when (row) {
-                        is TimelineRow.YearHeader -> stickyHeader(key = "year-${row.year}") {
-                            Text(
-                                text = stringResource(
-                                    R.string.topics_year_header,
-                                    row.year,
-                                    row.count
-                                ),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                            )
+                        is TimelineRow.YearHeader -> {
+                            if (showYearHeaders) {
+                                stickyHeader(key = "year-${row.year}") {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.topics_year_header,
+                                            row.year,
+                                            row.count
+                                        ),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.textSecondary,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(colors.background)
+                                            .padding(horizontal = 20.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
                         }
                         is TimelineRow.Post -> item(key = "post-${row.post.id}") {
                             TopicPostItem(
@@ -224,7 +227,7 @@ internal fun TopicDetailMenu(
             Icon(
                 imageVector = Icons.Default.MoreVert,
                 contentDescription = stringResource(R.string.topics_detail_more_cd),
-                tint = MaterialTheme.colorScheme.onSurface
+                tint = PocketTheme.colors.textPrimary
             )
         }
         PocketDropdownMenu(
@@ -308,7 +311,7 @@ internal fun MergeTopicDialog(
                         else R.string.topics_merge_dialog_hint_multi
                     ),
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = PocketTheme.colors.textSecondary
                 )
                 OutlinedTextField(
                     value = query,
@@ -316,7 +319,7 @@ internal fun MergeTopicDialog(
                     placeholder = {
                         Text(
                             stringResource(R.string.topics_merge_dialog_search),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = PocketTheme.colors.textSecondary
                         )
                     },
                     singleLine = true,
@@ -328,7 +331,7 @@ internal fun MergeTopicDialog(
                     Text(
                         text = stringResource(R.string.topics_merge_no_targets),
                         fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = PocketTheme.colors.textSecondary,
                         modifier = Modifier.padding(vertical = 16.dp)
                     )
                 } else {
@@ -348,7 +351,7 @@ internal fun MergeTopicDialog(
                                         text = "#${target.displayName}",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = PocketTheme.colors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
@@ -359,7 +362,7 @@ internal fun MergeTopicDialog(
                                             target.postCount
                                         ),
                                         fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = PocketTheme.colors.textSecondary
                                     )
                                 }
                             }
@@ -374,102 +377,4 @@ internal fun MergeTopicDialog(
             }
         }
     )
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun TopicPostItem(
-    post: PostWithIdentity,
-    removalMode: Boolean,
-    selected: Boolean,
-    onTopicClick: (String) -> Unit,
-    onClick: () -> Unit,
-    onToggleSelection: () -> Unit
-) {
-    var showSelectableCopy by remember { mutableStateOf(false) }
-    val displayName = identityDisplayName(post.identityName)
-    val voiceOnlyLabel = stringResource(R.string.comment_body_voice_only)
-    val body = postOrCommentBodyForDisplay(post.content, post.audioPath, voiceOnlyLabel)
-    val context = LocalContext.current
-    val time = context.resources.formatRelativeTime(post.createdAt, RelativeTimePreset.FeedCard)
-    val rowClick = if (removalMode) onToggleSelection else onClick
-    val rowLongClick: (() -> Unit)? = if (removalMode) null else ({ showSelectableCopy = true })
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .combinedClickable(onClick = rowClick, onLongClick = rowLongClick),
-            color = if (removalMode && selected) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                Avatar(
-                    name = displayName,
-                    color = Color(0xFF4A90D9),
-                    size = 36.dp,
-                    avatarResName = post.identityAvatarResName,
-                    customAvatarUri = post.identityCustomAvatarUri
-                )
-                Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = displayName,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(text = time, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    TopicText(
-                        text = body,
-                        onTopicClick = if (removalMode) { { onToggleSelection() } } else onTopicClick,
-                        onClick = rowClick,
-                        onLongClick = rowLongClick,
-                        style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface),
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.count_comments, post.commentCount),
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        ListPostImageIndicator(imageUris = post.imageUris)
-                        if (removalMode && selected) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = stringResource(R.string.topics_post_selected_cd),
-                                tint = WeiboOrange,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        if (showSelectableCopy) {
-            SelectableCopyDialog(
-                body = body,
-                onDismiss = { showSelectableCopy = false },
-                title = null
-            )
-        }
-    }
 }

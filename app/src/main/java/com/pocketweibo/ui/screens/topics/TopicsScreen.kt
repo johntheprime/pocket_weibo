@@ -20,8 +20,8 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +46,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pocketweibo.R
 import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.ui.components.WeiboTitleBar
+import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.util.resolveTopicKey
 
 enum class TopicsSection { TOPICS, TODO }
@@ -102,7 +103,7 @@ fun TopicsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(PocketTheme.colors.background)
     ) {
         when {
             selectedTopic != null -> {
@@ -121,7 +122,7 @@ fun TopicsScreen(
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
                                 contentDescription = stringResource(R.string.back_cd),
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = PocketTheme.colors.textPrimary
                             )
                         }
                     },
@@ -144,7 +145,7 @@ fun TopicsScreen(
                 if (removalMode) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.primaryContainer
+                        color = PocketTheme.colors.accentSoft
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -153,7 +154,7 @@ fun TopicsScreen(
                             Text(
                                 text = stringResource(R.string.topics_remove_mode_hint),
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = PocketTheme.colors.textSecondary,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
@@ -162,7 +163,7 @@ fun TopicsScreen(
                                     postsToRemove.size
                                 ),
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = PocketTheme.colors.textSecondary
                             )
                             TextButton(onClick = {
                                 removalMode = false
@@ -219,15 +220,21 @@ fun TopicsScreen(
                     onSectionChange = onSectionChange
                 )
                 if (section == TopicsSection.TOPICS) {
+                    val searchColors = PocketTheme.colors
                     OutlinedTextField(
                         value = topicQuery,
                         onValueChange = onTopicQueryChange,
-                        placeholder = { Text(stringResource(R.string.topics_search_hint), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        placeholder = {
+                            Text(
+                                stringResource(R.string.topics_search_hint),
+                                color = searchColors.textTertiary
+                            )
+                        },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = searchColors.textSecondary
                             )
                         },
                         trailingIcon = {
@@ -239,7 +246,7 @@ fun TopicsScreen(
                                     Icon(
                                         imageVector = Icons.Default.Tune,
                                         contentDescription = stringResource(R.string.topics_manage),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = searchColors.textSecondary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -251,7 +258,7 @@ fun TopicsScreen(
                                         Icon(
                                             imageVector = Icons.Default.Clear,
                                             contentDescription = stringResource(R.string.discover_clear_search_cd),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = searchColors.textSecondary
                                         )
                                     }
                                 }
@@ -259,6 +266,15 @@ fun TopicsScreen(
                         },
                         singleLine = true,
                         shape = RoundedCornerShape(24.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = searchColors.card,
+                            unfocusedContainerColor = searchColors.card,
+                            focusedBorderColor = searchColors.accent,
+                            unfocusedBorderColor = searchColors.outline,
+                            cursorColor = searchColors.accent,
+                            focusedTextColor = searchColors.textPrimary,
+                            unfocusedTextColor = searchColors.textPrimary
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp),

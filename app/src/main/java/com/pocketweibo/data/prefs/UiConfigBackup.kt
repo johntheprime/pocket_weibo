@@ -155,6 +155,19 @@ object UiConfigBackupCodec {
                 put("commentCtaStyle", detail.commentCtaStyle.storageValue)
             }
         )
+        val discover = style.discover
+        put(
+            "discover",
+            JSONObject().apply {
+                put("density", discover.density.storageValue)
+                put("showTopicMeta", discover.showTopicMeta)
+                put("showTopicYearSpan", discover.showTopicYearSpan)
+                put("showTodoStatusDot", discover.showTodoStatusDot)
+                put("showTodoReason", discover.showTodoReason)
+                put("showTodoFooter", discover.showTodoFooter)
+                put("showTimelineYearHeaders", discover.showTimelineYearHeaders)
+            }
+        )
     }
 
     private fun decodeStyle(current: UiStyle, json: JSONObject?): UiStyle {
@@ -163,10 +176,12 @@ object UiConfigBackupCodec {
         val chromeJson = json.optJSONObject("chrome")
         val photoJson = json.optJSONObject("photo")
         val detailJson = json.optJSONObject("postDetail")
+        val discoverJson = json.optJSONObject("discover")
         val cardCur = current.postCard
         val chromeCur = current.chrome
         val photoCur = current.photo
         val detailCur = current.postDetail
+        val discoverCur = current.discover
         return UiStyle(
             postCard = if (cardJson == null) cardCur else PostCardStyle(
                 showAvatar = cardJson.boolOr("showAvatar", cardCur.showAvatar),
@@ -243,6 +258,28 @@ object UiConfigBackupCodec {
                 } else {
                     detailCur.commentCtaStyle
                 },
+            ),
+            discover = if (discoverJson == null) discoverCur else DiscoverStyle(
+                density = if (discoverJson.has("density")) {
+                    DiscoverDensity.fromStorage(discoverJson.stringOr("density", null))
+                } else {
+                    discoverCur.density
+                },
+                showTopicMeta = discoverJson.boolOr("showTopicMeta", discoverCur.showTopicMeta),
+                showTopicYearSpan = discoverJson.boolOr(
+                    "showTopicYearSpan",
+                    discoverCur.showTopicYearSpan
+                ),
+                showTodoStatusDot = discoverJson.boolOr(
+                    "showTodoStatusDot",
+                    discoverCur.showTodoStatusDot
+                ),
+                showTodoReason = discoverJson.boolOr("showTodoReason", discoverCur.showTodoReason),
+                showTodoFooter = discoverJson.boolOr("showTodoFooter", discoverCur.showTodoFooter),
+                showTimelineYearHeaders = discoverJson.boolOr(
+                    "showTimelineYearHeaders",
+                    discoverCur.showTimelineYearHeaders
+                ),
             ),
         )
     }

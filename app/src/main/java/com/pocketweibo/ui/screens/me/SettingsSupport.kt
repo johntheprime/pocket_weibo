@@ -26,6 +26,7 @@ internal const val PAGE_POST_STYLE = "post_style"
 internal const val PAGE_CHROME = "chrome"
 internal const val PAGE_PHOTO = "photo"
 internal const val PAGE_POST_DETAIL = "post_detail"
+internal const val PAGE_DISCOVER = "discover"
 internal const val PAGE_COMPOSE_BACK = "compose_back"
 internal const val PAGE_DIAGNOSTIC = "diagnostic"
 
@@ -91,6 +92,12 @@ internal fun iconTextModeLabelRes(mode: com.pocketweibo.data.prefs.IconTextMode)
     com.pocketweibo.data.prefs.IconTextMode.TEXT_ONLY -> R.string.settings_detail_text_only
     else -> R.string.settings_detail_icon_text_both
 }
+
+internal fun discoverDensityLabelRes(density: com.pocketweibo.data.prefs.DiscoverDensity): Int =
+    when (density) {
+        com.pocketweibo.data.prefs.DiscoverDensity.COMPACT -> R.string.settings_discover_density_compact
+        else -> R.string.settings_discover_density_comfortable
+    }
 
 internal fun appearanceModeLabelRes(mode: String): Int = when (AppearanceMode.normalize(mode)) {
     AppearanceMode.LIGHT -> R.string.appearance_mode_light

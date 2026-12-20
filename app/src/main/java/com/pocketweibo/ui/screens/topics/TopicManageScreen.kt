@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,7 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.R
 import com.pocketweibo.ui.components.WeiboTitleBar
-import com.pocketweibo.ui.theme.WeiboOrange
+import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.util.RelativeTimePreset
 import com.pocketweibo.ui.util.formatRelativeTime
 import com.pocketweibo.ui.util.resolveTopicKey
@@ -76,7 +75,7 @@ fun TopicManageScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(PocketTheme.colors.background)
     ) {
         WeiboTitleBar(
             title = stringResource(R.string.topics_manage_title),
@@ -85,7 +84,7 @@ fun TopicManageScreen(
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
                         contentDescription = stringResource(R.string.back_cd),
-                        tint = MaterialTheme.colorScheme.onSurface
+                        tint = PocketTheme.colors.textPrimary
                     )
                 }
             }
@@ -93,7 +92,7 @@ fun TopicManageScreen(
         Text(
             text = stringResource(R.string.topics_manage_hint),
             fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = PocketTheme.colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
         Row(
@@ -122,7 +121,7 @@ fun TopicManageScreen(
                 Text(
                     text = stringResource(R.string.topics_empty_title),
                     fontSize = 15.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = PocketTheme.colors.textSecondary
                 )
             }
         } else {
@@ -147,12 +146,12 @@ fun TopicManageScreen(
                 }
             }
         }
-        Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+        Surface(color = PocketTheme.colors.surfaceMuted) {
             Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
                 Text(
                     text = stringResource(R.string.topics_manage_selected, selectedKeys.size),
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = PocketTheme.colors.textSecondary,
                     modifier = Modifier.padding(start = 8.dp)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -228,12 +227,8 @@ private fun TopicManageRow(
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        border = BorderStroke(if (selected) 1.dp else 0.dp, WeiboOrange)
+        color = if (selected) PocketTheme.colors.accentSoft else PocketTheme.colors.card,
+        border = BorderStroke(if (selected) 1.dp else 0.dp, PocketTheme.colors.accent)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -243,12 +238,12 @@ private fun TopicManageRow(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(WeiboOrange.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                    .background(PocketTheme.colors.accentSoft, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "#",
-                    color = WeiboOrange,
+                    color = PocketTheme.colors.accent,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -258,7 +253,7 @@ private fun TopicManageRow(
                     text = topic.displayName,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = PocketTheme.colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -270,7 +265,7 @@ private fun TopicManageRow(
                         lastActivity
                     ),
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = PocketTheme.colors.textSecondary,
                     modifier = Modifier.padding(top = 4.dp)
                 )
                 if (mergedKeys.isNotEmpty()) {
@@ -280,7 +275,7 @@ private fun TopicManageRow(
                             mergedKeys.joinToString("、") { "#$it" }
                         ),
                         fontSize = 11.sp,
-                        color = WeiboOrange,
+                        color = PocketTheme.colors.accent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 2.dp)
@@ -291,7 +286,7 @@ private fun TopicManageRow(
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = WeiboOrange,
+                    tint = PocketTheme.colors.accent,
                     modifier = Modifier.size(20.dp)
                 )
             }

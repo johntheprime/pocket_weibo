@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +47,8 @@ import com.pocketweibo.data.local.dao.PostWithIdentity
 import com.pocketweibo.ui.components.ListPostImageIndicator
 import com.pocketweibo.ui.components.SelectableCopyDialog
 import com.pocketweibo.ui.components.TopicText
+import com.pocketweibo.data.prefs.DiscoverDensity
+import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.TodoDone
 import com.pocketweibo.ui.theme.TodoPending
 import com.pocketweibo.ui.util.RelativeTimePreset
@@ -70,13 +70,14 @@ internal fun TodoListContent(
     onMarkDone: (Long) -> Unit,
     onReopen: (Long) -> Unit
 ) {
+    val headerColors = PocketTheme.colors
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         item(key = "todo-header") {
             Text(
                 text = stringResource(R.string.todo_unfinished_title, unfinished.size),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = headerColors.textPrimary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
             )
         }
@@ -88,22 +89,29 @@ internal fun TodoListContent(
                         .padding(horizontal = 24.dp, vertical = 32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = TodoDone,
-                        modifier = Modifier.size(36.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .background(TodoDone.copy(alpha = 0.12f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = TodoDone,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.todo_empty_title),
                         fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(top = 10.dp)
+                        color = headerColors.textPrimary,
+                        modifier = Modifier.padding(top = 12.dp)
                     )
                     Text(
                         text = stringResource(R.string.todo_empty_subtitle),
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = headerColors.textSecondary,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
@@ -132,7 +140,7 @@ internal fun TodoListContent(
                     text = stringResource(R.string.todo_done_title, completed.size),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = PocketTheme.colors.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
@@ -140,7 +148,7 @@ internal fun TodoListContent(
                         if (showCompleted) R.string.todo_done_collapse else R.string.todo_done_expand
                     ),
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = PocketTheme.colors.textSecondary
                 )
             }
         }
@@ -180,65 +188,79 @@ internal fun TodoRow(
         }
     )
     val doneCd = stringResource(R.string.todo_mark_done_cd)
+    val colors = PocketTheme.colors
+    val discoverStyle = PocketTheme.style.discover
+    val metrics = densityMetrics(discoverStyle.density)
+    val compact = discoverStyle.density == DiscoverDensity.COMPACT
     Box(modifier = Modifier.fillMaxWidth()) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .padding(horizontal = 12.dp, vertical = metrics.verticalGap)
                 .combinedClickable(onClick = onPostClick, onLongClick = { showSelectableCopy = true }),
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surface
+            shape = RoundedCornerShape(metrics.corner),
+            color = colors.card
         ) {
             Row(
-                modifier = Modifier.padding(12.dp),
+                modifier = Modifier.padding(metrics.cardPadding),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 5.dp)
-                        .size(8.dp)
-                        .background(TodoPending, CircleShape)
-                )
+                if (discoverStyle.showTodoStatusDot) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .size(8.dp)
+                            .background(TodoPending, CircleShape)
+                    )
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = displayName,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = colors.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        Text(text = time, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = time, fontSize = 11.sp, color = colors.textTertiary)
                     }
-                    Text(
-                        text = reasonLabel,
-                        fontSize = 11.sp,
-                        color = TodoPending,
-                        modifier = Modifier.padding(top = 3.dp)
-                    )
+                    if (discoverStyle.showTodoReason) {
+                        Text(
+                            text = reasonLabel,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = TodoPending,
+                            modifier = Modifier
+                                .padding(top = 4.dp)
+                                .background(TodoPending.copy(alpha = 0.10f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
                     TopicText(
                         text = body,
                         onTopicClick = onTopicClick,
                         onClick = onPostClick,
                         onLongClick = { showSelectableCopy = true },
-                        style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface),
-                        maxLines = 4,
+                        style = TextStyle(fontSize = 13.sp, color = colors.textPrimary),
+                        maxLines = if (compact) 3 else 4,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp)
+                        modifier = Modifier.padding(top = if (compact) 3.dp else 4.dp)
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.count_comments, post.commentCount),
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        ListPostImageIndicator(imageUris = post.imageUris)
+                    if (discoverStyle.showTodoFooter) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = if (compact) 5.dp else 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.count_comments, post.commentCount),
+                                fontSize = 12.sp,
+                                color = colors.textSecondary
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            ListPostImageIndicator(imageUris = post.imageUris)
+                        }
                     }
                 }
                 IconButton(
@@ -277,31 +299,36 @@ internal fun CompletedTodoRow(
     val body = postOrCommentBodyForDisplay(post.content, post.audioPath, voiceOnlyLabel)
     val doneAt = post.todoDoneAt?.let { context.resources.formatExactTime(it) }.orEmpty()
     val reopenCd = stringResource(R.string.todo_reopen_cd)
+    val colors = PocketTheme.colors
+    val discoverStyle = PocketTheme.style.discover
+    val metrics = densityMetrics(discoverStyle.density)
     Box(modifier = Modifier.fillMaxWidth()) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .padding(horizontal = 12.dp, vertical = metrics.verticalGap)
                 .combinedClickable(onClick = onPostClick, onLongClick = { showSelectableCopy = true }),
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surface
+            shape = RoundedCornerShape(metrics.corner),
+            color = colors.card
         ) {
             Row(
-                modifier = Modifier.padding(12.dp),
+                modifier = Modifier.padding(metrics.cardPadding),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 5.dp)
-                        .size(8.dp)
-                        .background(TodoDone, CircleShape)
-                )
+                if (discoverStyle.showTodoStatusDot) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .size(8.dp)
+                            .background(TodoDone, CircleShape)
+                    )
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = displayName,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -316,7 +343,7 @@ internal fun CompletedTodoRow(
                         onTopicClick = onTopicClick,
                         onClick = onPostClick,
                         onLongClick = { showSelectableCopy = true },
-                        style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant),
+                        style = TextStyle(fontSize = 13.sp, color = colors.textSecondary),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp)
@@ -331,7 +358,7 @@ internal fun CompletedTodoRow(
                     Icon(
                         imageVector = Icons.Default.Clear,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = colors.textTertiary,
                         modifier = Modifier.size(20.dp)
                     )
                 }

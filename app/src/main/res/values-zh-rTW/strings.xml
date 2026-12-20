@@ -253,6 +253,29 @@
     <string name="settings_detail_comment_cta_prominent">醒目按鈕</string>
     <string name="settings_detail_comment_cta_hidden">隱藏（直接顯示輸入欄）</string>
 
+    <string name="settings_discover_title">發現頁樣式</string>
+    <string name="settings_discover_summary">卡片密度、話題元資訊與待辦細節</string>
+    <string name="settings_discover_page_desc">自訂發現頁的話題列表、待辦列表與話題時間線的呈現方式；修改立即生效。</string>
+    <string name="settings_discover_layout_section">版面</string>
+    <string name="settings_discover_density_title">卡片密度</string>
+    <string name="settings_discover_density_desc">舒適留白或緊湊排列，套用於話題卡片、待辦與話題時間線</string>
+    <string name="settings_discover_density_comfortable">舒適</string>
+    <string name="settings_discover_density_compact">緊湊</string>
+    <string name="settings_discover_topics_section">話題卡片與時間線</string>
+    <string name="settings_discover_show_topic_meta">顯示話題元資訊</string>
+    <string name="settings_discover_show_topic_meta_desc">微博數、身分數與最近活躍時間</string>
+    <string name="settings_discover_show_topic_span">顯示跨年標記</string>
+    <string name="settings_discover_show_topic_span_desc">話題跨越多年時顯示年數提示</string>
+    <string name="settings_discover_show_year_headers">顯示年份分組</string>
+    <string name="settings_discover_show_year_headers_desc">話題詳情時間線按年份分組吸頂顯示</string>
+    <string name="settings_discover_todo_section">待辦列表</string>
+    <string name="settings_discover_show_todo_dot">顯示狀態圓點</string>
+    <string name="settings_discover_show_todo_dot_desc">待辦/已完成行前的狀態圓點</string>
+    <string name="settings_discover_show_todo_reason">顯示待辦原因</string>
+    <string name="settings_discover_show_todo_reason_desc">標記、提醒或兩者的原因標籤</string>
+    <string name="settings_discover_show_todo_footer">顯示評論與圖片數</string>
+    <string name="settings_discover_show_todo_footer_desc">待辦卡片底部的評論數與圖片指示</string>
+
     <string name="settings_diagnostic_section">診斷日誌</string>
     <string name="settings_diagnostic_subtitle">開啟後將提醒等相關日誌寫入記憶體；可隨時匯出為文字檔排查問題。關閉或清空後不再累積；程序重啟後緩衝清空。</string>
     <string name="settings_diagnostic_capture_label">記錄到記憶體</string>

@@ -174,4 +174,25 @@ class UiStyleTest {
         assertEquals(IconTextMode.ICON_AND_TEXT, bad.menuStyle)
         assertEquals(CommentCtaStyle.QUIET, bad.commentCtaStyle)
     }
+
+    @Test
+    fun discoverStyleRoundTripsAndOldPayloadKeepsDefaults() {
+        val custom = UiStyle(
+            discover = DiscoverStyle(
+                density = DiscoverDensity.COMPACT,
+                showTopicMeta = false,
+                showTopicYearSpan = false,
+                showTodoStatusDot = false,
+                showTodoReason = false,
+                showTodoFooter = false,
+                showTimelineYearHeaders = false,
+            )
+        )
+        assertEquals(custom, UiStyleCodec.decode(UiStyleCodec.encode(custom)))
+        assertEquals(DiscoverStyle(), UiStyleCodec.decode("v=1;pc.avatar=0").discover)
+        assertEquals(
+            DiscoverDensity.COMFORTABLE,
+            UiStyleCodec.decode("v=1;dv.density=roomy").discover.density
+        )
+    }
 }

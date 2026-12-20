@@ -56,6 +56,12 @@ class UiConfigBackupCodecTest {
                 menuStyle = IconTextMode.ICON_ONLY,
                 commentCtaStyle = CommentCtaStyle.HIDDEN,
             ),
+            discover = DiscoverStyle(
+                density = DiscoverDensity.COMPACT,
+                showTopicMeta = false,
+                showTodoReason = false,
+                showTimelineYearHeaders = false,
+            ),
         ),
     )
 
@@ -112,6 +118,7 @@ class UiConfigBackupCodecTest {
         assertEquals(current.uiStyle.postCard, decoded.uiStyle.postCard)
         assertEquals(current.uiStyle.photo, decoded.uiStyle.photo)
         assertEquals(current.uiStyle.postDetail, decoded.uiStyle.postDetail)
+        assertEquals(current.uiStyle.discover, decoded.uiStyle.discover)
     }
 
     @Test
@@ -149,6 +156,11 @@ class UiConfigBackupCodecTest {
                     put("menuStyle", 7)
                     put("commentCtaStyle", "loud")
                 })
+                put("discover", JSONObject().apply {
+                    put("density", "tiny")
+                    put("showTopicMeta", "nope")
+                    put("showTodoFooter", 0)
+                })
             })
         }
         val decoded = UiConfigBackupCodec.decode(current, bad)
@@ -172,5 +184,8 @@ class UiConfigBackupCodecTest {
         assertEquals(IconTextMode.ICON_AND_TEXT, decoded.uiStyle.postDetail.actionButtonStyle)
         assertEquals(IconTextMode.ICON_AND_TEXT, decoded.uiStyle.postDetail.menuStyle)
         assertEquals(CommentCtaStyle.QUIET, decoded.uiStyle.postDetail.commentCtaStyle)
+        assertEquals(DiscoverDensity.COMFORTABLE, decoded.uiStyle.discover.density)
+        assertTrue(decoded.uiStyle.discover.showTopicMeta)
+        assertFalse(decoded.uiStyle.discover.showTodoFooter)
     }
 }

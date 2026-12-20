@@ -137,6 +137,28 @@ data class PostDetailStyle(
     val commentCtaStyle: CommentCtaStyle = CommentCtaStyle.QUIET,
 )
 
+/** F-110: density of Discover topic cards, todo rows and topic timeline rows. */
+enum class DiscoverDensity(val storageValue: String) {
+    COMFORTABLE("comfortable"),
+    COMPACT("compact");
+
+    companion object {
+        fun fromStorage(value: String?): DiscoverDensity =
+            entries.firstOrNull { it.storageValue == value } ?: COMFORTABLE
+    }
+}
+
+/** F-110: Discover page topic list, todo list and topic timeline customization. */
+data class DiscoverStyle(
+    val density: DiscoverDensity = DiscoverDensity.COMFORTABLE,
+    val showTopicMeta: Boolean = true,
+    val showTopicYearSpan: Boolean = true,
+    val showTodoStatusDot: Boolean = true,
+    val showTodoReason: Boolean = true,
+    val showTodoFooter: Boolean = true,
+    val showTimelineYearHeaders: Boolean = true,
+)
+
 /**
  * User-level UI style overrides, persisted independently from color themes.
  * Extensible: add a new nested style group (e.g. detail card, tab bar) and wire it
@@ -147,6 +169,7 @@ data class UiStyle(
     val chrome: ChromeStyle = ChromeStyle(),
     val photo: PhotoStyle = PhotoStyle(),
     val postDetail: PostDetailStyle = PostDetailStyle(),
+    val discover: DiscoverStyle = DiscoverStyle(),
 ) {
     companion object {
         val Default = UiStyle()
@@ -196,6 +219,15 @@ object UiStyleCodec {
     private const val DETAIL_MENU_STYLE = "pd.menu_style"
     private const val DETAIL_COMMENT_CTA = "pd.comment_cta"
 
+    // F-110: discover page style keys (additive; absent keys keep defaults).
+    private const val DISCOVER_DENSITY = "dv.density"
+    private const val DISCOVER_TOPIC_META = "dv.topic_meta"
+    private const val DISCOVER_TOPIC_SPAN = "dv.topic_span"
+    private const val DISCOVER_TODO_DOT = "dv.todo_dot"
+    private const val DISCOVER_TODO_REASON = "dv.todo_reason"
+    private const val DISCOVER_TODO_FOOTER = "dv.todo_footer"
+    private const val DISCOVER_YEAR_HEADERS = "dv.year_headers"
+
     fun encode(style: UiStyle): String {
         val card = style.postCard
         val chrome = style.chrome
@@ -232,6 +264,13 @@ object UiStyleCodec {
             "$DETAIL_ACTION_STYLE=${style.postDetail.actionButtonStyle.storageValue}",
             "$DETAIL_MENU_STYLE=${style.postDetail.menuStyle.storageValue}",
             "$DETAIL_COMMENT_CTA=${style.postDetail.commentCtaStyle.storageValue}",
+            "$DISCOVER_DENSITY=${style.discover.density.storageValue}",
+            bool(DISCOVER_TOPIC_META, style.discover.showTopicMeta),
+            bool(DISCOVER_TOPIC_SPAN, style.discover.showTopicYearSpan),
+            bool(DISCOVER_TODO_DOT, style.discover.showTodoStatusDot),
+            bool(DISCOVER_TODO_REASON, style.discover.showTodoReason),
+            bool(DISCOVER_TODO_FOOTER, style.discover.showTodoFooter),
+            bool(DISCOVER_YEAR_HEADERS, style.discover.showTimelineYearHeaders),
         ).joinToString(";")
     }
 
@@ -247,6 +286,7 @@ object UiStyleCodec {
         val chromeDefaults = ChromeStyle()
         val photoDefaults = PhotoStyle()
         val detailDefaults = PostDetailStyle()
+        val discoverDefaults = DiscoverStyle()
         return UiStyle(
             postCard = PostCardStyle(
                 showAvatar = values.bool(AVATAR, defaults.showAvatar),
@@ -291,6 +331,18 @@ object UiStyleCodec {
                 actionButtonStyle = IconTextMode.fromStorage(values[DETAIL_ACTION_STYLE]),
                 menuStyle = IconTextMode.fromStorage(values[DETAIL_MENU_STYLE]),
                 commentCtaStyle = CommentCtaStyle.fromStorage(values[DETAIL_COMMENT_CTA]),
+            ),
+            discover = DiscoverStyle(
+                density = DiscoverDensity.fromStorage(values[DISCOVER_DENSITY]),
+                showTopicMeta = values.bool(DISCOVER_TOPIC_META, discoverDefaults.showTopicMeta),
+                showTopicYearSpan = values.bool(DISCOVER_TOPIC_SPAN, discoverDefaults.showTopicYearSpan),
+                showTodoStatusDot = values.bool(DISCOVER_TODO_DOT, discoverDefaults.showTodoStatusDot),
+                showTodoReason = values.bool(DISCOVER_TODO_REASON, discoverDefaults.showTodoReason),
+                showTodoFooter = values.bool(DISCOVER_TODO_FOOTER, discoverDefaults.showTodoFooter),
+                showTimelineYearHeaders = values.bool(
+                    DISCOVER_YEAR_HEADERS,
+                    discoverDefaults.showTimelineYearHeaders
+                ),
             )
         )
     }
@@ -310,6 +362,10 @@ object UiStyleCodec {
     fun toPostDetailStyle(style: UiStyle): PostDetailStyle = style.postDetail
 
     fun withPostDetail(style: UiStyle, detail: PostDetailStyle): UiStyle = style.copy(postDetail = detail)
+
+    fun toDiscoverStyle(style: UiStyle): DiscoverStyle = style.discover
+
+    fun withDiscover(style: UiStyle, discover: DiscoverStyle): UiStyle = style.copy(discover = discover)
 
     private fun bool(key: String, value: Boolean): String = "$key=${if (value) 1 else 0}"
 

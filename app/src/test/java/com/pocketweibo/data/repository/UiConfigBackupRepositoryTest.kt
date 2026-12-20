@@ -9,6 +9,8 @@ import com.pocketweibo.data.prefs.ActionButtonStyle
 import com.pocketweibo.data.prefs.AppearanceMode
 import com.pocketweibo.data.prefs.ChromeStyle
 import com.pocketweibo.data.prefs.CommentCtaStyle
+import com.pocketweibo.data.prefs.DiscoverDensity
+import com.pocketweibo.data.prefs.DiscoverStyle
 import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.data.prefs.PostDetailStyle
 import com.pocketweibo.data.prefs.HomeTitleMode
@@ -88,6 +90,10 @@ class UiConfigBackupRepositoryTest {
             actionButtonStyle = IconTextMode.ICON_ONLY,
             menuStyle = IconTextMode.TEXT_ONLY,
             commentCtaStyle = CommentCtaStyle.HIDDEN,
+        ),
+        discover = DiscoverStyle(
+            density = DiscoverDensity.COMPACT,
+            showTodoFooter = false,
         ),
     )
 

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FormatSize
@@ -133,6 +134,7 @@ internal fun SettingsHomeScreen(
                 onOpenChrome = { onOpenPage(PAGE_CHROME) },
                 onOpenPhoto = { onOpenPage(PAGE_PHOTO) },
                 onOpenPostDetail = { onOpenPage(PAGE_POST_DETAIL) },
+                onOpenDiscover = { onOpenPage(PAGE_DISCOVER) },
                 onOpenComposeBack = { onOpenPage(PAGE_COMPOSE_BACK) },
                 onOpenDiagnostic = { onOpenPage(PAGE_DIAGNOSTIC) }
             )
@@ -365,6 +367,7 @@ private fun AdvancedHomeSection(
     onOpenChrome: () -> Unit,
     onOpenPhoto: () -> Unit,
     onOpenPostDetail: () -> Unit,
+    onOpenDiscover: () -> Unit,
     onOpenComposeBack: () -> Unit,
     onOpenDiagnostic: () -> Unit,
 ) {
@@ -435,6 +438,14 @@ private fun AdvancedHomeSection(
                     icon = Icons.Default.ChatBubbleOutline,
                     value = stringResource(iconTextModeLabelRes(uiStyle.postDetail.actionButtonStyle)),
                     onClick = onOpenPostDetail
+                ),
+                SettingsItem.Nav(
+                    key = "discover_style",
+                    title = stringResource(R.string.settings_discover_title),
+                    summary = stringResource(R.string.settings_discover_summary),
+                    icon = Icons.Default.Explore,
+                    value = stringResource(discoverDensityLabelRes(uiStyle.discover.density)),
+                    onClick = onOpenDiscover
                 ),
                 SettingsItem.Nav(
                     key = "compose_back",
