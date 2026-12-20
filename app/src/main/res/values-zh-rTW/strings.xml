@@ -229,6 +229,30 @@
     <string name="settings_photo_open_post_cd">開啟微博詳情</string>
     <string name="settings_backup_generic_note">外觀與介面自訂會隨匯出備份和自動備份儲存，並在匯入時還原。</string>
 
+    <string name="settings_detail_title">微博詳情樣式</string>
+    <string name="settings_detail_summary">評論引導、操作按鈕與選單符號</string>
+    <string name="settings_detail_page_desc">控制微博詳情卡片的顯示元素、操作按鈕與下拉選單的圖示/文字呈現，以及首條評論引導的醒目程度；修改立即生效。</string>
+    <string name="settings_detail_header_section">詳情卡片</string>
+    <string name="settings_detail_show_avatar">顯示頭像</string>
+    <string name="settings_detail_show_author">顯示作者</string>
+    <string name="settings_detail_show_time">顯示時間</string>
+    <string name="settings_detail_show_remind">顯示提醒按鈕</string>
+    <string name="settings_detail_show_share">顯示分享按鈕</string>
+    <string name="settings_detail_actions_section">操作與選單</string>
+    <string name="settings_detail_action_style">操作按鈕呈現</string>
+    <string name="settings_detail_action_style_desc">分享、提醒、複製全部與首條評論入口：圖示 + 文字、僅圖示或僅文字</string>
+    <string name="settings_detail_menu_style">下拉選單呈現</string>
+    <string name="settings_detail_menu_style_desc">詳情頁右上角選單項目的圖示與文字</string>
+    <string name="settings_detail_icon_text_both">圖示 + 文字</string>
+    <string name="settings_detail_icon_only">僅圖示</string>
+    <string name="settings_detail_text_only">僅文字</string>
+    <string name="settings_detail_comment_cta_section">首條評論引導</string>
+    <string name="settings_detail_comment_cta">引導樣式</string>
+    <string name="settings_detail_comment_cta_desc">無評論時寫第一條評論入口的醒目程度</string>
+    <string name="settings_detail_comment_cta_quiet">低調文字</string>
+    <string name="settings_detail_comment_cta_prominent">醒目按鈕</string>
+    <string name="settings_detail_comment_cta_hidden">隱藏（直接顯示輸入欄）</string>
+
     <string name="settings_diagnostic_section">診斷日誌</string>
     <string name="settings_diagnostic_subtitle">開啟後將提醒等相關日誌寫入記憶體；可隨時匯出為文字檔排查問題。關閉或清空後不再累積；程序重啟後緩衝清空。</string>
     <string name="settings_diagnostic_capture_label">記錄到記憶體</string>

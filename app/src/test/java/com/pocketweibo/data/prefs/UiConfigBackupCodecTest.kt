@@ -48,6 +48,14 @@ class UiConfigBackupCodecTest {
                 showCaption = false,
                 showImageCount = false,
             ),
+            postDetail = PostDetailStyle(
+                showAvatar = false,
+                showTimestamp = false,
+                showShareAction = false,
+                actionButtonStyle = IconTextMode.TEXT_ONLY,
+                menuStyle = IconTextMode.ICON_ONLY,
+                commentCtaStyle = CommentCtaStyle.HIDDEN,
+            ),
         ),
     )
 
@@ -103,6 +111,7 @@ class UiConfigBackupCodecTest {
         assertEquals(current.uiStyle.chrome.showHomeSearch, decoded.uiStyle.chrome.showHomeSearch)
         assertEquals(current.uiStyle.postCard, decoded.uiStyle.postCard)
         assertEquals(current.uiStyle.photo, decoded.uiStyle.photo)
+        assertEquals(current.uiStyle.postDetail, decoded.uiStyle.postDetail)
     }
 
     @Test
@@ -135,6 +144,11 @@ class UiConfigBackupCodecTest {
                     put("showAuthor", "nope")
                     put("showCaption", 0)
                 })
+                put("postDetail", JSONObject().apply {
+                    put("actionButtonStyle", "giant")
+                    put("menuStyle", 7)
+                    put("commentCtaStyle", "loud")
+                })
             })
         }
         val decoded = UiConfigBackupCodec.decode(current, bad)
@@ -155,5 +169,8 @@ class UiConfigBackupCodecTest {
         assertEquals(PhotoLayoutStyle.GALLERY, decoded.uiStyle.photo.layout)
         assertTrue(decoded.uiStyle.photo.showAuthor)
         assertFalse(decoded.uiStyle.photo.showCaption)
+        assertEquals(IconTextMode.ICON_AND_TEXT, decoded.uiStyle.postDetail.actionButtonStyle)
+        assertEquals(IconTextMode.ICON_AND_TEXT, decoded.uiStyle.postDetail.menuStyle)
+        assertEquals(CommentCtaStyle.QUIET, decoded.uiStyle.postDetail.commentCtaStyle)
     }
 }

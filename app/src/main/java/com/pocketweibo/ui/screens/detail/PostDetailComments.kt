@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
 import com.pocketweibo.data.local.dao.CommentWithIdentity
+import com.pocketweibo.data.prefs.CommentCtaStyle
+import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.ui.components.Avatar
 import com.pocketweibo.ui.components.PostAudioPlayerBar
 import com.pocketweibo.ui.components.RelativeTimeText
@@ -109,6 +111,10 @@ internal fun CommentsHeader(
         }
         Spacer(modifier = Modifier.weight(1f))
         if (commentCount > 0) {
+            val actionMode = PocketTheme.style.postDetail.actionButtonStyle
+            val copyAllLabel = stringResource(R.string.comments_copy_all)
+            val showIcon = actionMode != IconTextMode.TEXT_ONLY
+            val showText = actionMode != IconTextMode.ICON_ONLY
             TextButton(
                 onClick = {
                     val text = comments
@@ -124,15 +130,26 @@ internal fun CommentsHeader(
                         toast = context.getString(R.string.toast_all_comments_copied)
                     )
                 },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                contentPadding = PaddingValues(horizontal = if (showText) 8.dp else 7.dp, vertical = 4.dp),
                 modifier = Modifier.semantics { contentDescription = copyAllCd }
             ) {
-                Text(
-                    text = stringResource(R.string.comments_copy_all),
-                    color = WeiboOrange,
-                    fontSize = 13.sp,
-                    maxLines = 1
-                )
+                if (showIcon) {
+                    Icon(
+                        imageVector = Icons.Default.ContentCopy,
+                        contentDescription = null,
+                        tint = WeiboOrange,
+                        modifier = Modifier.size(if (showText) 15.dp else 19.dp)
+                    )
+                }
+                if (showIcon && showText) Spacer(modifier = Modifier.width(5.dp))
+                if (showText) {
+                    Text(
+                        text = copyAllLabel,
+                        color = WeiboOrange,
+                        fontSize = 13.sp,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
@@ -140,64 +157,136 @@ internal fun CommentsHeader(
 
 @Composable
 internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
-    val primaryText = MaterialTheme.colorScheme.onSurface
-    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val colors = PocketTheme.colors
+    val detailStyle = PocketTheme.style.postDetail
+    val ctaStyle = detailStyle.commentCtaStyle
+    val actionMode = detailStyle.actionButtonStyle
+    val primaryText = colors.textPrimary
+    val secondaryText = colors.textSecondary
+    val writeFirstLabel = stringResource(R.string.comments_write_first)
+    if (ctaStyle == CommentCtaStyle.HIDDEN) {
+        Text(
+            text = stringResource(R.string.comments_empty_title),
+            fontSize = 13.sp,
+            color = secondaryText,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 20.dp)
+        )
+        return
+    }
+    val prominent = ctaStyle == CommentCtaStyle.PROMINENT
+    val showIcon = actionMode != IconTextMode.TEXT_ONLY
+    val showText = actionMode != IconTextMode.ICON_ONLY
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(top = 2.dp)
-            .detailCard(RoundedCornerShape(18.dp))
+            .detailCard(RoundedCornerShape(16.dp))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 28.dp),
+                .padding(horizontal = 20.dp, vertical = if (prominent) 24.dp else 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(WeiboOrange.copy(alpha = 0.10f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
+            if (prominent) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(colors.accentSoft, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ChatBubbleOutline,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            } else {
                 Icon(
                     imageVector = Icons.Default.ChatBubbleOutline,
                     contentDescription = null,
-                    tint = WeiboOrange,
-                    modifier = Modifier.size(24.dp)
+                    tint = colors.textTertiary,
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Text(
                 text = stringResource(R.string.comments_empty_title),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = if (prominent) 15.sp else 14.sp,
+                fontWeight = if (prominent) FontWeight.SemiBold else FontWeight.Medium,
                 color = primaryText,
-                modifier = Modifier.padding(top = 12.dp)
+                modifier = Modifier.padding(top = if (prominent) 10.dp else 6.dp)
             )
             Text(
                 text = stringResource(R.string.comments_empty_subtitle),
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
                 color = secondaryText,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp)
             )
-            Button(
-                onClick = onWriteFirst,
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = WeiboOrange,
-                    contentColor = PocketTheme.colors.onAccent
-                ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
-                modifier = Modifier.padding(top = 16.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.comments_write_first),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+            if (prominent) {
+                Button(
+                    onClick = onWriteFirst,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.accent,
+                        contentColor = colors.onAccent
+                    ),
+                    contentPadding = PaddingValues(
+                        horizontal = if (showText) 18.dp else 12.dp,
+                        vertical = 8.dp
+                    ),
+                    modifier = Modifier
+                        .padding(top = 14.dp)
+                        .semantics { contentDescription = writeFirstLabel }
+                ) {
+                    if (showIcon) {
+                        Icon(
+                            imageVector = Icons.Default.ChatBubbleOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    if (showIcon && showText) Spacer(modifier = Modifier.width(6.dp))
+                    if (showText) {
+                        Text(
+                            text = writeFirstLabel,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            } else {
+                TextButton(
+                    onClick = onWriteFirst,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .semantics { contentDescription = writeFirstLabel }
+                ) {
+                    if (showIcon) {
+                        Icon(
+                            imageVector = Icons.Default.ChatBubbleOutline,
+                            contentDescription = null,
+                            tint = secondaryText,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    if (showIcon && showText) Spacer(modifier = Modifier.width(5.dp))
+                    if (showText) {
+                        Text(
+                            text = writeFirstLabel,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = secondaryText
+                        )
+                    }
+                }
             }
         }
     }

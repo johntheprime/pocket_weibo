@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.ui.theme.WeiboOrange
 
 private val MenuEdgeMargin = 16.dp
@@ -132,7 +135,9 @@ fun PocketMenuItem(
     trailingText: String? = null,
     selected: Boolean = false,
     destructive: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    /** F-109: show icon and text, icon only, or text only. */
+    iconTextMode: IconTextMode = IconTextMode.ICON_AND_TEXT,
 ) {
     val colors = MaterialTheme.colorScheme
     val contentColor = when {
@@ -151,35 +156,41 @@ fun PocketMenuItem(
         !enabled || !selected -> Color.Transparent
         else -> WeiboOrange.copy(alpha = 0.10f)
     }
+    val showIcon = icon != null && iconTextMode != IconTextMode.TEXT_ONLY
+    val showText = iconTextMode != IconTextMode.ICON_ONLY
+    val labelCd = if (trailingText != null) "$text $trailingText" else text
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(MenuRowShape)
             .background(background)
             .clickable(enabled = enabled, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = labelCd }
             .heightIn(min = 44.dp)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (icon != null) {
+        if (showIcon && icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint,
                 modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            if (showText) Spacer(modifier = Modifier.width(10.dp))
         }
-        Text(
-            text = text,
-            fontSize = 14.5.sp,
-            lineHeight = 19.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (trailingText != null) {
+        if (showText) {
+            Text(
+                text = text,
+                fontSize = 14.5.sp,
+                lineHeight = 19.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (showText && trailingText != null) {
             Text(
                 text = trailingText,
                 fontSize = 11.5.sp,

@@ -25,6 +25,7 @@ internal const val PAGE_STORAGE = "storage"
 internal const val PAGE_POST_STYLE = "post_style"
 internal const val PAGE_CHROME = "chrome"
 internal const val PAGE_PHOTO = "photo"
+internal const val PAGE_POST_DETAIL = "post_detail"
 internal const val PAGE_COMPOSE_BACK = "compose_back"
 internal const val PAGE_DIAGNOSTIC = "diagnostic"
 
@@ -83,6 +84,12 @@ internal fun photoLayoutLabelRes(layout: com.pocketweibo.data.prefs.PhotoLayoutS
     com.pocketweibo.data.prefs.PhotoLayoutStyle.GRID -> R.string.settings_photo_layout_grid
     com.pocketweibo.data.prefs.PhotoLayoutStyle.IMMERSIVE -> R.string.settings_photo_layout_immersive
     else -> R.string.settings_photo_layout_gallery
+}
+
+internal fun iconTextModeLabelRes(mode: com.pocketweibo.data.prefs.IconTextMode): Int = when (mode) {
+    com.pocketweibo.data.prefs.IconTextMode.ICON_ONLY -> R.string.settings_detail_icon_only
+    com.pocketweibo.data.prefs.IconTextMode.TEXT_ONLY -> R.string.settings_detail_text_only
+    else -> R.string.settings_detail_icon_text_both
 }
 
 internal fun appearanceModeLabelRes(mode: String): Int = when (AppearanceMode.normalize(mode)) {

@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
 import com.pocketweibo.data.export.ExportTimeFormat
 import com.pocketweibo.data.media.PostAttachmentStorage
+import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.ui.components.Avatar
 import com.pocketweibo.ui.components.PocketDropdownMenu
 import com.pocketweibo.ui.components.PocketMenuItem
@@ -90,6 +91,7 @@ internal fun PostDetailCard(
     val shareLabel = stringResource(R.string.post_detail_action_share)
     val remindLabel = stringResource(R.string.post_detail_action_remind)
     val moreCd = stringResource(R.string.post_detail_more_cd)
+    val detailStyle = PocketTheme.style.postDetail
     val shareCd = stringResource(R.string.post_detail_share_cd)
     val displayName = identityDisplayName(post.identityName)
     val relativeTime = remember(post.createdAt) {
@@ -119,34 +121,42 @@ internal fun PostDetailCard(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Avatar(
-                    name = displayName,
-                    color = PocketTheme.colors.avatarDefault,
-                    size = 48.dp,
-                    avatarResName = post.identityAvatarResName,
-                    customAvatarUri = post.identityCustomAvatarUri
-                )
+                if (detailStyle.showAvatar) {
+                    Avatar(
+                        name = displayName,
+                        color = PocketTheme.colors.avatarDefault,
+                        size = 48.dp,
+                        avatarResName = post.identityAvatarResName,
+                        customAvatarUri = post.identityCustomAvatarUri
+                    )
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(start = 12.dp)
+                        .padding(start = if (detailStyle.showAvatar) 12.dp else 0.dp)
                 ) {
-                    Text(
-                        text = displayName,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = primaryText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = timeMeta,
-                        fontSize = 12.sp,
-                        color = secondaryText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 3.dp)
-                    )
+                    if (detailStyle.showAuthor) {
+                        Text(
+                            text = displayName,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = primaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (detailStyle.showTimestamp) {
+                        Text(
+                            text = timeMeta,
+                            fontSize = 12.sp,
+                            color = secondaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(
+                                top = if (detailStyle.showAuthor) 3.dp else 0.dp
+                            )
+                        )
+                    }
                 }
                 Box {
                     IconButton(
@@ -160,12 +170,16 @@ internal fun PostDetailCard(
                             modifier = Modifier.size(22.dp)
                         )
                     }
+                    val compactMenu = detailStyle.menuStyle == IconTextMode.ICON_ONLY
                     PocketDropdownMenu(
                         expanded = moreExpanded,
                         onDismissRequest = { moreExpanded = false },
-                        header = stringResource(R.string.post_detail_menu_header)
+                        header = stringResource(R.string.post_detail_menu_header),
+                        minWidth = if (compactMenu) 72.dp else 200.dp,
+                        maxWidth = if (compactMenu) 96.dp else 280.dp,
                     ) {
                         PocketMenuItem(
+                            iconTextMode = detailStyle.menuStyle,
                             text = stringResource(R.string.post_detail_menu_copy),
                             icon = Icons.Default.ContentCopy,
                             onClick = {
@@ -174,6 +188,7 @@ internal fun PostDetailCard(
                             }
                         )
                         PocketMenuItem(
+                            iconTextMode = detailStyle.menuStyle,
                             text = stringResource(R.string.post_detail_menu_export_pdf),
                             icon = Icons.Default.PictureAsPdf,
                             onClick = {
@@ -182,6 +197,7 @@ internal fun PostDetailCard(
                             }
                         )
                         PocketMenuItem(
+                            iconTextMode = detailStyle.menuStyle,
                             text = stringResource(R.string.post_detail_menu_export_png),
                             icon = Icons.Default.Image,
                             onClick = {
@@ -190,6 +206,7 @@ internal fun PostDetailCard(
                             }
                         )
                         PocketMenuItem(
+                            iconTextMode = detailStyle.menuStyle,
                             text = stringResource(R.string.post_detail_menu_print),
                             icon = Icons.Default.Print,
                             onClick = {
@@ -199,6 +216,7 @@ internal fun PostDetailCard(
                         )
                         PocketMenuDivider()
                         PocketMenuItem(
+                            iconTextMode = detailStyle.menuStyle,
                             text = if (post.isPinned) stringResource(R.string.post_detail_menu_unpin)
                             else stringResource(R.string.post_detail_menu_pin),
                             icon = if (post.isPinned) Icons.Outlined.PushPin else Icons.Default.PushPin,
@@ -209,6 +227,7 @@ internal fun PostDetailCard(
                         )
                         PocketMenuDivider()
                         PocketMenuItem(
+                            iconTextMode = detailStyle.menuStyle,
                             text = stringResource(R.string.post_detail_menu_delete),
                             icon = Icons.Default.DeleteOutline,
                             destructive = true,
@@ -258,26 +277,34 @@ internal fun PostDetailCard(
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PostActionPill(
-                    icon = Icons.Default.Alarm,
-                    label = remindLabel,
-                    contentDescription = remindLabel,
-                    highlighted = true,
-                    onClick = { showRemindPicker = true }
-                )
-                PostActionPill(
-                    icon = Icons.Default.Share,
-                    label = shareLabel,
-                    contentDescription = shareCd,
-                    onClick = onShareClick
-                )
+            if (detailStyle.showRemindAction || detailStyle.showShareAction) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (detailStyle.showRemindAction) {
+                        PostActionPill(
+                            icon = Icons.Default.Alarm,
+                            label = remindLabel,
+                            contentDescription = remindLabel,
+                            highlighted = true,
+                            mode = detailStyle.actionButtonStyle,
+                            onClick = { showRemindPicker = true }
+                        )
+                    }
+                    if (detailStyle.showShareAction) {
+                        PostActionPill(
+                            icon = Icons.Default.Share,
+                            label = shareLabel,
+                            contentDescription = shareCd,
+                            mode = detailStyle.actionButtonStyle,
+                            onClick = onShareClick
+                        )
+                    }
+                }
             }
 
             if (showDeleteConfirm) {

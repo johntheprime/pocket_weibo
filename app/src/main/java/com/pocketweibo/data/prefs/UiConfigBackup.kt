@@ -141,6 +141,20 @@ object UiConfigBackupCodec {
                 put("showImageCount", photo.showImageCount)
             }
         )
+        val detail = style.postDetail
+        put(
+            "postDetail",
+            JSONObject().apply {
+                put("showAvatar", detail.showAvatar)
+                put("showAuthor", detail.showAuthor)
+                put("showTimestamp", detail.showTimestamp)
+                put("showRemindAction", detail.showRemindAction)
+                put("showShareAction", detail.showShareAction)
+                put("actionButtonStyle", detail.actionButtonStyle.storageValue)
+                put("menuStyle", detail.menuStyle.storageValue)
+                put("commentCtaStyle", detail.commentCtaStyle.storageValue)
+            }
+        )
     }
 
     private fun decodeStyle(current: UiStyle, json: JSONObject?): UiStyle {
@@ -148,9 +162,11 @@ object UiConfigBackupCodec {
         val cardJson = json.optJSONObject("postCard")
         val chromeJson = json.optJSONObject("chrome")
         val photoJson = json.optJSONObject("photo")
+        val detailJson = json.optJSONObject("postDetail")
         val cardCur = current.postCard
         val chromeCur = current.chrome
         val photoCur = current.photo
+        val detailCur = current.postDetail
         return UiStyle(
             postCard = if (cardJson == null) cardCur else PostCardStyle(
                 showAvatar = cardJson.boolOr("showAvatar", cardCur.showAvatar),
@@ -205,6 +221,28 @@ object UiConfigBackupCodec {
                 showTime = photoJson.boolOr("showTime", photoCur.showTime),
                 showCaption = photoJson.boolOr("showCaption", photoCur.showCaption),
                 showImageCount = photoJson.boolOr("showImageCount", photoCur.showImageCount),
+            ),
+            postDetail = if (detailJson == null) detailCur else PostDetailStyle(
+                showAvatar = detailJson.boolOr("showAvatar", detailCur.showAvatar),
+                showAuthor = detailJson.boolOr("showAuthor", detailCur.showAuthor),
+                showTimestamp = detailJson.boolOr("showTimestamp", detailCur.showTimestamp),
+                showRemindAction = detailJson.boolOr("showRemindAction", detailCur.showRemindAction),
+                showShareAction = detailJson.boolOr("showShareAction", detailCur.showShareAction),
+                actionButtonStyle = if (detailJson.has("actionButtonStyle")) {
+                    IconTextMode.fromStorage(detailJson.stringOr("actionButtonStyle", null))
+                } else {
+                    detailCur.actionButtonStyle
+                },
+                menuStyle = if (detailJson.has("menuStyle")) {
+                    IconTextMode.fromStorage(detailJson.stringOr("menuStyle", null))
+                } else {
+                    detailCur.menuStyle
+                },
+                commentCtaStyle = if (detailJson.has("commentCtaStyle")) {
+                    CommentCtaStyle.fromStorage(detailJson.stringOr("commentCtaStyle", null))
+                } else {
+                    detailCur.commentCtaStyle
+                },
             ),
         )
     }

@@ -8,6 +8,9 @@ import com.pocketweibo.data.local.AppDatabase
 import com.pocketweibo.data.prefs.ActionButtonStyle
 import com.pocketweibo.data.prefs.AppearanceMode
 import com.pocketweibo.data.prefs.ChromeStyle
+import com.pocketweibo.data.prefs.CommentCtaStyle
+import com.pocketweibo.data.prefs.IconTextMode
+import com.pocketweibo.data.prefs.PostDetailStyle
 import com.pocketweibo.data.prefs.HomeTitleMode
 import com.pocketweibo.data.prefs.PhotoLayoutStyle
 import com.pocketweibo.data.prefs.PhotoStyle
@@ -79,6 +82,12 @@ class UiConfigBackupRepositoryTest {
         photo = PhotoStyle(
             layout = PhotoLayoutStyle.GRID,
             showCaption = false,
+        ),
+        postDetail = PostDetailStyle(
+            showAvatar = false,
+            actionButtonStyle = IconTextMode.ICON_ONLY,
+            menuStyle = IconTextMode.TEXT_ONLY,
+            commentCtaStyle = CommentCtaStyle.HIDDEN,
         ),
     )
 

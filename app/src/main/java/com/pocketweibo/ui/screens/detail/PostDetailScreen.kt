@@ -45,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pocketweibo.R
 import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.data.export.PostExportFormat
+import com.pocketweibo.data.prefs.CommentCtaStyle
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.data.prefs.nextShakeReminderFireAtMillis
 import com.pocketweibo.data.media.PostAttachmentStorage
@@ -55,6 +56,7 @@ import com.pocketweibo.ui.util.formatReminderFireToastTime
 import com.pocketweibo.ui.util.identityDisplayName
 import com.pocketweibo.reminder.ReminderRepeatRule
 import com.pocketweibo.ui.reminder.isReminderFireTimeValid
+import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.WeiboOrange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -195,7 +197,8 @@ fun PostDetailScreen(
     /** With no comments the docked composer stays hidden until the empty-state CTA asks for it. */
     var composerRequested by rememberSaveable(postId) { mutableStateOf(false) }
     var composerFocusSignal by remember(postId) { mutableIntStateOf(0) }
-    val showCommentComposer = comments.isNotEmpty() || composerRequested
+    val hideCommentCta = PocketTheme.style.postDetail.commentCtaStyle == CommentCtaStyle.HIDDEN
+    val showCommentComposer = comments.isNotEmpty() || composerRequested || hideCommentCta
     var lastCommentEditedAt by remember(postId) { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var lastShakeReminderScheduledAt by remember(postId) { mutableLongStateOf(0L) }
     var imageViewer by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }

@@ -229,6 +229,30 @@
     <string name="settings_photo_open_post_cd">Open post detail</string>
     <string name="settings_backup_generic_note">Appearance and interface customizations are saved in exports and automatic backups and restored on import.</string>
 
+    <string name="settings_detail_title">Post detail style</string>
+    <string name="settings_detail_summary">Comment prompt, actions and menu symbols</string>
+    <string name="settings_detail_page_desc">Control visible elements, icon/text presentation for actions and the detail menu, and how prominent the first-comment prompt is on post detail. Changes apply immediately.</string>
+    <string name="settings_detail_header_section">Detail card</string>
+    <string name="settings_detail_show_avatar">Show avatar</string>
+    <string name="settings_detail_show_author">Show author</string>
+    <string name="settings_detail_show_time">Show time</string>
+    <string name="settings_detail_show_remind">Show remind button</string>
+    <string name="settings_detail_show_share">Show share button</string>
+    <string name="settings_detail_actions_section">Actions &amp; menu</string>
+    <string name="settings_detail_action_style">Action button style</string>
+    <string name="settings_detail_action_style_desc">Share, remind, copy-all and first-comment entry: icon + text, icon only, or text only</string>
+    <string name="settings_detail_menu_style">Dropdown menu style</string>
+    <string name="settings_detail_menu_style_desc">Symbols and text for items in the detail top-right menu</string>
+    <string name="settings_detail_icon_text_both">Icon + text</string>
+    <string name="settings_detail_icon_only">Icon only</string>
+    <string name="settings_detail_text_only">Text only</string>
+    <string name="settings_detail_comment_cta_section">First-comment prompt</string>
+    <string name="settings_detail_comment_cta">Prompt style</string>
+    <string name="settings_detail_comment_cta_desc">How prominent the write-first-comment entry is when there are no comments</string>
+    <string name="settings_detail_comment_cta_quiet">Quiet link</string>
+    <string name="settings_detail_comment_cta_prominent">Prominent button</string>
+    <string name="settings_detail_comment_cta_hidden">Hidden (composer always shown)</string>
+
     <string name="settings_diagnostic_section">Diagnostic log</string>
     <string name="settings_diagnostic_subtitle">When enabled, reminder-related diagnostics are kept in memory; export as a text file for troubleshooting. Turning off or clearing stops accumulation; the buffer is empty after a process restart.</string>
     <string name="settings_diagnostic_capture_label">Capture to memory</string>

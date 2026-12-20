@@ -101,6 +101,42 @@ data class PhotoStyle(
     val showImageCount: Boolean = true,
 )
 
+/** F-109: how detail actions, copy-all and dropdown menu items present icon vs text. */
+enum class IconTextMode(val storageValue: String) {
+    ICON_AND_TEXT("both"),
+    ICON_ONLY("icon"),
+    TEXT_ONLY("text");
+
+    companion object {
+        fun fromStorage(value: String?): IconTextMode =
+            entries.firstOrNull { it.storageValue == value } ?: ICON_AND_TEXT
+    }
+}
+
+/** F-109: prominence of the empty-comments first-comment call to action. */
+enum class CommentCtaStyle(val storageValue: String) {
+    QUIET("quiet"),
+    PROMINENT("prominent"),
+    HIDDEN("hidden");
+
+    companion object {
+        fun fromStorage(value: String?): CommentCtaStyle =
+            entries.firstOrNull { it.storageValue == value } ?: QUIET
+    }
+}
+
+/** F-109: post detail card/actions/menu/first-comment customization. */
+data class PostDetailStyle(
+    val showAvatar: Boolean = true,
+    val showAuthor: Boolean = true,
+    val showTimestamp: Boolean = true,
+    val showRemindAction: Boolean = true,
+    val showShareAction: Boolean = true,
+    val actionButtonStyle: IconTextMode = IconTextMode.ICON_AND_TEXT,
+    val menuStyle: IconTextMode = IconTextMode.ICON_AND_TEXT,
+    val commentCtaStyle: CommentCtaStyle = CommentCtaStyle.QUIET,
+)
+
 /**
  * User-level UI style overrides, persisted independently from color themes.
  * Extensible: add a new nested style group (e.g. detail card, tab bar) and wire it
@@ -110,6 +146,7 @@ data class UiStyle(
     val postCard: PostCardStyle = PostCardStyle(),
     val chrome: ChromeStyle = ChromeStyle(),
     val photo: PhotoStyle = PhotoStyle(),
+    val postDetail: PostDetailStyle = PostDetailStyle(),
 ) {
     companion object {
         val Default = UiStyle()
@@ -149,6 +186,16 @@ object UiStyleCodec {
     private const val PHOTO_SHOW_CAPTION = "ph.caption"
     private const val PHOTO_SHOW_COUNT = "ph.image_count"
 
+    // F-109: post detail style keys (additive; absent keys keep defaults).
+    private const val DETAIL_SHOW_AVATAR = "pd.avatar"
+    private const val DETAIL_SHOW_AUTHOR = "pd.author"
+    private const val DETAIL_SHOW_TIME = "pd.time"
+    private const val DETAIL_SHOW_REMIND = "pd.remind"
+    private const val DETAIL_SHOW_SHARE = "pd.share"
+    private const val DETAIL_ACTION_STYLE = "pd.action_style"
+    private const val DETAIL_MENU_STYLE = "pd.menu_style"
+    private const val DETAIL_COMMENT_CTA = "pd.comment_cta"
+
     fun encode(style: UiStyle): String {
         val card = style.postCard
         val chrome = style.chrome
@@ -177,6 +224,14 @@ object UiStyleCodec {
             bool(PHOTO_SHOW_TIME, style.photo.showTime),
             bool(PHOTO_SHOW_CAPTION, style.photo.showCaption),
             bool(PHOTO_SHOW_COUNT, style.photo.showImageCount),
+            bool(DETAIL_SHOW_AVATAR, style.postDetail.showAvatar),
+            bool(DETAIL_SHOW_AUTHOR, style.postDetail.showAuthor),
+            bool(DETAIL_SHOW_TIME, style.postDetail.showTimestamp),
+            bool(DETAIL_SHOW_REMIND, style.postDetail.showRemindAction),
+            bool(DETAIL_SHOW_SHARE, style.postDetail.showShareAction),
+            "$DETAIL_ACTION_STYLE=${style.postDetail.actionButtonStyle.storageValue}",
+            "$DETAIL_MENU_STYLE=${style.postDetail.menuStyle.storageValue}",
+            "$DETAIL_COMMENT_CTA=${style.postDetail.commentCtaStyle.storageValue}",
         ).joinToString(";")
     }
 
@@ -191,6 +246,7 @@ object UiStyleCodec {
         val defaults = PostCardStyle()
         val chromeDefaults = ChromeStyle()
         val photoDefaults = PhotoStyle()
+        val detailDefaults = PostDetailStyle()
         return UiStyle(
             postCard = PostCardStyle(
                 showAvatar = values.bool(AVATAR, defaults.showAvatar),
@@ -225,6 +281,16 @@ object UiStyleCodec {
                 showTime = values.bool(PHOTO_SHOW_TIME, photoDefaults.showTime),
                 showCaption = values.bool(PHOTO_SHOW_CAPTION, photoDefaults.showCaption),
                 showImageCount = values.bool(PHOTO_SHOW_COUNT, photoDefaults.showImageCount),
+            ),
+            postDetail = PostDetailStyle(
+                showAvatar = values.bool(DETAIL_SHOW_AVATAR, detailDefaults.showAvatar),
+                showAuthor = values.bool(DETAIL_SHOW_AUTHOR, detailDefaults.showAuthor),
+                showTimestamp = values.bool(DETAIL_SHOW_TIME, detailDefaults.showTimestamp),
+                showRemindAction = values.bool(DETAIL_SHOW_REMIND, detailDefaults.showRemindAction),
+                showShareAction = values.bool(DETAIL_SHOW_SHARE, detailDefaults.showShareAction),
+                actionButtonStyle = IconTextMode.fromStorage(values[DETAIL_ACTION_STYLE]),
+                menuStyle = IconTextMode.fromStorage(values[DETAIL_MENU_STYLE]),
+                commentCtaStyle = CommentCtaStyle.fromStorage(values[DETAIL_COMMENT_CTA]),
             )
         )
     }
@@ -240,6 +306,10 @@ object UiStyleCodec {
     fun toPhotoStyle(style: UiStyle): PhotoStyle = style.photo
 
     fun withPhoto(style: UiStyle, photo: PhotoStyle): UiStyle = style.copy(photo = photo)
+
+    fun toPostDetailStyle(style: UiStyle): PostDetailStyle = style.postDetail
+
+    fun withPostDetail(style: UiStyle, detail: PostDetailStyle): UiStyle = style.copy(postDetail = detail)
 
     private fun bool(key: String, value: Boolean): String = "$key=${if (value) 1 else 0}"
 

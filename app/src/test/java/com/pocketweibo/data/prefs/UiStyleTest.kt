@@ -150,4 +150,28 @@ class UiStyleTest {
             UiStyleCodec.decode("v=1;ph.layout=unknown").photo.layout
         )
     }
+
+    @Test
+    fun postDetailStyleRoundTripsAndOldPayloadKeepsDefaults() {
+        val custom = UiStyle(
+            postDetail = PostDetailStyle(
+                showAvatar = false,
+                showAuthor = false,
+                showTimestamp = false,
+                showRemindAction = false,
+                showShareAction = false,
+                actionButtonStyle = IconTextMode.ICON_ONLY,
+                menuStyle = IconTextMode.TEXT_ONLY,
+                commentCtaStyle = CommentCtaStyle.HIDDEN,
+            )
+        )
+        assertEquals(custom, UiStyleCodec.decode(UiStyleCodec.encode(custom)))
+        assertEquals(PostDetailStyle(), UiStyleCodec.decode("v=1;pc.avatar=0").postDetail)
+        val bad = UiStyleCodec.decode(
+            "v=1;pd.action_style=bogus;pd.menu_style=weird;pd.comment_cta=loud"
+        ).postDetail
+        assertEquals(IconTextMode.ICON_AND_TEXT, bad.actionButtonStyle)
+        assertEquals(IconTextMode.ICON_AND_TEXT, bad.menuStyle)
+        assertEquals(CommentCtaStyle.QUIET, bad.commentCtaStyle)
+    }
 }

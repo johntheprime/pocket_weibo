@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
@@ -131,6 +132,7 @@ internal fun SettingsHomeScreen(
                 onOpenStyle = { onOpenPage(PAGE_POST_STYLE) },
                 onOpenChrome = { onOpenPage(PAGE_CHROME) },
                 onOpenPhoto = { onOpenPage(PAGE_PHOTO) },
+                onOpenPostDetail = { onOpenPage(PAGE_POST_DETAIL) },
                 onOpenComposeBack = { onOpenPage(PAGE_COMPOSE_BACK) },
                 onOpenDiagnostic = { onOpenPage(PAGE_DIAGNOSTIC) }
             )
@@ -362,6 +364,7 @@ private fun AdvancedHomeSection(
     onOpenStyle: () -> Unit,
     onOpenChrome: () -> Unit,
     onOpenPhoto: () -> Unit,
+    onOpenPostDetail: () -> Unit,
     onOpenComposeBack: () -> Unit,
     onOpenDiagnostic: () -> Unit,
 ) {
@@ -424,6 +427,14 @@ private fun AdvancedHomeSection(
                     icon = Icons.Default.PhotoLibrary,
                     value = stringResource(photoLayoutLabelRes(uiStyle.photo.layout)),
                     onClick = onOpenPhoto
+                ),
+                SettingsItem.Nav(
+                    key = "post_detail_style",
+                    title = stringResource(R.string.settings_detail_title),
+                    summary = stringResource(R.string.settings_detail_summary),
+                    icon = Icons.Default.ChatBubbleOutline,
+                    value = stringResource(iconTextModeLabelRes(uiStyle.postDetail.actionButtonStyle)),
+                    onClick = onOpenPostDetail
                 ),
                 SettingsItem.Nav(
                     key = "compose_back",

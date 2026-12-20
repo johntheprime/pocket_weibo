@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
+import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.data.local.entity.PostReminderEntity
 import com.pocketweibo.ui.util.formatReminderFireAt
 import com.pocketweibo.ui.util.reminderRepeatShortLabel
@@ -188,10 +189,13 @@ internal fun PostActionPill(
     label: String,
     contentDescription: String,
     onClick: () -> Unit,
-    highlighted: Boolean = false
+    highlighted: Boolean = false,
+    mode: IconTextMode = IconTextMode.ICON_AND_TEXT,
 ) {
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
     val shape = RoundedCornerShape(50)
+    val showIcon = mode != IconTextMode.TEXT_ONLY
+    val showText = mode != IconTextMode.ICON_ONLY
     Row(
         modifier = Modifier
             .clip(shape)
@@ -201,21 +205,25 @@ internal fun PostActionPill(
             )
             .clickable(onClick = onClick)
             .semantics { this.contentDescription = contentDescription }
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = if (showText) 12.dp else 9.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (highlighted) WeiboOrange else secondaryText,
-            modifier = Modifier.size(17.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (highlighted) WeiboOrange else MaterialTheme.colorScheme.onSurface
-        )
+        if (showIcon) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (highlighted) WeiboOrange else secondaryText,
+                modifier = Modifier.size(17.dp)
+            )
+        }
+        if (showIcon && showText) Spacer(modifier = Modifier.width(6.dp))
+        if (showText) {
+            Text(
+                text = label,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (highlighted) WeiboOrange else MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }
