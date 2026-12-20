@@ -243,6 +243,8 @@
     <string name="settings_detail_action_style_desc">分享、提醒、复制全部与首条评论入口：图标 + 文字、仅图标或仅文字</string>
     <string name="settings_detail_menu_style">下拉菜单呈现</string>
     <string name="settings_detail_menu_style_desc">详情页右上角菜单项的符号与文字</string>
+    <string name="settings_detail_comment_header_style">评论标题呈现</string>
+    <string name="settings_detail_comment_header_style_desc">评论区标题的符号与文字（默认仅符号）</string>
     <string name="settings_detail_icon_text_both">图标 + 文字</string>
     <string name="settings_detail_icon_only">仅图标</string>
     <string name="settings_detail_text_only">仅文字</string>

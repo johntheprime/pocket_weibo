@@ -96,6 +96,7 @@ class UiConfigBackupRepositoryTest {
             actionButtonStyle = IconTextMode.ICON_ONLY,
             menuStyle = IconTextMode.TEXT_ONLY,
             commentCtaStyle = CommentCtaStyle.HIDDEN,
+            commentHeaderStyle = IconTextMode.ICON_AND_TEXT,
         ),
         discover = DiscoverStyle(
             density = DiscoverDensity.COMPACT,

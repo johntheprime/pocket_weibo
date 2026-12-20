@@ -127,6 +127,24 @@ internal fun PostDetailSettingsPage(onBack: () -> Unit) {
                     onSelect = { value ->
                         update { it.copy(menuStyle = IconTextMode.fromStorage(value)) }
                     }
+                ),
+                SettingsItem.Choice(
+                    key = "detail_comment_header_style",
+                    title = stringResource(R.string.settings_detail_comment_header_style),
+                    summary = stringResource(R.string.settings_detail_comment_header_style_desc),
+                    icon = Icons.Default.ChatBubbleOutline,
+                    options = modeOptions,
+                    selected = detail.commentHeaderStyle.storageValue,
+                    columns = 0,
+                    onSelect = { value ->
+                        update {
+                            it.copy(
+                                commentHeaderStyle = IconTextMode.entries
+                                    .firstOrNull { mode -> mode.storageValue == value }
+                                    ?: IconTextMode.ICON_ONLY
+                            )
+                        }
+                    }
                 )
             )
         )

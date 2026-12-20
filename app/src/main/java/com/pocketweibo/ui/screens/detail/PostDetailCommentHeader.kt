@@ -40,17 +40,23 @@ import com.pocketweibo.ui.theme.SurfaceRole
 import com.pocketweibo.ui.theme.surfaceColorFor
 
 /**
- * F-111: copy-all moved to the post ⋮ menu. In symbol-only mode the title text is dropped and
- * the section header collapses to a calm chat glyph + count pill (no stray "评论" text).
+ * F-122: the comment section header is symbol-only by default. A zero count is never rendered
+ * in any presentation mode; symbol-only keeps the glyph and count in one shared capsule.
  */
 @Composable
 internal fun CommentsHeader(commentCount: Int) {
     val context = LocalContext.current
     val colors = PocketTheme.colors
-    val actionMode = PocketTheme.style.postDetail.actionButtonStyle
+    val headerMode = PocketTheme.style.postDetail.commentHeaderStyle
     val header = stringResource(R.string.comments_header)
-    val showTitle = actionMode != IconTextMode.ICON_ONLY
-    val showIcon = actionMode != IconTextMode.TEXT_ONLY
+    val showTitle = headerMode != IconTextMode.ICON_ONLY
+    val showIcon = headerMode != IconTextMode.TEXT_ONLY
+    val hasComments = commentCount > 0
+    val description = if (hasComments) {
+        context.getString(R.string.comments_header_count_cd, header, commentCount)
+    } else {
+        header
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -61,7 +67,7 @@ internal fun CommentsHeader(commentCount: Int) {
                 bottom = if (showTitle) 8.dp else 4.dp
             )
             .semantics(mergeDescendants = true) {
-                contentDescription = context.getString(R.string.comments_header_count_cd, header, commentCount)
+                contentDescription = description
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -69,7 +75,7 @@ internal fun CommentsHeader(commentCount: Int) {
             Icon(
                 imageVector = Icons.Default.ChatBubbleOutline,
                 contentDescription = null,
-                tint = if (commentCount > 0) colors.accent else colors.textTertiary,
+                tint = if (hasComments) colors.accent else colors.textTertiary,
                 modifier = Modifier.size(if (showTitle) 19.dp else 20.dp)
             )
         }
@@ -81,20 +87,21 @@ internal fun CommentsHeader(commentCount: Int) {
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            if (hasComments) Spacer(modifier = Modifier.width(8.dp))
         }
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = if (commentCount > 0) colors.accent.copy(alpha = 0.12f)
-            else colors.textSecondary.copy(alpha = 0.10f)
-        ) {
-            Text(
-                text = commentCount.toString(),
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (commentCount > 0) colors.accent else colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-            )
+        if (hasComments) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = colors.accent.copy(alpha = 0.12f)
+            ) {
+                Text(
+                    text = commentCount.toString(),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.accent,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                )
+            }
         }
     }
 }

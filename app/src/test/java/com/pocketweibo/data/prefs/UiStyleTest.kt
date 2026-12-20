@@ -163,16 +163,26 @@ class UiStyleTest {
                 actionButtonStyle = IconTextMode.ICON_ONLY,
                 menuStyle = IconTextMode.TEXT_ONLY,
                 commentCtaStyle = CommentCtaStyle.HIDDEN,
+                commentHeaderStyle = IconTextMode.ICON_AND_TEXT,
             )
         )
-        assertEquals(custom, UiStyleCodec.decode(UiStyleCodec.encode(custom)))
+        val encoded = UiStyleCodec.encode(custom)
+        assertTrue(encoded.contains("pd.comment_header=both"))
+        assertEquals(custom, UiStyleCodec.decode(encoded))
         assertEquals(PostDetailStyle(), UiStyleCodec.decode("v=1;pc.avatar=0").postDetail)
         val bad = UiStyleCodec.decode(
-            "v=1;pd.action_style=bogus;pd.menu_style=weird;pd.comment_cta=loud"
+            "v=1;pd.action_style=bogus;pd.menu_style=weird;pd.comment_cta=loud;" +
+                "pd.comment_header=loud"
         ).postDetail
         assertEquals(IconTextMode.ICON_AND_TEXT, bad.actionButtonStyle)
         assertEquals(IconTextMode.ICON_AND_TEXT, bad.menuStyle)
         assertEquals(CommentCtaStyle.PROMINENT, bad.commentCtaStyle)
+        assertEquals(IconTextMode.ICON_ONLY, bad.commentHeaderStyle)
+    }
+
+    @Test
+    fun postDetailDefaultsToSymbolOnlyCommentHeader() {
+        assertEquals(IconTextMode.ICON_ONLY, PostDetailStyle().commentHeaderStyle)
     }
 
     @Test

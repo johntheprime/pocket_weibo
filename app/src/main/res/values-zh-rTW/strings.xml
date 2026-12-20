@@ -243,6 +243,8 @@
     <string name="settings_detail_action_style_desc">分享、提醒、複製全部與首條評論入口：圖示 + 文字、僅圖示或僅文字</string>
     <string name="settings_detail_menu_style">下拉選單呈現</string>
     <string name="settings_detail_menu_style_desc">詳情頁右上角選單項目的圖示與文字</string>
+    <string name="settings_detail_comment_header_style">評論標題呈現</string>
+    <string name="settings_detail_comment_header_style_desc">評論區標題的圖示與文字（預設僅圖示）</string>
     <string name="settings_detail_icon_text_both">圖示 + 文字</string>
     <string name="settings_detail_icon_only">僅圖示</string>
     <string name="settings_detail_text_only">僅文字</string>

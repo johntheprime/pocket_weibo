@@ -57,6 +57,7 @@ class UiConfigBackupCodecTest {
                 actionButtonStyle = IconTextMode.TEXT_ONLY,
                 menuStyle = IconTextMode.ICON_ONLY,
                 commentCtaStyle = CommentCtaStyle.HIDDEN,
+                commentHeaderStyle = IconTextMode.ICON_AND_TEXT,
             ),
             discover = DiscoverStyle(
                 density = DiscoverDensity.COMPACT,
@@ -170,6 +171,7 @@ class UiConfigBackupCodecTest {
                     put("actionButtonStyle", "giant")
                     put("menuStyle", 7)
                     put("commentCtaStyle", "loud")
+                    put("commentHeaderStyle", "loud")
                 })
                 put("discover", JSONObject().apply {
                     put("density", "tiny")
@@ -201,6 +203,7 @@ class UiConfigBackupCodecTest {
         assertEquals(IconTextMode.ICON_AND_TEXT, decoded.uiStyle.postDetail.actionButtonStyle)
         assertEquals(IconTextMode.ICON_AND_TEXT, decoded.uiStyle.postDetail.menuStyle)
         assertEquals(CommentCtaStyle.PROMINENT, decoded.uiStyle.postDetail.commentCtaStyle)
+        assertEquals(IconTextMode.ICON_ONLY, decoded.uiStyle.postDetail.commentHeaderStyle)
         assertEquals(DiscoverDensity.COMFORTABLE, decoded.uiStyle.discover.density)
         assertTrue(decoded.uiStyle.discover.showTopicMeta)
         assertFalse(decoded.uiStyle.discover.showTodoFooter)

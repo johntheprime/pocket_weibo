@@ -139,6 +139,8 @@ data class PostDetailStyle(
     val actionButtonStyle: IconTextMode = IconTextMode.ICON_AND_TEXT,
     val menuStyle: IconTextMode = IconTextMode.ICON_AND_TEXT,
     val commentCtaStyle: CommentCtaStyle = CommentCtaStyle.PROMINENT,
+    /** F-122: comment section header defaults to the calm symbol-only presentation. */
+    val commentHeaderStyle: IconTextMode = IconTextMode.ICON_ONLY,
 )
 
 /** F-110: density of Discover topic cards, todo rows and topic timeline rows. */
@@ -252,6 +254,7 @@ object UiStyleCodec {
     private const val DETAIL_ACTION_STYLE = "pd.action_style"
     private const val DETAIL_MENU_STYLE = "pd.menu_style"
     private const val DETAIL_COMMENT_CTA = "pd.comment_cta"
+    private const val DETAIL_COMMENT_HEADER = "pd.comment_header"
 
     // F-110: discover page style keys (additive; absent keys keep defaults).
     private const val DISCOVER_DENSITY = "dv.density"
@@ -305,6 +308,7 @@ object UiStyleCodec {
             "$DETAIL_ACTION_STYLE=${style.postDetail.actionButtonStyle.storageValue}",
             "$DETAIL_MENU_STYLE=${style.postDetail.menuStyle.storageValue}",
             "$DETAIL_COMMENT_CTA=${style.postDetail.commentCtaStyle.storageValue}",
+            "$DETAIL_COMMENT_HEADER=${style.postDetail.commentHeaderStyle.storageValue}",
             "$DISCOVER_DENSITY=${style.discover.density.storageValue}",
             bool(DISCOVER_TOPIC_META, style.discover.showTopicMeta),
             bool(DISCOVER_TOPIC_SPAN, style.discover.showTopicYearSpan),
@@ -377,6 +381,9 @@ object UiStyleCodec {
                 actionButtonStyle = IconTextMode.fromStorage(values[DETAIL_ACTION_STYLE]),
                 menuStyle = IconTextMode.fromStorage(values[DETAIL_MENU_STYLE]),
                 commentCtaStyle = CommentCtaStyle.fromStorage(values[DETAIL_COMMENT_CTA]),
+                commentHeaderStyle = values[DETAIL_COMMENT_HEADER]
+                    ?.let { stored -> IconTextMode.entries.firstOrNull { it.storageValue == stored } }
+                    ?: detailDefaults.commentHeaderStyle,
             ),
             discover = DiscoverStyle(
                 density = DiscoverDensity.fromStorage(values[DISCOVER_DENSITY]),

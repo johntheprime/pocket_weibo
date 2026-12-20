@@ -208,6 +208,7 @@ object UiConfigBackupCodec {
                 put("actionButtonStyle", detail.actionButtonStyle.storageValue)
                 put("menuStyle", detail.menuStyle.storageValue)
                 put("commentCtaStyle", detail.commentCtaStyle.storageValue)
+                put("commentHeaderStyle", detail.commentHeaderStyle.storageValue)
             }
         )
         val discover = style.discover
@@ -325,6 +326,13 @@ object UiConfigBackupCodec {
                     CommentCtaStyle.fromStorage(detailJson.stringOr("commentCtaStyle", null))
                 } else {
                     detailCur.commentCtaStyle
+                },
+                commentHeaderStyle = if (detailJson.has("commentHeaderStyle")) {
+                    val raw = detailJson.stringOr("commentHeaderStyle", null)
+                    IconTextMode.entries.firstOrNull { it.storageValue == raw }
+                        ?: detailCur.commentHeaderStyle
+                } else {
+                    detailCur.commentHeaderStyle
                 },
             ),
             discover = if (discoverJson == null) discoverCur else DiscoverStyle(
