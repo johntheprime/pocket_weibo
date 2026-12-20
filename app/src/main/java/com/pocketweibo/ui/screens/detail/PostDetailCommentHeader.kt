@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,12 +38,33 @@ import com.pocketweibo.data.prefs.CommentCtaStyle
 import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.SurfaceRole
-import com.pocketweibo.ui.theme.surfaceColorFor
 
 /**
- * The comment section header is symbol-only by default. In that mode a flat glyph + count label
- * is aligned with the comment cards and underlined, so it reads as part of the section rather
- * than a detached capsule. A zero count is never rendered in any presentation mode.
+ * F-131: a subtle inset rule with breathing room above and below separates the official post
+ * from the comments section. Without it the post card and the first comment / empty card
+ * nearly touched, making the two sections read as one coupled block.
+ */
+@Composable
+internal fun CommentsSectionDivider() {
+    val colors = PocketTheme.colors
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Spacer(modifier = Modifier.height(18.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .height(0.5.dp)
+                .background(colors.divider.copy(alpha = 0.7f))
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+    }
+}
+
+/**
+ * F-131: the comment section header. Symbol-only by default: a flat glyph + count label aligned
+ * with the comment cards, with no underline (the short rule under the bubble read as a stray
+ * artifact). Title modes keep the "Comments" label and a soft count pill. A zero count is never
+ * rendered in any presentation mode.
  */
 @Composable
 internal fun CommentsHeader(commentCount: Int) {
@@ -67,8 +88,7 @@ internal fun CommentsHeader(commentCount: Int) {
             .padding(
                 start = if (showTitle) 16.dp else 26.dp,
                 end = if (showTitle) 16.dp else 12.dp,
-                top = if (showTitle) 18.dp else 10.dp,
-                bottom = if (showTitle) 8.dp else 2.dp
+                bottom = 8.dp
             )
             .semantics(mergeDescendants = true) {
                 contentDescription = description
@@ -76,32 +96,21 @@ internal fun CommentsHeader(commentCount: Int) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (showIcon && !showTitle) {
-            // Flat section label aligned with the comment cards; an oval capsule read as
-            // floating apart from the list it introduced.
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.ChatBubbleOutline,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    if (hasComments) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = commentCount.toString(),
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = iconTint
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .padding(top = 3.dp)
-                        .width(22.dp)
-                        .height(2.dp)
-                        .background(iconTint.copy(alpha = 0.55f), RoundedCornerShape(50))
+            // Flat section label aligned with the comment card content (12dp card margin +
+            // 14dp card padding), so it reads as the head of the list below it.
+            Icon(
+                imageVector = Icons.Default.ChatBubbleOutline,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(17.dp)
+            )
+            if (hasComments) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = commentCount.toString(),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = iconTint
                 )
             }
         } else {
@@ -117,7 +126,7 @@ internal fun CommentsHeader(commentCount: Int) {
             if (showTitle) {
                 Text(
                     text = header,
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
                 )
@@ -125,14 +134,14 @@ internal fun CommentsHeader(commentCount: Int) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = colors.accent.copy(alpha = 0.12f)
+                        color = colors.accentSoft
                     ) {
                         Text(
                             text = commentCount.toString(),
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.accent,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -142,28 +151,18 @@ internal fun CommentsHeader(commentCount: Int) {
 }
 
 /**
- * F-111: compact empty-comments card (≤ 3 rows) with a noticeable default button. Replaces the
- * old tall four-row block that left too much dead space above the docked composer.
+ * F-111 / F-131: compact empty-comments card (≤ 3 rows) with a noticeable default button.
+ * F-131: when the comment CTA style is HIDDEN, render nothing at all — the section is meant to
+ * be invisible (only the docked composer remains), so no "no comments yet" hint is shown.
  */
 @Composable
 internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
     val colors = PocketTheme.colors
     val detailStyle = PocketTheme.style.postDetail
     val ctaStyle = detailStyle.commentCtaStyle
+    if (ctaStyle == CommentCtaStyle.HIDDEN) return
     val actionMode = detailStyle.actionButtonStyle
     val writeFirstLabel = stringResource(R.string.comments_write_first)
-    if (ctaStyle == CommentCtaStyle.HIDDEN) {
-        Text(
-            text = stringResource(R.string.comments_empty_title),
-            fontSize = 13.sp,
-            color = colors.textSecondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        )
-        return
-    }
     val prominent = ctaStyle == CommentCtaStyle.PROMINENT
     val showIcon = actionMode != IconTextMode.TEXT_ONLY
     val showText = actionMode != IconTextMode.ICON_ONLY
@@ -174,13 +173,12 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .padding(top = 2.dp)
             .detailCard(RoundedCornerShape(16.dp), role = SurfaceRole.COMMENT)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -190,7 +188,7 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
                 if (showHintIcon) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(38.dp)
                             .background(colors.accentSoft, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
@@ -198,15 +196,15 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
                             imageVector = Icons.Default.ChatBubbleOutline,
                             contentDescription = null,
                             tint = colors.accent,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.comments_empty_title),
-                        fontSize = 14.5.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary,
                         maxLines = 1,
@@ -214,29 +212,31 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
                     )
                     Text(
                         text = stringResource(R.string.comments_empty_subtitle),
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
+                        fontSize = 12.5.sp,
+                        lineHeight = 18.sp,
                         color = colors.textSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 1.dp)
+                        modifier = Modifier.padding(top = 2.dp)
                     )
                 }
             }
             val buttonModifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp)
+                .padding(top = 12.dp)
+                .heightIn(min = 44.dp)
                 .semantics { contentDescription = writeFirstLabel }
+            val buttonShape = RoundedCornerShape(14.dp)
             if (prominent) {
                 Button(
                     onClick = onWriteFirst,
                     modifier = buttonModifier,
-                    shape = RoundedCornerShape(50),
+                    shape = buttonShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.accent,
                         contentColor = colors.onAccent
                     ),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 9.dp)
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
                 ) {
                     if (showButtonIcon) {
                         Icon(
@@ -248,7 +248,7 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
                     if (showText) {
                         Text(
                             text = writeFirstLabel,
-                            fontSize = 13.5.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1
                         )
@@ -258,8 +258,8 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
                 OutlinedButton(
                     onClick = onWriteFirst,
                     modifier = buttonModifier,
-                    shape = RoundedCornerShape(50),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 9.dp),
+                    shape = buttonShape,
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent)
                 ) {
                     if (showButtonIcon) {
@@ -272,7 +272,7 @@ internal fun CommentsEmptyState(onWriteFirst: () -> Unit) {
                     if (showText) {
                         Text(
                             text = writeFirstLabel,
-                            fontSize = 13.5.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1
                         )

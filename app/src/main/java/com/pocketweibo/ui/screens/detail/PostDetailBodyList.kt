@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.data.local.dao.PostWithIdentity
 import com.pocketweibo.data.local.entity.PostReminderEntity
+import com.pocketweibo.data.prefs.CommentCtaStyle
+import com.pocketweibo.ui.theme.PocketTheme
 
 @Composable
 internal fun PostDetailBodyList(
@@ -49,6 +51,8 @@ internal fun PostDetailBodyList(
     onToggleHiddenExpanded: () -> Unit,
     onRestoreComment: (Long) -> Unit
 ) {
+    val hideEmptyCommentsSection =
+        PocketTheme.style.postDetail.commentCtaStyle == CommentCtaStyle.HIDDEN
     LazyColumn(
         state = detailListState,
         modifier = Modifier
@@ -93,33 +97,39 @@ internal fun PostDetailBodyList(
             // rendering the header/empty card or list, so opening a post never blinks the
             // blank/empty comments state before Room delivers the rows.
             comments?.let { loadedComments ->
-                // No section label when there are no comments: the empty card already names the
-                // section and carries the single chat-bubble symbol.
-                if (loadedComments.isNotEmpty()) {
-                    item(key = "comments_header") {
-                        CommentsHeader(commentCount = loadedComments.size)
+                // F-131: HIDDEN CTA means the empty comments section is fully invisible: no
+                // divider, no header and no "no comments yet" hint — only the docked composer.
+                val showCommentsSection =
+                    loadedComments.isNotEmpty() || !hideEmptyCommentsSection
+                if (showCommentsSection) {
+                    item(key = "comments_section_divider") {
+                        CommentsSectionDivider()
                     }
-                }
-
-                if (loadedComments.isEmpty()) {
-                    item(key = "comments_empty") {
-                        CommentsEmptyState(onWriteFirst = onWriteFirstComment)
-                    }
-                } else {
-                    items(visibleComments, key = { "comment_${it.id}" }) { comment ->
-                        CommentCard(
-                            comment = comment,
-                            onHideClick = { onHideComment(comment) }
-                        )
-                    }
-                    if (hiddenComments.isNotEmpty()) {
-                        item(key = "hidden_comments_fold") {
-                            HiddenCommentsFold(
-                                hiddenComments = hiddenComments,
-                                expanded = hiddenCommentsExpanded,
-                                onToggleExpanded = onToggleHiddenExpanded,
-                                onRestore = onRestoreComment
+                    // No section label when there are no comments: the empty card already names
+                    // the section and carries the single chat-bubble symbol.
+                    if (loadedComments.isNotEmpty()) {
+                        item(key = "comments_header") {
+                            CommentsHeader(commentCount = loadedComments.size)
+                        }
+                        items(visibleComments, key = { "comment_${it.id}" }) { comment ->
+                            CommentCard(
+                                comment = comment,
+                                onHideClick = { onHideComment(comment) }
                             )
+                        }
+                        if (hiddenComments.isNotEmpty()) {
+                            item(key = "hidden_comments_fold") {
+                                HiddenCommentsFold(
+                                    hiddenComments = hiddenComments,
+                                    expanded = hiddenCommentsExpanded,
+                                    onToggleExpanded = onToggleHiddenExpanded,
+                                    onRestore = onRestoreComment
+                                )
+                            }
+                        }
+                    } else {
+                        item(key = "comments_empty") {
+                            CommentsEmptyState(onWriteFirst = onWriteFirstComment)
                         }
                     }
                 }
