@@ -38,6 +38,115 @@ import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.SurfaceRole
 import com.pocketweibo.ui.theme.surfaceColorFor
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material3.TextButton
+import com.pocketweibo.data.local.dao.CommentWithIdentity
+import com.pocketweibo.ui.theme.WeiboOrange
+import com.pocketweibo.ui.util.copyPlainToClipboard
+import com.pocketweibo.ui.util.postOrCommentBodyForDisplay
+
+@Composable
+internal fun CommentsHeader(
+    commentCount: Int,
+    comments: List<CommentWithIdentity>
+) {
+    val context = LocalContext.current
+    val voiceOnlyLabel = stringResource(R.string.comment_body_voice_only)
+    val header = stringResource(R.string.comments_header)
+    val copyAllCd = stringResource(R.string.comments_copy_all_cd)
+    val colors = PocketTheme.colors
+    val actionMode = PocketTheme.style.postDetail.actionButtonStyle
+    val showTitle = actionMode != IconTextMode.ICON_ONLY
+    val primaryText = colors.textPrimary
+    val secondaryText = colors.textSecondary
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = 16.dp,
+                end = 10.dp,
+                top = if (showTitle) 20.dp else 12.dp,
+                bottom = if (showTitle) 8.dp else 4.dp
+            )
+            .semantics(mergeDescendants = true) {
+                contentDescription = context.getString(R.string.comments_header_count_cd, header, commentCount)
+            },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (!showTitle) {
+            Icon(
+                imageVector = Icons.Default.ChatBubbleOutline,
+                contentDescription = null,
+                tint = if (commentCount > 0) colors.accent else colors.textTertiary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        } else {
+            Text(
+                text = header,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = primaryText
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = if (commentCount > 0) WeiboOrange.copy(alpha = 0.12f)
+            else colors.textSecondary.copy(alpha = 0.10f)
+        ) {
+            Text(
+                text = commentCount.toString(),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (commentCount > 0) WeiboOrange else secondaryText,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        if (commentCount > 0) {
+            val copyAllLabel = stringResource(R.string.comments_copy_all)
+            val showIcon = actionMode != IconTextMode.TEXT_ONLY
+            val showText = actionMode != IconTextMode.ICON_ONLY
+            TextButton(
+                onClick = {
+                    val text = comments
+                        .sortedBy { it.createdAt }
+                        .mapIndexed { index, c ->
+                            val line = postOrCommentBodyForDisplay(c.content, c.audioPath, voiceOnlyLabel).trim()
+                            "${index + 1}. $line"
+                        }
+                        .joinToString(separator = "\n\n")
+                    context.copyPlainToClipboard(
+                        label = context.getString(R.string.clipboard_label_all_comments),
+                        text = text,
+                        toast = context.getString(R.string.toast_all_comments_copied)
+                    )
+                },
+                contentPadding = PaddingValues(horizontal = if (showText) 8.dp else 7.dp, vertical = 4.dp),
+                modifier = Modifier.semantics { contentDescription = copyAllCd }
+            ) {
+                if (showIcon) {
+                    Icon(
+                        imageVector = Icons.Default.ContentCopy,
+                        contentDescription = null,
+                        tint = WeiboOrange,
+                        modifier = Modifier.size(if (showText) 15.dp else 19.dp)
+                    )
+                }
+                if (showIcon && showText) Spacer(modifier = Modifier.width(5.dp))
+                if (showText) {
+                    Text(
+                        text = copyAllLabel,
+                        color = WeiboOrange,
+                        fontSize = 13.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
 
 /**
  * F-112: compact empty-comments card (≤ 3 rows) with a noticeable default button. Replaces the

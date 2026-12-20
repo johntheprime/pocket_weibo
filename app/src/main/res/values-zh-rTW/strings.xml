@@ -843,4 +843,5 @@
     <string name="settings_surface_detail_desc">微博詳情正文與提醒卡片的底色</string>
     <string name="settings_surface_comment_title">留言卡片</string>
     <string name="settings_surface_comment_desc">詳情頁留言與留言面板的底色</string>
+    <string name="comments_header_count_cd">%1$s，共 %2$d 則</string>
 </resources>

@@ -843,4 +843,5 @@
     <string name="settings_surface_detail_desc">Surface of the post body and reminder cards</string>
     <string name="settings_surface_comment_title">Comment cards</string>
     <string name="settings_surface_comment_desc">Surface of detail comments and the comment panel</string>
+    <string name="comments_header_count_cd">%1$s, %2$d total</string>
 </resources>
