@@ -674,6 +674,8 @@
     <string name="identity_detail_more_cd">More options</string>
     <string name="identity_detail_menu_header">Identity actions</string>
     <string name="identity_edit">Edit</string>
+    <string name="identity_view_avatar_cd">View avatar</string>
+    <string name="identity_avatar_viewer_cd">Avatar preview. Pinch to zoom, tap anywhere to close.</string>
     <string name="add_identity_cd">Add identity</string>
 
     <string name="post_detail_action_share">Share</string>

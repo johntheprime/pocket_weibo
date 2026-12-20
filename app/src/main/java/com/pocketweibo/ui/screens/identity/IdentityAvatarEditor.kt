@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 /**
  * F-127/F-128: avatar hero on the identity screen. In edit mode the whole hero (avatar, edit
  * badge and hint pill) is one tap target, so the visible "Tap to choose avatar" hint responds
- * and opens [IdentityAvatarPickerSheet].
+ * and opens [IdentityAvatarPickerSheet]. F-133: in view mode the avatar opens a zoomable preview.
  */
 @Composable
 internal fun IdentityAvatarHero(
@@ -67,17 +67,36 @@ internal fun IdentityAvatarHero(
     editable: Boolean,
     onEditAvatar: () -> Unit,
     modifier: Modifier = Modifier,
-    avatarSize: Dp = if (editable) 92.dp else 88.dp
+    avatarSize: Dp = if (editable) 92.dp else 88.dp,
+    onViewAvatar: (() -> Unit)? = null
 ) {
     if (!editable) {
-        Avatar(
-            name = name,
-            color = color,
-            size = avatarSize,
-            avatarResName = avatarResName,
-            customAvatarUri = customAvatarUri,
-            modifier = modifier
-        )
+        if (onViewAvatar != null) {
+            val viewCd = stringResource(R.string.identity_view_avatar_cd)
+            Box(
+                modifier = modifier
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onViewAvatar)
+                    .semantics { contentDescription = viewCd }
+            ) {
+                Avatar(
+                    name = name,
+                    color = color,
+                    size = avatarSize,
+                    avatarResName = avatarResName,
+                    customAvatarUri = customAvatarUri
+                )
+            }
+        } else {
+            Avatar(
+                name = name,
+                color = color,
+                size = avatarSize,
+                avatarResName = avatarResName,
+                customAvatarUri = customAvatarUri,
+                modifier = modifier
+            )
+        }
         return
     }
     val hint = stringResource(R.string.identity_tap_avatar)

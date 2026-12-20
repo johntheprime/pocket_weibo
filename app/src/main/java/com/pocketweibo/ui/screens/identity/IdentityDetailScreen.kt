@@ -99,6 +99,7 @@ fun IdentityDetailScreen(
     var pendingAvatarUri by rememberSaveable(identityId) { mutableStateOf<Uri?>(null) }
     var preferCustomAvatar by rememberSaveable(identityId) { mutableStateOf(false) }
     var showAvatarPicker by rememberSaveable { mutableStateOf(false) }
+    var showAvatarViewer by rememberSaveable(identityId) { mutableStateOf(false) }
     var titleMenuExpanded by remember { mutableStateOf(false) }
     var showDeleteIdentityDialog by remember { mutableStateOf(false) }
     var nameBlurred by remember { mutableStateOf(false) }
@@ -286,7 +287,12 @@ fun IdentityDetailScreen(
                                 avatarResName = displayRes,
                                 customAvatarUri = displayCustom,
                                 editable = isEditing,
-                                onEditAvatar = { showAvatarPicker = true }
+                                onEditAvatar = { showAvatarPicker = true },
+                                onViewAvatar = if (!isEditing) {
+                                    { showAvatarViewer = true }
+                                } else {
+                                    null
+                                }
                             )
                             if (!isEditing) {
                                 Text(
@@ -422,6 +428,17 @@ fun IdentityDetailScreen(
                     }
                 )
             }
+        }
+
+        if (showAvatarViewer && !isEditing && identity != null) {
+            val current = identity!!
+            IdentityAvatarViewerDialog(
+                name = current.name.ifBlank { "?" },
+                color = MaterialTheme.colorScheme.primary,
+                avatarResName = current.avatarResName,
+                customAvatarUri = current.customAvatarUri,
+                onDismiss = { showAvatarViewer = false }
+            )
         }
 
         if (showAvatarPicker) {

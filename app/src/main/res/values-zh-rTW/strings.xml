@@ -674,6 +674,8 @@
     <string name="identity_detail_more_cd">更多選項</string>
     <string name="identity_detail_menu_header">身分操作</string>
     <string name="identity_edit">編輯</string>
+    <string name="identity_view_avatar_cd">檢視頭像大圖</string>
+    <string name="identity_avatar_viewer_cd">頭像大圖，雙指縮放，點擊任意處關閉</string>
     <string name="add_identity_cd">新增身分</string>
 
     <string name="post_detail_action_share">分享</string>
