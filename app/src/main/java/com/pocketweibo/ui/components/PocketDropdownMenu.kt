@@ -3,18 +3,21 @@ package com.pocketweibo.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -67,7 +70,9 @@ fun PocketDropdownMenu(
     header: String? = null,
     minWidth: Dp = 200.dp,
     maxWidth: Dp = 280.dp,
-    content: @Composable ColumnScope.() -> Unit
+    /** F-111: symbol-only menus render as a horizontal strip of icon buttons. */
+    horizontal: Boolean = false,
+    content: @Composable () -> Unit
 ) {
     if (!expanded) return
     val density = LocalDensity.current
@@ -94,28 +99,42 @@ fun PocketDropdownMenu(
             tonalElevation = 0.dp
         ) {
             Column(
-                modifier = Modifier
-                    .width(IntrinsicSize.Max)
-                    .padding(horizontal = 6.dp, vertical = 6.dp)
-            ) {
-                if (header != null) {
-                    Text(
-                        text = header,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(
-                            start = 10.dp,
-                            end = 10.dp,
-                            top = 6.dp,
-                            bottom = 4.dp
-                        )
-                    )
+                modifier = if (horizontal) {
+                    Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                } else {
+                    Modifier
+                        .width(IntrinsicSize.Max)
+                        .padding(horizontal = 6.dp, vertical = 6.dp)
                 }
-                content()
+            ) {
+                if (horizontal) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        content()
+                    }
+                } else {
+                    if (header != null) {
+                        Text(
+                            text = header,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(
+                                start = 10.dp,
+                                end = 10.dp,
+                                top = 6.dp,
+                                bottom = 4.dp
+                            )
+                        )
+                    }
+                    content()
+                }
             }
         }
     }
@@ -156,19 +175,21 @@ fun PocketMenuItem(
         !enabled || !selected -> Color.Transparent
         else -> WeiboOrange.copy(alpha = 0.10f)
     }
+    val compact = iconTextMode == IconTextMode.ICON_ONLY
     val showIcon = icon != null && iconTextMode != IconTextMode.TEXT_ONLY
-    val showText = iconTextMode != IconTextMode.ICON_ONLY
+    val showText = !compact
     val labelCd = if (trailingText != null) "$text $trailingText" else text
     Row(
         modifier = modifier
-            .fillMaxWidth()
+            .then(if (compact) Modifier.size(44.dp) else Modifier.fillMaxWidth())
             .clip(MenuRowShape)
             .background(background)
             .clickable(enabled = enabled, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = labelCd }
-            .heightIn(min = 44.dp)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .then(if (compact) Modifier else Modifier.heightIn(min = 44.dp))
+            .padding(horizontal = if (compact) 0.dp else 12.dp, vertical = if (compact) 0.dp else 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (compact) Arrangement.Center else Arrangement.Start
     ) {
         if (showIcon && icon != null) {
             Icon(
@@ -219,16 +240,28 @@ fun PocketMenuItem(
 }
 
 @Composable
-fun PocketMenuDivider(modifier: Modifier = Modifier) {
+fun PocketMenuDivider(
+    modifier: Modifier = Modifier,
+    /** F-111: vertical separator used inside a horizontal symbol-only menu. */
+    vertical: Boolean = false,
+) {
+    val color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    if (vertical) {
+        Box(
+            modifier = modifier
+                .padding(horizontal = 4.dp)
+                .width(1.dp)
+                .height(28.dp)
+                .background(color, RoundedCornerShape(1.dp))
+        )
+        return
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 5.dp, horizontal = 6.dp)
     ) {
-        Divider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
+        Divider(thickness = 1.dp, color = color)
     }
 }
 

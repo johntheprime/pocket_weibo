@@ -175,8 +175,9 @@ internal fun PostDetailCard(
                         expanded = moreExpanded,
                         onDismissRequest = { moreExpanded = false },
                         header = stringResource(R.string.post_detail_menu_header),
-                        minWidth = if (compactMenu) 72.dp else 200.dp,
-                        maxWidth = if (compactMenu) 96.dp else 280.dp,
+                        minWidth = if (compactMenu) 48.dp else 200.dp,
+                        maxWidth = if (compactMenu) 360.dp else 280.dp,
+                        horizontal = compactMenu,
                     ) {
                         PocketMenuItem(
                             iconTextMode = detailStyle.menuStyle,
@@ -214,7 +215,7 @@ internal fun PostDetailCard(
                                 onPrint()
                             }
                         )
-                        PocketMenuDivider()
+                        PocketMenuDivider(vertical = compactMenu)
                         PocketMenuItem(
                             iconTextMode = detailStyle.menuStyle,
                             text = if (post.isPinned) stringResource(R.string.post_detail_menu_unpin)
@@ -225,7 +226,7 @@ internal fun PostDetailCard(
                                 onTogglePin()
                             }
                         )
-                        PocketMenuDivider()
+                        PocketMenuDivider(vertical = compactMenu)
                         PocketMenuItem(
                             iconTextMode = detailStyle.menuStyle,
                             text = stringResource(R.string.post_detail_menu_delete),
