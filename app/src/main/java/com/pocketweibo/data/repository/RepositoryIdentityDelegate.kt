@@ -9,12 +9,15 @@ import com.pocketweibo.data.local.dao.IdentityScheduleDao
 import com.pocketweibo.data.local.dao.IdentityScheduleWithIdentityName
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.data.local.entity.IdentityScheduleEntity
+import com.pocketweibo.data.backup.IdentityBatchCodec
+import com.pocketweibo.data.backup.IdentityBatchImportOutcome
 import com.pocketweibo.data.media.IdentityAvatarStorage
 import com.pocketweibo.data.media.PostAttachmentStorage
 import com.pocketweibo.reminder.IdentityScheduleAlarmScheduler
 import com.pocketweibo.reminder.IdentityScheduleNextFire
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 internal class RepositoryIdentityDelegate(
@@ -89,6 +92,45 @@ internal class RepositoryIdentityDelegate(
             } finally {
                 if (prepared.exists()) prepared.delete()
             }
+        }
+
+    suspend fun exportIdentitiesJson(): String = withContext(Dispatchers.IO) {
+        IdentityBatchCodec.encode(identityDao.getAllIdentities().first())
+    }
+
+    /**
+     * F-111: batch import identities from JSON. Skips blank/invalid rows and duplicate names
+     * (case-insensitive); inserts new rows inside one transaction, activating the first row when
+     * no identity existed before. Never uses REPLACE.
+     */
+    suspend fun importIdentitiesFromJson(raw: String): IdentityBatchImportOutcome =
+        withContext(Dispatchers.IO) {
+            val parsed = IdentityBatchCodec.decode(raw)
+                ?: return@withContext IdentityBatchImportOutcome(0, 0, valid = false)
+            var imported = 0
+            var skipped = parsed.skipped
+            database.withTransaction {
+                val existing = identityDao.getAllIdentities().first()
+                    .map { it.name.trim().lowercase() }
+                    .toMutableSet()
+                val hadAny = existing.isNotEmpty()
+                for (identity in parsed.identities) {
+                    val key = identity.name.trim().lowercase()
+                    if (key in existing) {
+                        skipped++
+                        continue
+                    }
+                    val toInsert = if (!hadAny && imported == 0) {
+                        identity.copy(isActive = true)
+                    } else {
+                        identity
+                    }
+                    identityDao.insert(toInsert)
+                    existing.add(key)
+                    imported++
+                }
+            }
+            IdentityBatchImportOutcome(imported, skipped)
         }
 
     suspend fun deleteIdentity(identity: IdentityEntity) = withContext(Dispatchers.IO) {

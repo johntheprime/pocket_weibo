@@ -126,6 +126,10 @@ Settings → **从备份恢复提醒与定时 / Restore reminders & schedules** 
 
 Human-readable only, honoring the selected content sections (identities, posts with optional comments, reminders/schedules, settings summary); no media files.
 
+### Identity batch file (`IdentityBatchCodec`)
+
+Used by Identity Management → Import/Export identities. JSON: `{ "version": 1, "identities": [ { "name": "...", "avatarId": 1, ... } ] }` (a bare array is also accepted). `avatarId` maps presets numerically: `1`–`12` neutral, `13`–`22` historical figures, `0` default. Other fields: `nationality`, `gender` (`MALE`/`FEMALE`/`OTHER`), `birthYear`, `deathYear`, `occupation`, `motto`, `famousWork`, `bio`. Import skips blank rows and duplicate names (case-insensitive), inserts only (never `REPLACE`), and activates the first row when no identity existed.
+
 ### Schema notes
 
 - Room **v4** added `posts.extrasJson` (default `'{}'`).

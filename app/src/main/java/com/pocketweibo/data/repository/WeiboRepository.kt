@@ -2,7 +2,6 @@ package com.pocketweibo.data.repository
 
 import android.content.Context
 import androidx.room.withTransaction
-import com.pocketweibo.data.backup.BackupExportSelection
 import com.pocketweibo.data.local.AppDatabase
 import com.pocketweibo.data.backup.ZipSafety
 import kotlinx.coroutines.flow.flatMapLatest
@@ -17,6 +16,8 @@ import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.data.local.dao.IdentityDao
 import com.pocketweibo.data.local.dao.IdentityScheduleDao
 import com.pocketweibo.data.local.dao.IdentityScheduleWithIdentityName
+import com.pocketweibo.data.backup.BackupExportSelection
+import com.pocketweibo.data.backup.IdentityBatchImportOutcome
 import com.pocketweibo.data.local.dao.PostDao
 import com.pocketweibo.data.local.dao.LastReminderFiring
 import com.pocketweibo.data.local.dao.PostReminderDao
@@ -132,6 +133,9 @@ class WeiboRepository(
         deleteCustomAvatar: Boolean
     ): Long = identityDelegate.saveIdentityWithAvatarOptions(identity, pickedAvatarUri, deleteCustomAvatar)
     suspend fun deleteIdentity(identity: IdentityEntity) = identityDelegate.deleteIdentity(identity)
+    suspend fun exportIdentitiesJson(): String = identityDelegate.exportIdentitiesJson()
+    suspend fun importIdentitiesFromJson(raw: String): IdentityBatchImportOutcome =
+        identityDelegate.importIdentitiesFromJson(raw)
     suspend fun setActiveIdentity(id: Long) = identityDelegate.setActiveIdentity(id)
     fun observeIdentitySchedules(): Flow<List<IdentityScheduleWithIdentityName>> = identityDelegate.observeIdentitySchedules()
     suspend fun insertIdentitySchedule(schedule: IdentityScheduleEntity): Long = identityDelegate.insertIdentitySchedule(schedule)

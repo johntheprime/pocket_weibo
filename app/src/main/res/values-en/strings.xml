@@ -887,4 +887,18 @@
     <string name="md_setting_surfaces">List / detail / comment surfaces</string>
     <string name="md_setting_export">Export settings</string>
     <string name="md_setting_full_backup">Full settings and advanced customizations are stored in uiPreferences in JSON / ZIP backups</string>
+    <string name="identity_more_cd">More identity actions</string>
+    <string name="identity_menu_header">Identity management</string>
+    <string name="identity_menu_import">Import identities from file…</string>
+    <string name="identity_menu_export">Export identity file…</string>
+    <string name="identity_menu_format">Import file format</string>
+    <string name="identity_export_share_title">Share identity file</string>
+    <string name="identity_import_fail">Import failed: not a valid identity JSON file</string>
+    <string name="identity_import_done">Imported %1$d identities, skipped %2$d</string>
+    <string name="identity_batch_format_title">Batch identity file format</string>
+    <string name="identity_batch_format_help">The JSON file contains an identities array. Each item accepts: name (required), avatarId, nationality, gender (MALE / FEMALE / OTHER), birthYear, deathYear, occupation, motto, famousWork, bio.
+
+avatarId: 1–12 neutral avatars, 13–22 historical figures, 0 default avatar.
+
+Example: [{"name":"Confucius","avatarId":13,"nationality":"China","occupation":"Philosopher"}]</string>
 </resources>

@@ -146,4 +146,32 @@ class BackupExportSelectionRepositoryTest {
         assertFalse(withoutComments.contains("不亦说乎"))
         assertFalse(withoutComments.contains(ctx.getString(R.string.md_section_settings)))
     }
+
+    @Test
+    fun identityBatchExportImportMapsAvatarIdsAndSkipsDuplicates() = runBlocking {
+        val exported = repo.exportIdentitiesJson()
+        assertTrue(JSONObject(exported).getJSONArray("identities").getJSONObject(0)
+            .getInt("avatarId") == 13)
+
+        val incoming = """
+            {"version":1,"identities":[
+              {"name":"苏格拉底","avatarId":14,"gender":"MALE","occupation":"哲学家"},
+              {"name":"孔子","avatarId":13},
+              {"name":"Curie","avatarId":19,"gender":"FEMALE"},
+              {"name":""}
+            ]}
+        """.trimIndent()
+        val outcome = repo.importIdentitiesFromJson(incoming)
+        assertEquals(2, outcome.imported)
+        assertEquals(2, outcome.skipped)
+        val names = db.identityDao().getAllIdentities().first().map { it.name }.toSet()
+        assertEquals(setOf("孔子", "苏格拉底", "Curie"), names)
+        val curie = db.identityDao().getAllIdentities().first().first { it.name == "Curie" }
+        assertEquals("avatar_figure_curie", curie.avatarResName)
+        assertEquals(Gender.FEMALE, curie.gender)
+        // Duplicate second import imports nothing new.
+        val again = repo.importIdentitiesFromJson(incoming)
+        assertEquals(0, again.imported)
+        assertEquals(4, again.skipped)
+    }
 }

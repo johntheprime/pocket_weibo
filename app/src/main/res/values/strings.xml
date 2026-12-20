@@ -887,4 +887,18 @@
     <string name="md_setting_surfaces">列表 / 详情 / 评论配色</string>
     <string name="md_setting_export">导出设置</string>
     <string name="md_setting_full_backup">完整设置与高级自定义已写入 JSON / ZIP 备份的 uiPreferences</string>
+    <string name="identity_more_cd">更多身份操作</string>
+    <string name="identity_menu_header">身份管理</string>
+    <string name="identity_menu_import">从文件导入身份…</string>
+    <string name="identity_menu_export">导出身份文件…</string>
+    <string name="identity_menu_format">导入文件格式说明</string>
+    <string name="identity_export_share_title">分享身份文件</string>
+    <string name="identity_import_fail">导入失败：文件不是有效的身份 JSON</string>
+    <string name="identity_import_done">已导入 %1$d 个身份，跳过 %2$d 个</string>
+    <string name="identity_batch_format_title">批量身份文件格式</string>
+    <string name="identity_batch_format_help">JSON 文件包含 identities 数组，每项可填：name（必填）、avatarId、nationality、gender（MALE / FEMALE / OTHER）、birthYear、deathYear、occupation、motto、famousWork、bio。
+
+avatarId：1–12 为中性头像，13–22 为历史人物头像，0 为默认头像。
+
+示例：[{"name":"孔子","avatarId":13,"nationality":"中国","occupation":"思想家"}]</string>
 </resources>

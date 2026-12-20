@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.pocketweibo.data.backup.AvatarCatalog
 import java.io.File
 
 /**
@@ -28,20 +29,9 @@ import java.io.File
  */
 
 /** F-105: neutral line-art presets (no skin tones) and matching historical-figure sketches. */
-internal val neutralAvatarPresets: List<String> = (1..12).map { "avatar_neutral_%02d".format(it) }
+internal val neutralAvatarPresets: List<String> = AvatarCatalog.neutralPresets
 
-internal val historicalFigureAvatarPresets: List<String> = listOf(
-    "avatar_figure_confucius",
-    "avatar_figure_socrates",
-    "avatar_figure_davinci",
-    "avatar_figure_lishizhen",
-    "avatar_figure_newton",
-    "avatar_figure_sushi",
-    "avatar_figure_curie",
-    "avatar_figure_wangyangming",
-    "avatar_figure_shakespeare",
-    "avatar_figure_caoxueqin",
-)
+internal val historicalFigureAvatarPresets: List<String> = AvatarCatalog.historicalFigurePresets
 
 private val legacyGenericAvatarResNames = setOf(
     "avatar_chinese_scholar",
