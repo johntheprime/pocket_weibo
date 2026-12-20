@@ -8,7 +8,7 @@ This file records **resolved requirements** and the **standard process** for eve
 
 | Date (UTC) | Requirement | Resolution | Verified | Commit |
 |-------------|---------------|------------|----------|--------|
-| 2026-12-20 | **从微博卡片点开的评论弹窗顶部留白过多**：弹窗标题上方出现大块空白，像「额头」过高 | 根因：`ModalBottomSheet` 默认拖拽把手占据顶部高度，叠加标题区上边距后形成明显空白。修复：首页评论面板设置 `dragHandle = null` 并使用 22dp 顶部圆角，标题栏保留 14dp 顶边距与底部 10dp 间距，使标题紧贴顶部且仍保留舒适触控与关闭按钮。版本 **3.113.1 (299)**。 | `./gradlew test lint assembleDebug` — BUILD SUCCESSFUL | `PENDING` |
+| 2026-12-20 | **从微博卡片点开的评论弹窗顶部留白过多**：弹窗标题上方出现大块空白，像「额头」过高 | 根因：`ModalBottomSheet` 默认拖拽把手占据顶部高度，叠加标题区上边距后形成明显空白。修复：首页评论面板设置 `dragHandle = null` 并使用 22dp 顶部圆角，标题栏保留 14dp 顶边距与底部 10dp 间距，使标题紧贴顶部且仍保留舒适触控与关闭按钮。版本 **3.113.1 (299)**。 | `./gradlew test lint assembleDebug` — BUILD SUCCESSFUL | `f989c62` |
 | 2026-12-20 | **详情页下拉菜单在选择仅图标后仍沿用竖排图文面板，图标列显得空旷不协调** | 根因：`PocketDropdownMenu` 只有竖排列表布局，仅图标项沿用整行宽度。修复：新增 `horizontal = true` 横向菜单模式，`PocketMenuItem` 在 `ICON_ONLY` 时变为 44dp 紧凑方形图标按钮，`PocketMenuDivider(vertical = true)` 提供竖分隔线，详情 ⋮ 菜单在仅图标模式下以可横向滚动的图标条呈现并隐藏文字表头。版本 **3.105.2 (290)**。 | `./gradlew test lint assembleDebug` — BUILD SUCCESSFUL | `92655eb` |
 | 2026-12-20 | **详情页仅符号模式下评论区仍显示「评论」文字标题**：高级中选择仅图标后，评论区标题仍保留文字，与极简详情浏览不一致 | 根因：评论区标题未读取操作按钮的 `IconTextMode`。修复：`CommentsHeader` 在仅图标模式下隐藏文字标题，改为气泡符号 + 数量胶囊的紧凑标题，并补充合并语义描述；文字/图文模式保持原标题与复制入口。版本 **3.105.1 (289)**。 | `./gradlew test lint assembleDebug` — BUILD SUCCESSFUL | `329d5ba` |
 | 2026-12-20 | **身份介绍区域（国籍、职业、代表作）在深色模式仍为白底**：设置「我」页面身份信息块使用硬编码 `Color.White`（此前主题化修复遗漏该处） | 根因：`MeScreen` 中展示国籍/职业/代表作的 `Surface` 写死 `Color.White`，不随主题切换。改为主题语义表面 `SurfaceColor`（`PocketTheme.colors.surface`），深色模式与所有主题下自动跟随。版本 **3.104.1 (287)**。 | `./gradlew test lint assembleDebug` — BUILD SUCCESSFUL | `09f918e` |
