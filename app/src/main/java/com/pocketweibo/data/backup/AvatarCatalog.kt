@@ -60,6 +60,19 @@ object AvatarCatalog {
     }
 
     /**
+     * Batch files without an explicit version (bare arrays or untagged objects, including the
+     * documented example) use the current ids 1/2/3, while still accepting legacy historical
+     * figure ids 13–22. Missing, 0 and unrecognised ids fall back to the unknown preset.
+     */
+    fun resNameForUntaggedAvatarId(id: Int?): String = when (id) {
+        1 -> MALE_RES
+        2 -> FEMALE_RES
+        3 -> UNKNOWN_RES
+        in 13..22 -> resNameForLegacyAvatarId(id)
+        else -> UNKNOWN_RES
+    }
+
+    /**
      * Legacy batch files (version 1) used 1–12 for the old neutral line-art presets,
      * 13–22 for historical figures (19 = Marie Curie) and 0 for the default monogram.
      */

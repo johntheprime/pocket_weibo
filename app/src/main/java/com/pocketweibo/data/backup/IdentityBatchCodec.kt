@@ -17,13 +17,18 @@ data class IdentityBatchImportOutcome(
 )
 
 /**
- * F-111 / F-127: portable batch identity format for Identity Management import/export.
+ * F-111 / F-127: portable batch format for Identity Management import/export.
  * JSON: { "version": 2, "identities": [ { "name": "...", "avatarId": 1, ... } ] }
- * `avatarId`: 1 male, 2 female, 3 unknown/default. Version 1 files (1–12 neutral line art,
- * 13–22 historical figures, 0 default) are still accepted and mapped to the 3 presets.
+ * `avatarId`: 1 male, 2 female, 3 unknown/default. Export always writes the wrapper with
+ * `version: 2`; import also accepts a bare array or an object without `version`, where 1/2/3
+ * are the current ids and legacy 13–22 figure ids still map. Explicit version 1 files keep the
+ * legacy mapping (1–12 neutral line art, 13–22 historical figures, 0 default). Missing or
+ * unrecognised avatar ids fall back to the unknown preset.
  */
 object IdentityBatchCodec {
     const val VERSION = 2
+
+    private enum class AvatarIdScheme { CURRENT, LEGACY, UNTAGGED }
 
     fun encode(identities: List<IdentityEntity>): String {
         val array = JSONArray()
@@ -56,14 +61,21 @@ object IdentityBatchCodec {
     fun decode(raw: String): IdentityBatchParseResult? {
         val text = raw.trim().trimStart('\uFEFF')
         if (text.isEmpty()) return null
-        val (array, version) = runCatching {
+        val (array, scheme) = runCatching {
             if (text.startsWith("[")) {
-                JSONArray(text) to 1
+                JSONArray(text) to AvatarIdScheme.UNTAGGED
             } else {
                 val root = JSONObject(text)
                 val identities = root.optJSONArray("identities")
                     ?: throw IllegalArgumentException("missing identities")
-                identities to root.optInt("version", 1)
+                val scheme = if (!root.has("version") || root.isNull("version")) {
+                    AvatarIdScheme.UNTAGGED
+                } else if (parseInt(root.opt("version")) >= 2) {
+                    AvatarIdScheme.CURRENT
+                } else {
+                    AvatarIdScheme.LEGACY
+                }
+                identities to scheme
             }
         }.getOrNull() ?: return null
 
@@ -71,26 +83,22 @@ object IdentityBatchCodec {
         var skipped = 0
         for (i in 0 until array.length()) {
             val obj = array.optJSONObject(i)
-            val identity = obj?.let { parseIdentity(it, version) }
+            val identity = obj?.let { parseIdentity(it, scheme) }
             if (identity == null) skipped++ else identities.add(identity)
         }
         return IdentityBatchParseResult(identities, skipped)
     }
 
-    private fun parseIdentity(obj: JSONObject, version: Int): IdentityEntity? {
+    private fun parseIdentity(obj: JSONObject, scheme: AvatarIdScheme): IdentityEntity? {
         val name = obj.optString("name", "").trim()
         if (name.isEmpty()) return null
         val avatarResName = when {
             obj.has("avatarId") -> {
-                val id = when (val raw = obj.opt("avatarId")) {
-                    is Number -> raw.toInt()
-                    is String -> raw.trim().toIntOrNull()
-                    else -> null
-                }
-                if (version >= 2) {
-                    AvatarCatalog.resNameForAvatarId(id)
-                } else {
-                    AvatarCatalog.resNameForLegacyAvatarId(id)
+                val id = parseInt(obj.opt("avatarId"))
+                when (scheme) {
+                    AvatarIdScheme.CURRENT -> AvatarCatalog.resNameForAvatarId(id)
+                    AvatarIdScheme.LEGACY -> AvatarCatalog.resNameForLegacyAvatarId(id)
+                    AvatarIdScheme.UNTAGGED -> AvatarCatalog.resNameForUntaggedAvatarId(id)
                 }
             }
             obj.has("avatarResName") -> AvatarCatalog.normalizeResName(
@@ -124,10 +132,12 @@ object IdentityBatchCodec {
 
     private fun optNullableInt(obj: JSONObject, key: String): Int? {
         if (!obj.has(key) || obj.isNull(key)) return null
-        return when (val value = obj.opt(key)) {
-            is Number -> value.toInt()
-            is String -> value.trim().toIntOrNull()
-            else -> null
-        }
+        return parseInt(obj.opt(key))
+    }
+
+    private fun parseInt(raw: Any?): Int = when (raw) {
+        is Number -> raw.toInt()
+        is String -> raw.trim().toIntOrNull() ?: 0
+        else -> 0
     }
 }

@@ -174,4 +174,25 @@ class BackupExportSelectionRepositoryTest {
         assertEquals(0, again.imported)
         assertEquals(4, again.skipped)
     }
+
+    @Test
+    fun identityBatchImportAcceptsDocumentedArrayWithCurrentAvatarIdsAndUnknownFallback() =
+        runBlocking {
+            val incoming = """
+                [
+                  {"name":"鲁迅","avatarId":1,"occupation":"作家"},
+                  {"name":"张爱玲","avatarId":2},
+                  {"name":"匿名","avatarId":3},
+                  {"name":"未指定头像"}
+                ]
+            """.trimIndent()
+            val outcome = repo.importIdentitiesFromJson(incoming)
+            assertEquals(4, outcome.imported)
+            assertEquals(0, outcome.skipped)
+            val imported = db.identityDao().getAllIdentities().first().associateBy { it.name }
+            assertEquals("avatar_male", imported.getValue("鲁迅").avatarResName)
+            assertEquals("avatar_female", imported.getValue("张爱玲").avatarResName)
+            assertEquals("avatar_unknown", imported.getValue("匿名").avatarResName)
+            assertEquals("avatar_unknown", imported.getValue("未指定头像").avatarResName)
+        }
 }

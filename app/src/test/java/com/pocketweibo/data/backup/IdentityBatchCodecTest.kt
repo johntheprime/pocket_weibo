@@ -45,6 +45,16 @@ class IdentityBatchCodecTest {
         assertEquals("avatar_male", AvatarCatalog.resNameForLegacyAvatarId(13))
         assertEquals("avatar_female", AvatarCatalog.resNameForLegacyAvatarId(19))
         assertEquals("avatar_male", AvatarCatalog.resNameForLegacyAvatarId(22))
+        // Untagged files (bare arrays / no version) use current ids and still accept legacy figures.
+        assertEquals("avatar_male", AvatarCatalog.resNameForUntaggedAvatarId(1))
+        assertEquals("avatar_female", AvatarCatalog.resNameForUntaggedAvatarId(2))
+        assertEquals("avatar_unknown", AvatarCatalog.resNameForUntaggedAvatarId(3))
+        assertEquals("avatar_unknown", AvatarCatalog.resNameForUntaggedAvatarId(0))
+        assertEquals("avatar_unknown", AvatarCatalog.resNameForUntaggedAvatarId(null))
+        assertEquals("avatar_unknown", AvatarCatalog.resNameForUntaggedAvatarId(5))
+        assertEquals("avatar_male", AvatarCatalog.resNameForUntaggedAvatarId(13))
+        assertEquals("avatar_female", AvatarCatalog.resNameForUntaggedAvatarId(19))
+        assertEquals("avatar_male", AvatarCatalog.resNameForUntaggedAvatarId(22))
     }
 
     @Test
@@ -165,6 +175,58 @@ class IdentityBatchCodecTest {
         assertEquals(Gender.MALE, parsed.identities[0].gender)
         assertEquals(-470, parsed.identities[0].birthYear)
         assertEquals("avatar_unknown", parsed.identities[1].avatarResName)
+    }
+
+    @Test
+    fun documentedBareArrayAndUntaggedObjectApplyCurrentAvatarIds() {
+        val documented = """
+            [
+              {"name":"孔子","avatarId":1,"nationality":"中国","occupation":"思想家"},
+              {"name":"居里夫人","avatarId":2,"gender":"FEMALE"},
+              {"name":"无名氏","avatarId":3},
+              {"name":"没有头像"}
+            ]
+        """.trimIndent()
+        val parsed = IdentityBatchCodec.decode(documented)
+        assertNotNull(parsed)
+        assertEquals(0, parsed!!.skipped)
+        assertEquals(
+            listOf("avatar_male", "avatar_female", "avatar_unknown", "avatar_unknown"),
+            parsed.identities.map { it.avatarResName }
+        )
+
+        val untagged = """
+            {"identities":[
+              {"name":"A","avatarId":"1"},
+              {"name":"B","avatarId":2},
+              {"name":"C"},
+              {"name":"D","avatarId":99}
+            ]}
+        """.trimIndent()
+        val untaggedParsed = IdentityBatchCodec.decode(untagged)
+        assertNotNull(untaggedParsed)
+        assertEquals(
+            listOf("avatar_male", "avatar_female", "avatar_unknown", "avatar_unknown"),
+            untaggedParsed!!.identities.map { it.avatarResName }
+        )
+    }
+
+    @Test
+    fun explicitVersionTwoKeepsUnknownFallbackForMissingIds() {
+        val current = """
+            {"version":2,"identities":[
+              {"name":"M","avatarId":1},
+              {"name":"F","avatarId":2},
+              {"name":"U"},
+              {"name":"OldFigureId","avatarId":14}
+            ]}
+        """.trimIndent()
+        val parsed = IdentityBatchCodec.decode(current)
+        assertNotNull(parsed)
+        assertEquals(
+            listOf("avatar_male", "avatar_female", "avatar_unknown", "avatar_unknown"),
+            parsed!!.identities.map { it.avatarResName }
+        )
     }
 
     @Test

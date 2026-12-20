@@ -918,9 +918,9 @@
     <string name="identity_import_fail">匯入失敗：檔案不是有效的身分 JSON</string>
     <string name="identity_import_done">已匯入 %1$d 個身分，略過 %2$d 個</string>
     <string name="identity_batch_format_title">批次身分檔案格式</string>
-    <string name="identity_batch_format_help">JSON 檔案包含 identities 陣列，每項可填：name（必填）、avatarId、nationality、gender（MALE / FEMALE / OTHER）、birthYear、deathYear、occupation、motto、famousWork、bio。
+    <string name="identity_batch_format_help">JSON 檔案可以是 [ … ] 陣列，也可以是 { "identities": [ … ] }（可省略 version）。每項可填：name（必填）、avatarId、nationality、gender（MALE / FEMALE / OTHER）、birthYear、deathYear、occupation、motto、famousWork、bio。
 
-avatarId：1 為男性頭像，2 為女性頭像，3 為未知頭像（0 或省略同樣使用未知頭像）。舊版檔案中的數字頭像 ID 匯入時會自動對應到這三款頭像。
+avatarId：1 男性頭像，2 女性頭像，3 未知頭像；省略、0 或其他值均使用未知頭像。舊版匯出檔案（version 1）中的數字 ID 會自動對應到這三款頭像。
 
 範例：[{"name":"孔子","avatarId":1,"nationality":"中國","occupation":"思想家"}]</string>
     <string name="settings_chrome_tabs_section">底部標籤頁</string>

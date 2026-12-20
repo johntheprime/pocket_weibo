@@ -918,9 +918,9 @@
     <string name="identity_import_fail">Import failed: not a valid identity JSON file</string>
     <string name="identity_import_done">Imported %1$d identities, skipped %2$d</string>
     <string name="identity_batch_format_title">Batch identity file format</string>
-    <string name="identity_batch_format_help">The JSON file contains an identities array. Each item accepts: name (required), avatarId, nationality, gender (MALE / FEMALE / OTHER), birthYear, deathYear, occupation, motto, famousWork, bio.
+    <string name="identity_batch_format_help">The JSON file may be a [ … ] array or an object { "identities": [ … ] } (version is optional). Each item accepts: name (required), avatarId, nationality, gender (MALE / FEMALE / OTHER), birthYear, deathYear, occupation, motto, famousWork, bio.
 
-avatarId: 1 male avatar, 2 female avatar, 3 unknown avatar (0 or omitted also uses unknown). Numeric avatar ids in older files are mapped to these three presets on import.
+avatarId: 1 male avatar, 2 female avatar, 3 unknown avatar; omitted, 0 or any other value uses the unknown avatar. Numeric ids in older exported files (version 1) are mapped to these three presets automatically.
 
 Example: [{"name":"Confucius","avatarId":1,"nationality":"China","occupation":"Philosopher"}]</string>
     <string name="settings_chrome_tabs_section">Bottom tabs</string>

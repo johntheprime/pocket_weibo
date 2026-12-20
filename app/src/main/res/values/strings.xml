@@ -918,9 +918,9 @@
     <string name="identity_import_fail">导入失败：文件不是有效的身份 JSON</string>
     <string name="identity_import_done">已导入 %1$d 个身份，跳过 %2$d 个</string>
     <string name="identity_batch_format_title">批量身份文件格式</string>
-    <string name="identity_batch_format_help">JSON 文件包含 identities 数组，每项可填：name（必填）、avatarId、nationality、gender（MALE / FEMALE / OTHER）、birthYear、deathYear、occupation、motto、famousWork、bio。
+    <string name="identity_batch_format_help">JSON 文件可以是 [ … ] 数组，也可以是 { "identities": [ … ] }（可省略 version）。每项可填：name（必填）、avatarId、nationality、gender（MALE / FEMALE / OTHER）、birthYear、deathYear、occupation、motto、famousWork、bio。
 
-avatarId：1 为男性头像，2 为女性头像，3 为未知头像（0 或省略同样使用未知头像）。旧版文件中的数字头像 ID 导入时会自动映射到这三款头像。
+avatarId：1 男性头像，2 女性头像，3 未知头像；省略、0 或其他值均使用未知头像。旧版导出文件（version 1）中的数字 ID 会自动映射到这三款头像。
 
 示例：[{"name":"孔子","avatarId":1,"nationality":"中国","occupation":"思想家"}]</string>
     <string name="settings_chrome_tabs_section">底部标签页</string>
