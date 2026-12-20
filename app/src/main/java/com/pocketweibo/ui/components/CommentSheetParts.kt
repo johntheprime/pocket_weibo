@@ -83,7 +83,7 @@ internal fun CommentSheetHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 12.dp, bottom = 10.dp),
+            .padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

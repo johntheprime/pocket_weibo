@@ -20,6 +20,7 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -135,7 +136,10 @@ fun CommentBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = commentSheetPanelColor(),
-        modifier = modifier
+        modifier = modifier,
+        // F-111: drop the tall default drag-handle forehead; the header sits snug at the top.
+        dragHandle = null,
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
     ) {
         Column(
             modifier = Modifier
