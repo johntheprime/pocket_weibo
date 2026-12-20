@@ -151,7 +151,7 @@ class BackupExportSelectionRepositoryTest {
     fun identityBatchExportImportMapsAvatarIdsAndSkipsDuplicates() = runBlocking {
         val exported = repo.exportIdentitiesJson()
         assertTrue(JSONObject(exported).getJSONArray("identities").getJSONObject(0)
-            .getInt("avatarId") == 13)
+            .getInt("avatarId") == 1)
 
         val incoming = """
             {"version":1,"identities":[
@@ -167,7 +167,7 @@ class BackupExportSelectionRepositoryTest {
         val names = db.identityDao().getAllIdentities().first().map { it.name }.toSet()
         assertEquals(setOf("孔子", "苏格拉底", "Curie"), names)
         val curie = db.identityDao().getAllIdentities().first().first { it.name == "Curie" }
-        assertEquals("avatar_figure_curie", curie.avatarResName)
+        assertEquals("avatar_female", curie.avatarResName)
         assertEquals(Gender.FEMALE, curie.gender)
         // Duplicate second import imports nothing new.
         val again = repo.importIdentitiesFromJson(incoming)

@@ -28,10 +28,8 @@ import java.io.File
  *   or a legacy `content:` / `file:` URI string.
  */
 
-/** F-105: neutral line-art presets (no skin tones) and matching historical-figure sketches. */
-internal val neutralAvatarPresets: List<String> = AvatarCatalog.neutralPresets
-
-internal val historicalFigureAvatarPresets: List<String> = AvatarCatalog.historicalFigurePresets
+/** F-127: the 3 neutral warm-yellow preset avatars (male, female, unknown). */
+internal val avatarPresets: List<String> = AvatarCatalog.presets
 
 private val legacyGenericAvatarResNames = setOf(
     "avatar_chinese_scholar",
@@ -56,14 +54,18 @@ private val historicalFigureAvatarByName = mapOf(
 )
 
 /**
- * F-105: older seeded identities stored a generic legacy avatar name. Resolve those to the
- * matching historical-figure sketch by identity name so existing users see the new art without
- * mutating stored data or backups.
+ * F-127: legacy stored/backed-up avatar names resolve to one of the 3 current presets without
+ * mutating existing rows or backups. Legacy generic names use the seeded historical-figure name
+ * to recover a matching gender when possible; everything else falls back to the unknown preset.
  */
 internal fun resolveAvatarResourceName(avatarResName: String?, name: String): String? {
     if (avatarResName.isNullOrBlank()) return avatarResName
-    if (avatarResName !in legacyGenericAvatarResNames) return avatarResName
-    return historicalFigureAvatarByName[name.trim()] ?: avatarResName
+    val candidate = if (avatarResName in legacyGenericAvatarResNames) {
+        historicalFigureAvatarByName[name.trim()] ?: avatarResName
+    } else {
+        avatarResName
+    }
+    return AvatarCatalog.normalizeResName(candidate)
 }
 
 @Composable
@@ -108,7 +110,7 @@ fun Avatar(
     }
 
     val resolvedAvatarResName = resolveAvatarResourceName(avatarResName, name)
-    if (resolvedAvatarResName != null && resolvedAvatarResName != "avatar_default") {
+    if (resolvedAvatarResName != null) {
         val resourceId = context.resources.getIdentifier(resolvedAvatarResName, "drawable", context.packageName)
         if (resourceId != 0) {
             Image(

@@ -12,7 +12,7 @@
 
 - 支持多个身份（历史人物），每个身份包含姓名、国籍/地区、性别、生卒年份、职业、名言、代表作和简介。
 - 同一时间只有一个**当前身份**；可通过身份列表（设置 → 身份管理）、首页筛选面板选择身份，或使用定时规则自动切换。
-- 内置 8 款手绘预设头像（Open Peeps，男 4 款 + 女 4 款），也可从相册选择自定义头像；移除自定义头像后会恢复预设头像。
+- 内置 3 款预设头像：男、女两款来自 Lina 的《500 AI-generated avatars》（CC BY 4.0）并裁剪为圆形，未知头像为原创暖黄色矢量；也可从相册选择自定义头像，移除后会恢复预设头像。
 - **身份定时切换**：添加规则（身份 + 时间 + 可选重复日），由 `AlarmManager` 自动切换当前身份（每天 / 工作日 / 周末 / 自定义星期）。
 - 删除身份后，其微博和评论仍会保留，作者显示为**已注销账号**；如果删除的是当前身份，最早创建的其他身份会自动成为当前身份。
 
@@ -273,4 +273,4 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 PocketWeibo 完全离线运行。微博、评论、图片、语音、身份和提醒都保存在应用私有存储中（或你主动导出的备份中）。启用相应设置后，提醒会可选地创建系统日历事件。
 
-项目基于 [MIT License](LICENSE) 发布。预设身份头像使用 Pablo Stanley 的 **Open Peeps** 作品（CC0），通过 DiceBear 渲染；详见 [`legal/open_peeps_notice.txt`](legal/open_peeps_notice.txt)。
+项目基于 [MIT License](LICENSE) 发布。男/女预设身份头像改编自 Lina 的 **500 AI-generated avatars**（Figma Community，CC BY 4.0），未知预设头像为项目原创矢量。署名信息亦展示在应用「设置 → 关于」中，详见 [`legal/avatar_notice.txt`](legal/avatar_notice.txt)。

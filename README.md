@@ -17,8 +17,9 @@ light/dark themes.
   occupation, motto, famous work, and bio.
 - Exactly one **active identity** at a time; switch from the identity list (Settings → Identity
   management), by selecting an identity in the Home filter sheet, or automatically with a schedule.
-- 8 built-in hand-drawn preset avatars (Open Peeps, 4 male + 4 female) plus custom avatars picked
-  from the gallery; custom avatars can be removed to return to a preset.
+- 3 built-in preset avatars: a male and a female portrait (from Lina's "500 AI-generated avatars",
+  CC BY 4.0) plus a warm-yellow vector "unknown" avatar; custom avatars can be picked from the
+  gallery and removed to return to a preset.
 - **Scheduled identity switching**: add rules (identity + time + optional repeat days) and
   `AlarmManager` switches the active identity automatically (every day / workdays / weekends /
   custom days).
@@ -331,6 +332,7 @@ PocketWeibo works entirely offline. Posts, comments, images, voice clips, identi
 stay in the app's private storage (or in backups you explicitly export). Reminders optionally create
 events in the system calendar when you enable that setting.
 
-The project is released under the [MIT License](LICENSE). Preset identity avatars use the
-**Open Peeps** artwork by Pablo Stanley (CC0), rendered through DiceBear; see
-[`legal/open_peeps_notice.txt`](legal/open_peeps_notice.txt).
+The project is released under the [MIT License](LICENSE). The male and female preset identity
+avatars are adapted from **500 AI-generated avatars** by **Lina** (Figma Community, CC BY 4.0);
+the unknown preset is an original vector illustration. Attribution is shown in Settings → About and
+in [`legal/avatar_notice.txt`](legal/avatar_notice.txt).

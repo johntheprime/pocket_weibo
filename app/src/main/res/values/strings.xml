@@ -301,6 +301,8 @@
     <string name="about_links_title">项目主页</string>
     <string name="about_license_title">开源许可</string>
     <string name="about_license_value">MIT License</string>
+    <string name="about_avatars_title">预设头像署名</string>
+    <string name="about_avatars_credit">Lina · 500 AI-generated avatars · CC BY 4.0</string>
     <string name="settings_done">完成</string>
 
     <string name="import_title">导入数据</string>
@@ -624,14 +626,18 @@
     <string name="identity_tap_avatar">点击选择头像</string>
     <string name="identity_avatar_from_gallery">从相册上传头像</string>
     <string name="identity_avatar_from_gallery_cd">从相册选择图片作为头像</string>
-    <string name="identity_avatar_section_custom">自定义头像</string>
-    <string name="identity_avatar_section_sketch_male">手绘速写头像（男）</string>
-    <string name="identity_avatar_section_sketch_female">手绘速写头像（女）</string>
-    <string name="identity_avatar_section_neutral">中性线稿头像（不含肤色）</string>
-    <string name="identity_avatar_section_historical">历史人物线稿</string>
-    <string name="identity_avatar_clear_custom">移除照片，使用下方预设</string>
+    <string name="identity_avatar_sheet_subtitle">选择预设头像，或从相册上传自己的照片</string>
+    <string name="identity_avatar_preset_male">男</string>
+    <string name="identity_avatar_preset_female">女</string>
+    <string name="identity_avatar_preset_unknown">未知</string>
+    <string name="identity_avatar_using_custom">正在使用相册照片</string>
+    <string name="identity_avatar_clear_custom">移除自定义照片</string>
     <string name="identity_avatar_clear_custom_cd">移除自定义头像并改用预设</string>
     <string name="identity_label_name">姓名</string>
+    <string name="identity_label_name_required">姓名（必填）</string>
+    <string name="identity_name_required_error">请填写身份名称</string>
+    <string name="identity_section_basic">基本信息</string>
+    <string name="identity_section_about">格言与简介</string>
     <string name="identity_label_region">国籍/地区</string>
     <string name="identity_label_job">职业</string>
     <string name="identity_label_gender">性别</string>
@@ -905,9 +911,9 @@
     <string name="identity_batch_format_title">批量身份文件格式</string>
     <string name="identity_batch_format_help">JSON 文件包含 identities 数组，每项可填：name（必填）、avatarId、nationality、gender（MALE / FEMALE / OTHER）、birthYear、deathYear、occupation、motto、famousWork、bio。
 
-avatarId：1–12 为中性头像，13–22 为历史人物头像，0 为默认头像。
+avatarId：1 为男性头像，2 为女性头像，3 为未知头像（0 或省略同样使用未知头像）。旧版文件中的数字头像 ID 导入时会自动映射到这三款头像。
 
-示例：[{"name":"孔子","avatarId":13,"nationality":"中国","occupation":"思想家"}]</string>
+示例：[{"name":"孔子","avatarId":1,"nationality":"中国","occupation":"思想家"}]</string>
     <string name="settings_chrome_tabs_section">底部标签页</string>
     <string name="settings_chrome_show_photo_tab">显示图片页标签</string>
     <string name="settings_chrome_show_photo_tab_desc">关闭后底部标签栏不再显示图片页标签</string>

@@ -17,12 +17,13 @@ data class IdentityBatchImportOutcome(
 )
 
 /**
- * F-111: portable batch identity format for Identity Management import/export.
- * JSON: { "version": 1, "identities": [ { "name": "...", "avatarId": 1, ... } ] }
- * `avatarId`: 1–12 neutral presets, 13–22 historical figures, 0 = default avatar.
+ * F-111 / F-127: portable batch identity format for Identity Management import/export.
+ * JSON: { "version": 2, "identities": [ { "name": "...", "avatarId": 1, ... } ] }
+ * `avatarId`: 1 male, 2 female, 3 unknown/default. Version 1 files (1–12 neutral line art,
+ * 13–22 historical figures, 0 default) are still accepted and mapped to the 3 presets.
  */
 object IdentityBatchCodec {
-    const val VERSION = 1
+    const val VERSION = 2
 
     fun encode(identities: List<IdentityEntity>): String {
         val array = JSONArray()
@@ -55,11 +56,14 @@ object IdentityBatchCodec {
     fun decode(raw: String): IdentityBatchParseResult? {
         val text = raw.trim().trimStart('\uFEFF')
         if (text.isEmpty()) return null
-        val array: JSONArray = runCatching {
+        val (array, version) = runCatching {
             if (text.startsWith("[")) {
-                JSONArray(text)
+                JSONArray(text) to 1
             } else {
-                JSONObject(text).optJSONArray("identities")
+                val root = JSONObject(text)
+                val identities = root.optJSONArray("identities")
+                    ?: throw IllegalArgumentException("missing identities")
+                identities to root.optInt("version", 1)
             }
         }.getOrNull() ?: return null
 
@@ -67,13 +71,13 @@ object IdentityBatchCodec {
         var skipped = 0
         for (i in 0 until array.length()) {
             val obj = array.optJSONObject(i)
-            val identity = obj?.let(::parseIdentity)
+            val identity = obj?.let { parseIdentity(it, version) }
             if (identity == null) skipped++ else identities.add(identity)
         }
         return IdentityBatchParseResult(identities, skipped)
     }
 
-    private fun parseIdentity(obj: JSONObject): IdentityEntity? {
+    private fun parseIdentity(obj: JSONObject, version: Int): IdentityEntity? {
         val name = obj.optString("name", "").trim()
         if (name.isEmpty()) return null
         val avatarResName = when {
@@ -83,7 +87,11 @@ object IdentityBatchCodec {
                     is String -> raw.trim().toIntOrNull()
                     else -> null
                 }
-                AvatarCatalog.resNameForAvatarId(id)
+                if (version >= 2) {
+                    AvatarCatalog.resNameForAvatarId(id)
+                } else {
+                    AvatarCatalog.resNameForLegacyAvatarId(id)
+                }
             }
             obj.has("avatarResName") -> AvatarCatalog.normalizeResName(
                 obj.optString("avatarResName", "")

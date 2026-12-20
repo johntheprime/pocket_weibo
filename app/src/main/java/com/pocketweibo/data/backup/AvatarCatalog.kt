@@ -1,48 +1,70 @@
 package com.pocketweibo.data.backup
 
-/** F-111: single source for preset avatar names and their numeric batch-file ids. */
+/** F-127: single source for the 3 neutral warm-yellow preset avatars and batch-file ids. */
 object AvatarCatalog {
-    const val DEFAULT_AVATAR_RES = "avatar_default"
+    const val MALE_RES = "avatar_male"
+    const val FEMALE_RES = "avatar_female"
+    const val UNKNOWN_RES = "avatar_unknown"
+    const val DEFAULT_AVATAR_RES = UNKNOWN_RES
 
-    val neutralPresets: List<String> = (1..12).map { "avatar_neutral_%02d".format(it) }
+    /** Picker order: male, female, unknown. */
+    val presets: List<String> = listOf(MALE_RES, FEMALE_RES, UNKNOWN_RES)
 
-    val historicalFigurePresets: List<String> = listOf(
+    /** Old drawable names that clearly represented a male preset. */
+    private val legacyMaleResNames = setOf(
         "avatar_figure_confucius",
         "avatar_figure_socrates",
         "avatar_figure_davinci",
         "avatar_figure_lishizhen",
         "avatar_figure_newton",
         "avatar_figure_sushi",
-        "avatar_figure_curie",
         "avatar_figure_wangyangming",
         "avatar_figure_shakespeare",
         "avatar_figure_caoxueqin",
+        "avatar_boy_formal",
+        "avatar_boy_hoodie",
+        "avatar_boy_shades",
+        "avatar_boy_sport",
     )
 
-    /** 1–12 neutral presets, 13–22 historical figures, 0/unknown = default monogram avatar. */
-    fun avatarIdForResName(resName: String?): Int {
-        val neutralIndex = neutralPresets.indexOf(resName)
-        if (neutralIndex >= 0) return neutralIndex + 1
-        val figureIndex = historicalFigurePresets.indexOf(resName)
-        if (figureIndex >= 0) return neutralPresets.size + figureIndex + 1
-        return 0
-    }
+    /** Old drawable names that clearly represented a female preset. */
+    private val legacyFemaleResNames = setOf(
+        "avatar_figure_curie",
+        "avatar_female_scholar",
+    )
 
-    fun resNameForAvatarId(id: Int?): String {
-        if (id == null || id <= 0) return DEFAULT_AVATAR_RES
-        val neutralIndex = id - 1
-        if (neutralIndex in neutralPresets.indices) return neutralPresets[neutralIndex]
-        val figureIndex = id - neutralPresets.size - 1
-        if (figureIndex in historicalFigurePresets.indices) return historicalFigurePresets[figureIndex]
-        return DEFAULT_AVATAR_RES
-    }
-
+    /**
+     * Maps any stored/legacy avatar name onto one of the 3 current presets.
+     * Unknown, neutral, generic and missing names all become [UNKNOWN_RES].
+     */
     fun normalizeResName(name: String?): String {
         val trimmed = name?.trim().orEmpty()
-        return if (trimmed in neutralPresets || trimmed in historicalFigurePresets) {
-            trimmed
-        } else {
-            DEFAULT_AVATAR_RES
+        return when {
+            trimmed == MALE_RES || trimmed in legacyMaleResNames -> MALE_RES
+            trimmed == FEMALE_RES || trimmed in legacyFemaleResNames -> FEMALE_RES
+            else -> UNKNOWN_RES
         }
+    }
+
+    /** New batch-file ids: 1 male, 2 female, 3 unknown/default. */
+    fun avatarIdForResName(resName: String?): Int = when (normalizeResName(resName)) {
+        MALE_RES -> 1
+        FEMALE_RES -> 2
+        else -> 3
+    }
+
+    fun resNameForAvatarId(id: Int?): String = when (id) {
+        1 -> MALE_RES
+        2 -> FEMALE_RES
+        else -> UNKNOWN_RES
+    }
+
+    /**
+     * Legacy batch files (version 1) used 1–12 for the old neutral line-art presets,
+     * 13–22 for historical figures (19 = Marie Curie) and 0 for the default monogram.
+     */
+    fun resNameForLegacyAvatarId(id: Int?): String = when (id) {
+        in 13..22 -> if (id == 19) FEMALE_RES else MALE_RES
+        else -> UNKNOWN_RES
     }
 }

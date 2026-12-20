@@ -14,6 +14,7 @@ import java.util.Calendar
 
 internal const val RepoUrl = "https://github.com/johntheprime/pocket_weibo"
 internal const val RepoLicenseUrl = "https://github.com/johntheprime/pocket_weibo/blob/main/LICENSE"
+internal const val AvatarCreditUrl = "https://www.figma.com/community/file/1187092027751513976/500-ai-generated-avatars"
 
 // Settings subpage route keys (rememberSaveable-safe strings).
 internal const val PAGE_THEME = "theme"

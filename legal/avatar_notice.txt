@@ -1,0 +1,27 @@
+PocketWeibo preset identity avatars
+===================================
+
+Male and female preset avatars
+------------------------------
+Source file: "500 AI-generated avatars" by Lina (Figma Community, handle lina_a)
+  https://www.figma.com/community/file/1187092027751513976/500-ai-generated-avatars
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+  https://creativecommons.org/licenses/by/4.0/
+  You may share and adapt the material for any purpose, including commercial
+  use, provided appropriate credit is given and changes are indicated.
+
+Changes made for PocketWeibo:
+  - Selected two portraits (one male, one female) from the community file.
+  - Cropped each portrait to a circle and resized it to 384 x 384 px with
+    transparent corners for the built-in identity avatars (avatar_male,
+    avatar_female).
+
+Attribution is also shown in Settings > About > Preset avatar credit.
+
+Unknown / unspecified preset avatar
+-----------------------------------
+avatar_unknown is an original vector illustration created for PocketWeibo
+(no third-party artwork).
+
+Note: the source portraits are AI-generated faces of non-existing people, as
+published by the original creator. No affiliation with Lina or Figma is implied.

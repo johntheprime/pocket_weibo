@@ -19,21 +19,41 @@ import android.app.Application
 class IdentityBatchCodecTest {
 
     @Test
-    fun avatarIdsCoverNeutralFiguresAndDefault() {
-        assertEquals(1, AvatarCatalog.avatarIdForResName("avatar_neutral_01"))
-        assertEquals(12, AvatarCatalog.avatarIdForResName("avatar_neutral_12"))
-        assertEquals(13, AvatarCatalog.avatarIdForResName("avatar_figure_confucius"))
-        assertEquals(22, AvatarCatalog.avatarIdForResName("avatar_figure_caoxueqin"))
-        assertEquals(0, AvatarCatalog.avatarIdForResName("avatar_default"))
-        assertEquals(0, AvatarCatalog.avatarIdForResName("missing"))
-        assertEquals("avatar_neutral_01", AvatarCatalog.resNameForAvatarId(1))
-        assertEquals("avatar_neutral_12", AvatarCatalog.resNameForAvatarId(12))
-        assertEquals("avatar_figure_confucius", AvatarCatalog.resNameForAvatarId(13))
-        assertEquals("avatar_figure_caoxueqin", AvatarCatalog.resNameForAvatarId(22))
-        assertEquals("avatar_default", AvatarCatalog.resNameForAvatarId(0))
-        assertEquals("avatar_default", AvatarCatalog.resNameForAvatarId(99))
-        assertEquals("avatar_default", AvatarCatalog.normalizeResName(null))
-        assertEquals("avatar_neutral_05", AvatarCatalog.normalizeResName(" avatar_neutral_05 "))
+    fun avatarIdsCoverThreePresetsAndLegacyNames() {
+        assertEquals(1, AvatarCatalog.avatarIdForResName("avatar_male"))
+        assertEquals(2, AvatarCatalog.avatarIdForResName("avatar_female"))
+        assertEquals(3, AvatarCatalog.avatarIdForResName("avatar_unknown"))
+        // Legacy names normalize into the 3 presets.
+        assertEquals(1, AvatarCatalog.avatarIdForResName("avatar_figure_confucius"))
+        assertEquals(2, AvatarCatalog.avatarIdForResName("avatar_figure_curie"))
+        assertEquals(3, AvatarCatalog.avatarIdForResName("avatar_neutral_01"))
+        assertEquals(3, AvatarCatalog.avatarIdForResName("avatar_default"))
+        assertEquals(3, AvatarCatalog.avatarIdForResName("missing"))
+        assertEquals("avatar_male", AvatarCatalog.resNameForAvatarId(1))
+        assertEquals("avatar_female", AvatarCatalog.resNameForAvatarId(2))
+        assertEquals("avatar_unknown", AvatarCatalog.resNameForAvatarId(3))
+        assertEquals("avatar_unknown", AvatarCatalog.resNameForAvatarId(0))
+        assertEquals("avatar_unknown", AvatarCatalog.resNameForAvatarId(99))
+        assertEquals("avatar_unknown", AvatarCatalog.normalizeResName(null))
+        assertEquals("avatar_male", AvatarCatalog.normalizeResName(" avatar_figure_confucius "))
+        assertEquals("avatar_female", AvatarCatalog.normalizeResName("avatar_female_scholar"))
+        assertEquals("avatar_unknown", AvatarCatalog.normalizeResName(" avatar_neutral_05 "))
+        // Legacy v1 numeric ids.
+        assertEquals("avatar_unknown", AvatarCatalog.resNameForLegacyAvatarId(0))
+        assertEquals("avatar_unknown", AvatarCatalog.resNameForLegacyAvatarId(3))
+        assertEquals("avatar_unknown", AvatarCatalog.resNameForLegacyAvatarId(12))
+        assertEquals("avatar_male", AvatarCatalog.resNameForLegacyAvatarId(13))
+        assertEquals("avatar_female", AvatarCatalog.resNameForLegacyAvatarId(19))
+        assertEquals("avatar_male", AvatarCatalog.resNameForLegacyAvatarId(22))
+    }
+
+    @Test
+    fun presetAvatarNamesResolveToDrawableResources() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        AvatarCatalog.presets.forEach { resName ->
+            val id = context.resources.getIdentifier(resName, "drawable", context.packageName)
+            assertTrue("missing drawable for $resName", id != 0)
+        }
     }
 
     @Test
@@ -42,7 +62,7 @@ class IdentityBatchCodecTest {
             IdentityEntity(
                 id = 7,
                 name = "孔子",
-                avatarResName = "avatar_figure_confucius",
+                avatarResName = "avatar_male",
                 nationality = "中国",
                 gender = Gender.MALE,
                 birthYear = -551,
@@ -56,26 +76,36 @@ class IdentityBatchCodecTest {
             IdentityEntity(
                 id = 9,
                 name = "Ada",
-                avatarResName = "avatar_neutral_03",
+                avatarResName = "avatar_female",
                 nationality = "UK",
                 gender = Gender.FEMALE,
                 occupation = "Mathematician"
+            ),
+            IdentityEntity(
+                id = 10,
+                name = "Anon",
+                avatarResName = "avatar_unknown",
+                gender = Gender.OTHER
             ),
         )
         val json = IdentityBatchCodec.encode(entities)
         val root = JSONObject(json)
         assertEquals(IdentityBatchCodec.VERSION, root.getInt("version"))
-        val first = root.getJSONArray("identities").getJSONObject(0)
-        assertEquals(13, first.getInt("avatarId"))
+        assertEquals(2, root.getInt("version"))
+        val array = root.getJSONArray("identities")
+        val first = array.getJSONObject(0)
+        assertEquals(1, first.getInt("avatarId"))
+        assertEquals(2, array.getJSONObject(1).getInt("avatarId"))
+        assertEquals(3, array.getJSONObject(2).getInt("avatarId"))
         assertTrue(!first.has("id"))
 
         val parsed = IdentityBatchCodec.decode(json)
         assertNotNull(parsed)
         assertEquals(0, parsed!!.skipped)
-        assertEquals(2, parsed.identities.size)
+        assertEquals(3, parsed.identities.size)
         val firstDecoded = parsed.identities[0]
         assertEquals("孔子", firstDecoded.name)
-        assertEquals("avatar_figure_confucius", firstDecoded.avatarResName)
+        assertEquals("avatar_male", firstDecoded.avatarResName)
         assertEquals(Gender.MALE, firstDecoded.gender)
         assertEquals(-551, firstDecoded.birthYear)
         assertEquals(-479, firstDecoded.deathYear)
@@ -85,9 +115,29 @@ class IdentityBatchCodecTest {
         assertEquals("春秋时期思想家、教育家", firstDecoded.bio)
         assertEquals(0L, firstDecoded.id)
         val second = parsed.identities[1]
-        assertEquals("avatar_neutral_03", second.avatarResName)
+        assertEquals("avatar_female", second.avatarResName)
         assertEquals(Gender.FEMALE, second.gender)
         assertNull(second.birthYear)
+        assertEquals("avatar_unknown", parsed.identities[2].avatarResName)
+    }
+
+    @Test
+    fun legacyVersionOneIdsStillDecodeToThreePresets() {
+        val legacy = """
+            {"version":1,"identities":[
+              {"name":"Socrates","avatarId":14},
+              {"name":"Curie","avatarId":19},
+              {"name":"Neutral","avatarId":5},
+              {"name":"Default","avatarId":0}
+            ]}
+        """.trimIndent()
+        val parsed = IdentityBatchCodec.decode(legacy)
+        assertNotNull(parsed)
+        assertEquals(0, parsed!!.skipped)
+        assertEquals(
+            listOf("avatar_male", "avatar_female", "avatar_unknown", "avatar_unknown"),
+            parsed.identities.map { it.avatarResName }
+        )
     }
 
     @Test
@@ -111,10 +161,10 @@ class IdentityBatchCodecTest {
         assertEquals(2, parsed!!.identities.size)
         assertEquals(2, parsed.skipped)
         assertEquals("Socrates", parsed.identities[0].name)
-        assertEquals("avatar_figure_socrates", parsed.identities[0].avatarResName)
+        assertEquals("avatar_male", parsed.identities[0].avatarResName)
         assertEquals(Gender.MALE, parsed.identities[0].gender)
         assertEquals(-470, parsed.identities[0].birthYear)
-        assertEquals("avatar_default", parsed.identities[1].avatarResName)
+        assertEquals("avatar_unknown", parsed.identities[1].avatarResName)
     }
 
     @Test

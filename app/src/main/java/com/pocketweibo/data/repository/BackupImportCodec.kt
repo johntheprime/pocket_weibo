@@ -1,6 +1,7 @@
 package com.pocketweibo.data.repository
 
 import android.content.Context
+import com.pocketweibo.data.backup.AvatarCatalog
 import com.pocketweibo.data.local.dao.IdentityScheduleDao
 import com.pocketweibo.data.local.dao.CommentDao
 import com.pocketweibo.data.local.dao.IdentityDao
@@ -49,7 +50,9 @@ internal class BackupImportCodec(
         return IdentityEntity(
             id = id,
             name = identityJson.getString("name"),
-            avatarResName = identityJson.optString("avatarResName", "avatar_default"),
+            avatarResName = AvatarCatalog.normalizeResName(
+                identityJson.optString("avatarResName", AvatarCatalog.DEFAULT_AVATAR_RES)
+            ),
             customAvatarUri = identityJson.optString("customAvatarUri", "").takeIf { it.isNotBlank() },
             nationality = identityJson.optString("nationality", ""),
             gender = when (identityJson.optString("gender", "").uppercase(Locale.US)) {

@@ -12,7 +12,7 @@ data class IdentityEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val name: String,
-    val avatarResName: String = "avatar_default",
+    val avatarResName: String = "avatar_unknown",
     val customAvatarUri: String? = null,
     val nationality: String = "",
     val gender: Gender = Gender.OTHER,

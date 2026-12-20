@@ -84,7 +84,7 @@ Every new entity column must be written by **both** exporters and read by `postF
 - **Posts:** `id`, `identityId` (nullable), `content` (may be empty for image-only posts), `imageUris`, `audioPath`, `extrasJson`, `createdAt`, `likeCount`, `commentCount`, `isLiked`, **`isPinned`** (since v4; missing → `false`), `todoDoneAt` (epoch millis or `null`; older files may omit it).
   - `imageUris` — JSON array of paths relative to `filesDir`, e.g. `["post_attachments/12/0.jpg"]`, or legacy comma-separated values. Images over ~1.5 MB may have been re-encoded to JPEG at publish time unless **本帖原图 / Original files for this post** was on.
   - `extrasJson` — JSON object string, default `{}`, reserved for future fields. Older backups may carry a legacy `location` key (no longer written). Importers should preserve unknown keys when merging.
-- **Identities:** `id`, `name`, `avatarResName`, `customAvatarUri` (optional), `nationality`, `gender`, `birthYear` / `deathYear` (nullable; negative = BC), `occupation`, `motto`, `famousWork`, `bio`, `isActive`.
+- **Identities:** `id`, `name`, `avatarResName`, `customAvatarUri` (optional), `nationality`, `gender`, `birthYear` / `deathYear` (nullable; negative = BC), `occupation`, `motto`, `famousWork`, `bio`, `isActive`. `avatarResName` is one of `avatar_male`, `avatar_female`, `avatar_unknown`; legacy preset names in older backups resolve to one of these three on load without migration.
 - **Comments:** `id`, `postId`, `identityId`, `content`, `audioPath`, `createdAt`, `replyingToCommentId`, `likeCount`, `likedBy` (comma-terminated identity ids, e.g. `"1,11,"`), `hiddenAt` (0 = visible).
 - **`postReminders`** (since v5): `id`, `postId`, `fireAtMillis`, `repeatRule`. On import, past one-shot reminders are dropped, repeating ones roll forward, at most one per post, and alarms are re-armed. Calendar event ids are not exported; calendar sync re-creates events.
 - **`identitySchedules`** (since v5): `id`, `identityId`, `hour`, `minute`, `daysOfWeek`, `enabled`. Duplicates (same identity, time and days) are skipped.
@@ -128,7 +128,7 @@ Human-readable only, honoring the selected content sections (identities, posts w
 
 ### Identity batch file (`IdentityBatchCodec`)
 
-Used by Identity Management → Import/Export identities. JSON: `{ "version": 1, "identities": [ { "name": "...", "avatarId": 1, ... } ] }` (a bare array is also accepted). `avatarId` maps presets numerically: `1`–`12` neutral, `13`–`22` historical figures, `0` default. Other fields: `nationality`, `gender` (`MALE`/`FEMALE`/`OTHER`), `birthYear`, `deathYear`, `occupation`, `motto`, `famousWork`, `bio`. Import skips blank rows and duplicate names (case-insensitive), inserts only (never `REPLACE`), and activates the first row when no identity existed.
+Used by Identity Management → Import/Export identities. JSON: `{ "version": 2, "identities": [ { "name": "...", "avatarId": 1, ... } ] }` (a bare array is also accepted as legacy v1). `avatarId` maps the three presets numerically: `1` male, `2` female, `3` unknown (`0`, omitted or invalid also resolve to unknown). Version 1 files still import: old ids `1`–`12` (neutral line art) map to unknown, `13`–`22` (historical figures; `19` = Marie Curie → female, others → male). Other fields: `nationality`, `gender` (`MALE`/`FEMALE`/`OTHER`), `birthYear`, `deathYear`, `occupation`, `motto`, `famousWork`, `bio`. Import skips blank rows and duplicate names (case-insensitive), inserts only (never `REPLACE`), and activates the first row when no identity existed.
 
 ### Schema notes
 

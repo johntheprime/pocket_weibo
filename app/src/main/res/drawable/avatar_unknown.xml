@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F-127: project-authored neutral warm-yellow avatar (unknown / unspecified person). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:pathData="M0,0h96v96h-96z"
+        android:fillColor="#F3DFAD" />
+    <path
+        android:pathData="M28,37 a20,20 0 1,0 40,0 a20,20 0 1,0 -40,0"
+        android:fillColor="#C98F52" />
+    <path
+        android:pathData="M8,96 C8,73 25,60 48,60 C71,60 88,73 88,96 Z"
+        android:fillColor="#C98F52" />
+</vector>

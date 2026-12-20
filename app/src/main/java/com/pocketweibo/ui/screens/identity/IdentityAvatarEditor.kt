@@ -1,13 +1,6 @@
 package com.pocketweibo.ui.screens.identity
 
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,257 +8,356 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
-import com.pocketweibo.PocketWeiboApp
-import com.pocketweibo.data.local.entity.Gender
-import com.pocketweibo.data.local.entity.IdentityEntity
+import com.pocketweibo.data.backup.AvatarCatalog
 import com.pocketweibo.ui.components.Avatar
-import com.pocketweibo.ui.components.historicalFigureAvatarPresets
-import com.pocketweibo.ui.components.neutralAvatarPresets
-import com.pocketweibo.ui.components.PocketDropdownMenu
-import com.pocketweibo.ui.components.PocketMenuItem
-import com.pocketweibo.ui.components.WeiboTitleBar
-import com.pocketweibo.ui.theme.Background
-import com.pocketweibo.ui.theme.GrayDark
-import com.pocketweibo.ui.theme.GrayLight
-import com.pocketweibo.ui.theme.GrayMiddle
-import com.pocketweibo.ui.theme.WeiboOrange
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
+/**
+ * F-127/F-128: avatar hero on the identity screen. In edit mode the whole hero (avatar, edit
+ * badge and hint pill) is one tap target, so the visible "Tap to choose avatar" hint responds
+ * and opens [IdentityAvatarPickerSheet].
+ */
 @Composable
-private fun PresetAvatarThumbnail(resName: String, size: Int) {
-    val context = LocalContext.current
-    val resourceId = context.resources.getIdentifier(resName, "drawable", context.packageName)
-    
-    if (resourceId != 0) {
-        Image(
-            painter = androidx.compose.ui.res.painterResource(id = resourceId),
-            contentDescription = null,
-            modifier = Modifier
-                .size(size.dp)
-                .clip(CircleShape),
-            contentScale = ContentScale.Crop
-        )
-    } else {
-        Box(
-            modifier = Modifier
-                .size(size.dp)
-                .background(Color(0xFF4A90D9), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = stringResource(R.string.me_avatar_placeholder),
-                color = Color.White,
-                fontSize = (size / 2).sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun PresetAvatarRow(
-    resName: String,
-    selected: Boolean,
-    onSelect: () -> Unit
+internal fun IdentityAvatarHero(
+    name: String,
+    color: Color,
+    avatarResName: String?,
+    customAvatarUri: String?,
+    editable: Boolean,
+    onEditAvatar: () -> Unit,
+    modifier: Modifier = Modifier,
+    avatarSize: Dp = if (editable) 92.dp else 88.dp
 ) {
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .clip(CircleShape)
-            .border(
-                width = if (selected) 3.dp else 0.dp,
-                color = if (selected) WeiboOrange else Color.Transparent,
-                shape = CircleShape
-            )
-            .clickable(onClick = onSelect),
-        contentAlignment = Alignment.Center
+    if (!editable) {
+        Avatar(
+            name = name,
+            color = color,
+            size = avatarSize,
+            avatarResName = avatarResName,
+            customAvatarUri = customAvatarUri,
+            modifier = modifier
+        )
+        return
+    }
+    val hint = stringResource(R.string.identity_tap_avatar)
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(role = Role.Button, onClick = onEditAvatar)
+            .semantics { contentDescription = hint }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        PresetAvatarThumbnail(resName = resName, size = 48)
-        if (selected) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                tint = WeiboOrange,
+        Box(modifier = Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+            Avatar(
+                name = name,
+                color = color,
+                size = avatarSize,
+                avatarResName = avatarResName,
+                customAvatarUri = customAvatarUri
+            )
+            Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .size(20.dp)
-                    .background(com.pocketweibo.ui.theme.PocketTheme.colors.surface, CircleShape)
-            )
+                    .padding(2.dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.primary
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = hint,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
     }
 }
 
-internal fun LazyListScope.identityAvatarEditorItems(
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun IdentityAvatarPickerSheet(
     selectedAvatarRes: String,
     preferCustomAvatar: Boolean,
     showClearCustom: Boolean,
+    onSelectPreset: (String) -> Unit,
     onPickGallery: () -> Unit,
     onClearCustom: () -> Unit,
-    onSelectPreset: (String) -> Unit
+    onDismissRequest: () -> Unit
 ) {
-    item {
-        Text(
-            text = stringResource(R.string.select_avatar),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = GrayDark,
-            modifier = Modifier.padding(16.dp, 12.dp, 16.dp, 8.dp)
-        )
-    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
 
-    item {
-        val galleryCd = stringResource(R.string.identity_avatar_from_gallery_cd)
-        val clearCustomCd = stringResource(R.string.identity_avatar_clear_custom_cd)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = com.pocketweibo.ui.theme.PocketTheme.colors.surface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.identity_avatar_section_custom),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = GrayDark
-                )
-                OutlinedButton(
-                    onClick = onPickGallery,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 10.dp)
-                        .semantics {
-                            contentDescription = galleryCd
-                        },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = WeiboOrange)
-                ) {
-                    Text(stringResource(R.string.identity_avatar_from_gallery))
-                }
-                if (showClearCustom) {
-                    TextButton(
-                        onClick = onClearCustom,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp)
-                            .semantics {
-                                contentDescription = clearCustomCd
-                            }
-                    ) {
-                        Text(
-                            text = stringResource(R.string.identity_avatar_clear_custom),
-                            color = GrayMiddle
-                        )
-                    }
-                }
+    fun finish(action: () -> Unit) {
+        scope.launch { sheetState.hide() }.invokeOnCompletion {
+            if (!sheetState.isVisible) {
+                onDismissRequest()
+                action()
             }
         }
     }
 
-    item {
-        PresetAvatarSection(
-            title = stringResource(R.string.identity_avatar_section_neutral),
-            presets = neutralAvatarPresets,
-            selectedAvatarRes = selectedAvatarRes,
-            preferCustomAvatar = preferCustomAvatar,
-            onSelectPreset = onSelectPreset
-        )
-    }
-
-    item {
-        PresetAvatarSection(
-            title = stringResource(R.string.identity_avatar_section_historical),
-            presets = historicalFigureAvatarPresets,
-            selectedAvatarRes = selectedAvatarRes,
-            preferCustomAvatar = preferCustomAvatar,
-            onSelectPreset = onSelectPreset
-        )
-    }
-}
-
-@Composable
-private fun PresetAvatarSection(
-    title: String,
-    presets: List<String>,
-    selectedAvatarRes: String,
-    preferCustomAvatar: Boolean,
-    onSelectPreset: (String) -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = GrayDark,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = com.pocketweibo.ui.theme.PocketTheme.colors.surface
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 16.dp)
         ) {
-            LazyRow(
+            Text(
+                text = stringResource(R.string.select_avatar),
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.identity_avatar_sheet_subtitle),
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(top = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top
             ) {
-                items(presets) { resName ->
+                AvatarCatalog.presets.forEach { resName ->
+                    val label = when (resName) {
+                        AvatarCatalog.MALE_RES -> stringResource(R.string.identity_avatar_preset_male)
+                        AvatarCatalog.FEMALE_RES -> stringResource(R.string.identity_avatar_preset_female)
+                        else -> stringResource(R.string.identity_avatar_preset_unknown)
+                    }
                     val selected = !preferCustomAvatar && selectedAvatarRes == resName
-                    PresetAvatarRow(
-                        resName = resName,
-                        selected = selected,
-                        onSelect = { onSelectPreset(resName) }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = { finish { onSelectPreset(resName) } }
+                            )
+                            .padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(88.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primaryContainer
+                                    else Color.Transparent
+                                )
+                                .then(
+                                    if (selected) {
+                                        Modifier.border(
+                                            width = 2.dp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            shape = CircleShape
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Avatar(
+                                name = label,
+                                color = MaterialTheme.colorScheme.primary,
+                                size = 72.dp,
+                                avatarResName = resName
+                            )
+                            if (selected) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(4.dp)
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = label,
+                            fontSize = 13.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Divider(
+                modifier = Modifier.padding(top = 12.dp, bottom = 12.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+                thickness = 0.5.dp
+            )
+
+            val galleryCd = stringResource(R.string.identity_avatar_from_gallery_cd)
+            val galleryShape = RoundedCornerShape(14.dp)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(galleryShape)
+                    .clickable(role = Role.Button) { finish(onPickGallery) }
+                    .semantics { contentDescription = galleryCd },
+                shape = galleryShape,
+                color = if (preferCustomAvatar) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                contentColor = if (preferCustomAvatar) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface,
+                border = BorderStroke(
+                    1.dp,
+                    if (preferCustomAvatar) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.outlineVariant
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PhotoLibrary,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.identity_avatar_from_gallery),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (preferCustomAvatar) {
+                            Text(
+                                text = stringResource(R.string.identity_avatar_using_custom),
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                    }
+                    if (preferCustomAvatar) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            if (showClearCustom) {
+                val clearCd = stringResource(R.string.identity_avatar_clear_custom_cd)
+                TextButton(
+                    onClick = { finish(onClearCustom) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .semantics { contentDescription = clearCd },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.identity_avatar_clear_custom),
+                        fontSize = 14.sp
                     )
                 }
             }

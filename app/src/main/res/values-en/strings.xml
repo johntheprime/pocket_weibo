@@ -301,6 +301,8 @@
     <string name="about_links_title">Project</string>
     <string name="about_license_title">License</string>
     <string name="about_license_value">MIT License</string>
+    <string name="about_avatars_title">Preset avatar credit</string>
+    <string name="about_avatars_credit">Lina · 500 AI-generated avatars · CC BY 4.0</string>
     <string name="settings_done">Done</string>
 
     <string name="import_title">Import data</string>
@@ -624,14 +626,18 @@
     <string name="identity_tap_avatar">Tap to choose avatar</string>
     <string name="identity_avatar_from_gallery">Upload from gallery</string>
     <string name="identity_avatar_from_gallery_cd">Pick an image from gallery for the avatar</string>
-    <string name="identity_avatar_section_custom">Custom photo</string>
-    <string name="identity_avatar_section_sketch_male">Sketch-style (male)</string>
-    <string name="identity_avatar_section_sketch_female">Sketch-style (female)</string>
-    <string name="identity_avatar_section_neutral">Neutral line art (no skin tones)</string>
-    <string name="identity_avatar_section_historical">Historical figures</string>
-    <string name="identity_avatar_clear_custom">Remove photo and use a preset below</string>
+    <string name="identity_avatar_sheet_subtitle">Choose a preset or upload your own photo from the gallery</string>
+    <string name="identity_avatar_preset_male">Male</string>
+    <string name="identity_avatar_preset_female">Female</string>
+    <string name="identity_avatar_preset_unknown">Unknown</string>
+    <string name="identity_avatar_using_custom">Using gallery photo</string>
+    <string name="identity_avatar_clear_custom">Remove custom photo</string>
     <string name="identity_avatar_clear_custom_cd">Remove custom avatar and use a preset</string>
     <string name="identity_label_name">Name</string>
+    <string name="identity_label_name_required">Name (required)</string>
+    <string name="identity_name_required_error">Enter a name</string>
+    <string name="identity_section_basic">Basic info</string>
+    <string name="identity_section_about">Motto &amp; bio</string>
     <string name="identity_label_region">Country / region</string>
     <string name="identity_label_job">Occupation</string>
     <string name="identity_label_gender">Gender</string>
@@ -905,9 +911,9 @@
     <string name="identity_batch_format_title">Batch identity file format</string>
     <string name="identity_batch_format_help">The JSON file contains an identities array. Each item accepts: name (required), avatarId, nationality, gender (MALE / FEMALE / OTHER), birthYear, deathYear, occupation, motto, famousWork, bio.
 
-avatarId: 1–12 neutral avatars, 13–22 historical figures, 0 default avatar.
+avatarId: 1 male avatar, 2 female avatar, 3 unknown avatar (0 or omitted also uses unknown). Numeric avatar ids in older files are mapped to these three presets on import.
 
-Example: [{"name":"Confucius","avatarId":13,"nationality":"China","occupation":"Philosopher"}]</string>
+Example: [{"name":"Confucius","avatarId":1,"nationality":"China","occupation":"Philosopher"}]</string>
     <string name="settings_chrome_tabs_section">Bottom tabs</string>
     <string name="settings_chrome_show_photo_tab">Show Photo tab</string>
     <string name="settings_chrome_show_photo_tab_desc">Hide the Photo tab from the bottom bar when off</string>

@@ -167,6 +167,9 @@ Merged from the former `F010-F020-rollout-log.md` and the pre-implementation dra
 
 Design decisions kept for reference: F-011 chose option A (filter by active identity); F-012 hides delete after 48 h with no extra greyed label; F-018 sorts in SQL (`ORDER BY DESC`) as the single source; F-019 is one-shot + notification opens the post, DB rows re-armed on boot; F-020 uses hard delete consistent with backup/export.
 
+| F-127 | **三种预设头像（男 / 女 / 未知）+ 署名**：预设头像精简为三款：男性与女性头像取自 Lina《500 AI-generated avatars》（Figma Community，CC BY 4.0，裁剪为 384px 圆形 PNG），未知头像为项目原创暖黄色矢量；移除全部旧线稿/速写/卡通头像资源；设置 → 关于新增「预设头像署名」入口（打开 Figma 原文件）并补充 `legal/avatar_notice.txt`；旧数据/备份/批量文件头像名与旧 `avatarId` 自动映射到三款头像（批量文件格式 version 2：`1` 男、`2` 女、`3` 未知，兼容 v1 导入），`AvatarCatalog` 为唯一映射源，三语言同步，版本 **3.120.0 (310)**。 | ✅ Done · `PENDING` 2026-12-20 |
+| F-128 | **身份创建 / 编辑界面全面优化**：顶部头像与「点击选择头像」提示改为真实可点区域，弹出底部头像选择面板（三款预设胶囊 + 从相册上传 + 移除自定义照片），修复提示无响应；编辑页重组为「基本信息 / 格言与简介」分组卡片，性别改为分段选择，姓名必填校验与失焦错误提示，保存按钮固定在底部操作栏并防重复提交，返回箭头退出编辑时还原字段；详情页头像 + 姓名头图、分组信息卡与底部固定「编辑」按钮；表单状态支持旋转保存，三语言同步，版本 **3.120.0 (310)**。 | ✅ Done · `PENDING` 2026-12-20 |
+
 ---
 
 ## Proposed backlog (not started)

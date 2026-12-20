@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Copyright
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Text
@@ -83,6 +84,15 @@ internal fun AboutHomeSection() {
                 icon = Icons.Default.Public,
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RepoUrl)))
+                }
+            ),
+            SettingsItem.Nav(
+                key = "avatar_credit",
+                title = stringResource(R.string.about_avatars_title),
+                summary = stringResource(R.string.about_avatars_credit),
+                icon = Icons.Default.Face,
+                onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AvatarCreditUrl)))
                 }
             ),
             SettingsItem.Nav(
