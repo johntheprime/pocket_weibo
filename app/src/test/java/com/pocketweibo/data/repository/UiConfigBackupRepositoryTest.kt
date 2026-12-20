@@ -121,6 +121,7 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.setPostFontScalePercent(ctx, 85)
         UiPreferences.setOrientationMode(ctx, UiPreferences.ORIENTATION_LANDSCAPE)
         UiPreferences.setComposeBackAction(ctx, UiPreferences.COMPOSE_BACK_ASK)
+        UiPreferences.setComposeReminderAutoPublish(ctx, false)
         UiPreferences.setShakeReminderEvening(ctx, 21, 30)
         UiPreferences.setShakeReminderMorning(ctx, 7, 15)
         UiPreferences.setUiStyle(ctx, customStyle)
@@ -139,6 +140,7 @@ class UiConfigBackupRepositoryTest {
         val prefsJson = root.getJSONObject(UiConfigBackupCodec.JSON_KEY)
         assertEquals("ocean", prefsJson.getString("themeId"))
         assertEquals("dark", prefsJson.getString("appearanceMode"))
+        assertFalse(prefsJson.getBoolean("composeReminderAutoPublish"))
         assertEquals("label", prefsJson.getJSONObject("uiStyle").getJSONObject("chrome")
             .getString("tabBarItemStyle"))
         assertEquals("1620", prefsJson.getJSONObject("exportSettings").getString("pngResolution"))
@@ -158,6 +160,7 @@ class UiConfigBackupRepositoryTest {
     fun autoBackupIncludesUiPreferencesAndRestoresOnImport() = runBlocking {
         UiPreferences.setThemeId(ctx, ThemeIds.PINE)
         UiPreferences.setAppearanceMode(ctx, AppearanceMode.LIGHT)
+        UiPreferences.setComposeReminderAutoPublish(ctx, false)
         UiPreferences.setUiStyle(ctx, customStyle)
         val expected = UiPreferences.readUiConfig(ctx)
 

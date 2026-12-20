@@ -130,6 +130,7 @@ internal fun SettingsHomeScreen(
                 onOpenSurface = { onOpenPage(PAGE_SURFACE) },
                 onOpenPresets = { onOpenPage(PAGE_PRESETS) },
                 onOpenComposeBack = { onOpenPage(PAGE_COMPOSE_BACK) },
+                onOpenComposeReminder = { onOpenPage(PAGE_COMPOSE_REMINDER) },
                 onOpenDiagnostic = { onOpenPage(PAGE_DIAGNOSTIC) }
             )
             AboutHomeSection()

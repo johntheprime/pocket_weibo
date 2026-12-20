@@ -75,6 +75,9 @@ fun ComposeScreen(
     val activeIdentity by app.repository.activeIdentity.collectAsStateWithLifecycle(initialValue = null)
     val composeBackAction by com.pocketweibo.data.prefs.UiPreferences.composeBackActionFlow(app)
         .collectAsStateWithLifecycle(initialValue = com.pocketweibo.data.prefs.UiPreferences.COMPOSE_BACK_DISCARD)
+    val composeReminderAutoPublish by
+        com.pocketweibo.data.prefs.UiPreferences.composeReminderAutoPublishFlow(app)
+            .collectAsStateWithLifecycle(initialValue = true)
     val scope = rememberCoroutineScope()
     val prepMutex = remember { Mutex() }
     val contentFocusRequester = remember { FocusRequester() }
@@ -343,16 +346,16 @@ fun ComposeScreen(
         }
     }
 
-    fun performSend() {
-        if (selectedIdentity == null) return
-        if (!content.text.isNotBlank() && preparedImagePaths.isEmpty()) return
-        if (isSending || isPreparingImages) return
+    fun performSend(reminderSpecOverride: Pair<Long, String>? = null): Boolean {
+        if (selectedIdentity == null) return false
+        if (!content.text.isNotBlank() && preparedImagePaths.isEmpty()) return false
+        if (isSending || isPreparingImages) return false
         isSending = true
         lastPostedAt = SystemClock.elapsedRealtime()
         val identityId = selectedIdentity!!.id
         val text = content.text
         val filesToSend = preparedImageFiles.toList()
-        val reminderSpec = pendingComposeReminder
+        val reminderSpec = reminderSpecOverride ?: pendingComposeReminder
         pendingComposeReminder = null
         scope.launch {
             try {
@@ -377,6 +380,7 @@ fun ComposeScreen(
                 isSending = false
             }
         }
+        return true
     }
 
     val canQuickSend =
@@ -475,10 +479,13 @@ fun ComposeScreen(
         },
         onRemindClick = { showRemindPicker = true },
         showRemindPicker = showRemindPicker,
+        reminderAutoPublish = composeReminderAutoPublish,
         onDismissRemindPicker = { showRemindPicker = false },
         onAttachReminder = { spec ->
-            pendingComposeReminder = spec
             showRemindPicker = false
+            val publishing = composeReminderAutoPublish && performSend(spec)
+            if (!publishing) pendingComposeReminder = spec
+            publishing
         },
         onOpenExactAlarmSettings = openExactAlarmSettings,
         onOpenAppDetailsSettings = openAppDetailsSettings,

@@ -54,7 +54,8 @@ light/dark themes.
 ### Reminders
 
 - Attach a **system alarm reminder** to any post from the post detail menu, the clock button on a
-  feed card, or the compose screen's reminder tool (choosing a time publishes the post immediately).
+  feed card, or the compose screen's reminder tool (choosing a time publishes the post immediately;
+  Settings → Advanced → **Compose · reminder** can switch to attach-only + manual Send).
 - Quick presets: 15/30 minutes, 1/3/6/10 hours, today 20:00, tomorrow 9:00 (the most-used three are
   reordered first), plus a custom date/time picker.
 - Repeat rules: once, daily, workdays, weekly, monthly.

@@ -21,6 +21,7 @@ data class UiConfigSnapshot(
     val postFontScalePercent: Int = FontScale.DEFAULT,
     val orientationMode: String = UiPreferences.ORIENTATION_SYSTEM,
     val composeBackAction: String = UiPreferences.COMPOSE_BACK_DISCARD,
+    val composeReminderAutoPublish: Boolean = true,
     val shakeEveningHour: Int = 20,
     val shakeEveningMinute: Int = 0,
     val shakeMorningHour: Int = 9,
@@ -58,6 +59,7 @@ object UiConfigBackupCodec {
         put("postFontScalePercent", FontScale.normalize(snapshot.postFontScalePercent))
         put("orientationMode", UiPreferences.normalizeOrientationMode(snapshot.orientationMode))
         put("composeBackAction", UiPreferences.normalizeComposeBackAction(snapshot.composeBackAction))
+        put("composeReminderAutoPublish", snapshot.composeReminderAutoPublish)
         put(
             "shakeReminder",
             JSONObject().apply {
@@ -111,6 +113,10 @@ object UiConfigBackupCodec {
             ),
             composeBackAction = UiPreferences.normalizeComposeBackAction(
                 json.stringOr("composeBackAction", current.composeBackAction)
+            ),
+            composeReminderAutoPublish = json.boolOr(
+                "composeReminderAutoPublish",
+                current.composeReminderAutoPublish
             ),
             shakeEveningHour = (shake?.intOr("eveningHour", current.shakeEveningHour)
                 ?: current.shakeEveningHour).coerceIn(0, 23),

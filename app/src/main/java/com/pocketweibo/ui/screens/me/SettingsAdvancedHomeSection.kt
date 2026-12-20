@@ -3,6 +3,7 @@ package com.pocketweibo.ui.screens.me
 import android.widget.Toast
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Edit
@@ -42,6 +43,7 @@ internal fun AdvancedHomeSection(
     onOpenSurface: () -> Unit,
     onOpenPresets: () -> Unit,
     onOpenComposeBack: () -> Unit,
+    onOpenComposeReminder: () -> Unit,
     onOpenDiagnostic: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -51,10 +53,13 @@ internal fun AdvancedHomeSection(
         .collectAsStateWithLifecycle(initialValue = UiStyle.Default)
     val composeBack by UiPreferences.composeBackActionFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = UiPreferences.COMPOSE_BACK_DISCARD)
+    val composeReminderAutoPublish by UiPreferences.composeReminderAutoPublishFlow(appCtx)
+        .collectAsStateWithLifecycle(initialValue = true)
     val diagnosticOn by UiPreferences.diagnosticLogCaptureFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
     val hasAdvancedReset = uiStyle != UiStyle.Default ||
-        composeBack != UiPreferences.COMPOSE_BACK_DISCARD
+        composeBack != UiPreferences.COMPOSE_BACK_DISCARD ||
+        !composeReminderAutoPublish
 
     SettingsSectionLabel(
         title = stringResource(R.string.settings_section_advanced),
@@ -145,6 +150,20 @@ internal fun AdvancedHomeSection(
                     onClick = onOpenComposeBack
                 ),
                 SettingsItem.Nav(
+                    key = "compose_reminder",
+                    title = stringResource(R.string.settings_compose_reminder_section_title),
+                    summary = stringResource(R.string.settings_compose_reminder_summary),
+                    icon = Icons.Default.Alarm,
+                    value = stringResource(
+                        if (composeReminderAutoPublish) {
+                            R.string.settings_compose_reminder_value_auto
+                        } else {
+                            R.string.settings_compose_reminder_value_manual
+                        }
+                    ),
+                    onClick = onOpenComposeReminder
+                ),
+                SettingsItem.Nav(
                     key = "diagnostic",
                     title = stringResource(R.string.settings_diagnostic_section),
                     icon = Icons.Default.BugReport,
@@ -171,6 +190,7 @@ internal fun AdvancedHomeSection(
                                 appCtx,
                                 UiPreferences.COMPOSE_BACK_DISCARD
                             )
+                            UiPreferences.setComposeReminderAutoPublish(appCtx, true)
                             Toast.makeText(
                                 context,
                                 context.getString(R.string.settings_advanced_reset_done),

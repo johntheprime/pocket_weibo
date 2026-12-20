@@ -75,8 +75,10 @@ internal fun ComposeScreenLayout(
     onCameraClick: () -> Unit,
     onRemindClick: () -> Unit,
     showRemindPicker: Boolean,
+    reminderAutoPublish: Boolean,
     onDismissRemindPicker: () -> Unit,
-    onAttachReminder: (Pair<Long, String>) -> Unit,
+    /** Returns true when selecting the reminder started publishing the post immediately. */
+    onAttachReminder: (Pair<Long, String>) -> Boolean,
     onOpenExactAlarmSettings: () -> Unit,
     onOpenAppDetailsSettings: () -> Unit,
     showDiscardConfirm: Boolean,
@@ -194,19 +196,24 @@ internal fun ComposeScreenLayout(
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
-                        // Attach to the draft; publishing is always an explicit Send tap.
-                        onAttachReminder(fireAt to rule)
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.compose_reminder_attached_toast),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        // F-129: usually publish right away; blank/busy drafts keep the old attach flow.
+                        val publishingNow = onAttachReminder(fireAt to rule)
+                        if (!publishingNow) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.compose_reminder_attached_toast),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     }
                 },
                 onOpenExactAlarmSettings = onOpenExactAlarmSettings,
                 onOpenAppDetailsSettings = onOpenAppDetailsSettings,
                 titleText = stringResource(R.string.compose_remind_title),
-                additionalHint = stringResource(R.string.compose_remind_after_publish_hint),
+                additionalHint = stringResource(
+                    if (reminderAutoPublish) R.string.compose_remind_auto_publish_hint
+                    else R.string.compose_remind_after_publish_hint
+                ),
                 initialRepeatRule = pendingComposeReminder?.second ?: ReminderRepeatRule.NONE,
                 initialCustomFireAtMillis = pendingComposeReminder?.first
             )

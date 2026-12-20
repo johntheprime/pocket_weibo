@@ -23,6 +23,7 @@ class UiConfigBackupCodecTest {
         postFontScalePercent = 85,
         orientationMode = UiPreferences.ORIENTATION_LANDSCAPE,
         composeBackAction = UiPreferences.COMPOSE_BACK_SAVE_DRAFT,
+        composeReminderAutoPublish = false,
         shakeEveningHour = 21,
         shakeEveningMinute = 30,
         shakeMorningHour = 7,
@@ -128,6 +129,10 @@ class UiConfigBackupCodecTest {
         assertEquals(current.dynamicColor, decoded.dynamicColor)
         assertEquals(current.uiFontScalePercent, decoded.uiFontScalePercent)
         assertEquals(current.composeBackAction, decoded.composeBackAction)
+        assertEquals(
+            current.composeReminderAutoPublish,
+            decoded.composeReminderAutoPublish
+        )
         assertEquals(current.shakeEveningHour, decoded.shakeEveningHour)
         // Present style fields overlay while missing nested fields keep current values.
         assertEquals(TabBarItemStyle.LABEL_ONLY, decoded.uiStyle.chrome.tabBarItemStyle)
@@ -146,6 +151,7 @@ class UiConfigBackupCodecTest {
             put("postFontScalePercent", "not-a-number")
             put("orientationMode", "diagonal")
             put("composeBackAction", "bogus")
+            put("composeReminderAutoPublish", "maybe")
             put("shakeReminder", JSONObject().apply {
                 put("eveningHour", 99)
                 put("eveningMinute", -5)
@@ -187,6 +193,7 @@ class UiConfigBackupCodecTest {
         assertEquals(FontScale.DEFAULT, decoded.postFontScalePercent)
         assertEquals(UiPreferences.ORIENTATION_SYSTEM, decoded.orientationMode)
         assertEquals(UiPreferences.COMPOSE_BACK_DISCARD, decoded.composeBackAction)
+        assertTrue(decoded.composeReminderAutoPublish)
         assertEquals(23, decoded.shakeEveningHour)
         assertEquals(0, decoded.shakeEveningMinute)
         assertEquals(7, decoded.shakeMorningHour)
@@ -224,6 +231,10 @@ class UiConfigBackupCodecTest {
         val decoded = UiConfigBackupCodec.decode(current, JSONObject().put("themeId", "pine"))
         assertEquals("pine", decoded.themeId)
         assertEquals(current.languageCode, decoded.languageCode)
+        assertEquals(
+            current.composeReminderAutoPublish,
+            decoded.composeReminderAutoPublish
+        )
         assertEquals(current.calendarSyncEnabled, decoded.calendarSyncEnabled)
         assertEquals(current.exportPngResolution, decoded.exportPngResolution)
         assertEquals(current.exportTimeFormat, decoded.exportTimeFormat)

@@ -43,6 +43,14 @@
     <string name="settings_compose_back_discard">Discard</string>
     <string name="settings_compose_back_ask">Ask first</string>
     <string name="settings_compose_back_save_draft">Save draft</string>
+    <string name="settings_compose_reminder_section_title">Compose · reminder</string>
+    <string name="settings_compose_reminder_summary">Publish right after picking a reminder time</string>
+    <string name="settings_compose_reminder_page_desc">What happens to the post after you pick a reminder time. By default it publishes immediately with the reminder; turn this off to only attach the reminder and tap Send later.</string>
+    <string name="settings_compose_reminder_auto_title">Publish immediately after picking reminder</string>
+    <string name="settings_compose_reminder_auto_desc_on">Picking a reminder time publishes this post right away and schedules the reminder (default).</string>
+    <string name="settings_compose_reminder_auto_desc_off">Picking a reminder time only attaches it; tap Send to publish.</string>
+    <string name="settings_compose_reminder_value_auto">Publish now</string>
+    <string name="settings_compose_reminder_value_manual">Attach only</string>
     <string name="compose_discard_confirm_title">Discard this draft?</string>
     <string name="compose_discard_confirm_message">Your unsent text and images will be deleted. This can\'t be undone.</string>
     <string name="compose_discard_confirm_discard">Discard</string>
@@ -576,6 +584,7 @@
     <string name="compose_preparing_images">Processing images…</string>
     <string name="compose_per_post_original_title">Original files for this post</string>
     <string name="compose_remind_title">Set a reminder for this post</string>
+    <string name="compose_remind_auto_publish_hint">Picking a time publishes this post immediately with the reminder attached.</string>
     <string name="compose_remind_after_publish_hint">Picking a time won’t publish yet — it takes effect when you tap Send.</string>
     <string name="compose_reminder_attached_toast">Reminder attached — it takes effect when you tap Send</string>
     <string name="compose_reminder_chip_once">Reminder: %1$s</string>
@@ -863,7 +872,7 @@
     <string name="settings_reset_group">Restore group defaults</string>
     <string name="settings_display_reset_done">Display settings restored</string>
     <string name="settings_advanced_reset_all">Restore all advanced defaults</string>
-    <string name="settings_advanced_reset_all_desc">Resets every interface style group and the compose back action; content and backups stay untouched</string>
+    <string name="settings_advanced_reset_all_desc">Resets every interface style group, the compose back action and reminder publishing; content and backups stay untouched</string>
     <string name="settings_advanced_reset_done">All advanced settings restored</string>
     <string name="settings_surface_reset">Restore default colors</string>
     <string name="export_intro_combo">Combine the content to export with a file format. App and interface settings, including all advanced options, are backed up with “App &amp; interface settings”.</string>

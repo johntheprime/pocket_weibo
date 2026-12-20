@@ -43,6 +43,14 @@
     <string name="settings_compose_back_discard">直接丟棄</string>
     <string name="settings_compose_back_ask">先詢問</string>
     <string name="settings_compose_back_save_draft">儲存草稿</string>
+    <string name="settings_compose_reminder_section_title">發微博 · 提醒</string>
+    <string name="settings_compose_reminder_summary">選好提醒時間後是否立即發布</string>
+    <string name="settings_compose_reminder_page_desc">選擇提醒時間後如何處理這條微博。預設立即發布並同時設定提醒，也可以改為只附加提醒、稍後手動傳送。</string>
+    <string name="settings_compose_reminder_auto_title">選好提醒後立即發布</string>
+    <string name="settings_compose_reminder_auto_desc_on">選好提醒時間後直接發布這條微博並設定提醒（預設）。</string>
+    <string name="settings_compose_reminder_auto_desc_off">選好提醒時間後只附加提醒，需再點「傳送」才發布。</string>
+    <string name="settings_compose_reminder_value_auto">立即發布</string>
+    <string name="settings_compose_reminder_value_manual">僅附加</string>
     <string name="compose_discard_confirm_title">丟棄這則草稿？</string>
     <string name="compose_discard_confirm_message">未傳送的文字和圖片都會被刪除，此操作無法復原。</string>
     <string name="compose_discard_confirm_discard">丟棄</string>
@@ -576,6 +584,7 @@
     <string name="compose_preparing_images">正在處理圖片…</string>
     <string name="compose_per_post_original_title">本帖原圖（不壓縮）</string>
     <string name="compose_remind_title">為這條微博設定提醒</string>
+    <string name="compose_remind_auto_publish_hint">選好時間後會立即發布這條微博，並同時設定提醒。</string>
     <string name="compose_remind_after_publish_hint">選好時間後不會立即發布，點「傳送」後隨微博一起生效。</string>
     <string name="compose_reminder_attached_toast">已選擇提醒時間，點「傳送」後生效</string>
     <string name="compose_reminder_chip_once">提醒：%1$s</string>
@@ -863,7 +872,7 @@
     <string name="settings_reset_group">恢復本組預設設定</string>
     <string name="settings_display_reset_done">已恢復顯示預設設定</string>
     <string name="settings_advanced_reset_all">恢復全部進階設定為預設</string>
-    <string name="settings_advanced_reset_all_desc">重設所有介面樣式分組與發微博返回行為，不影響內容與備份</string>
+    <string name="settings_advanced_reset_all_desc">重設所有介面樣式分組、發微博返回行為與提醒發布方式，不影響內容與備份</string>
     <string name="settings_advanced_reset_done">已恢復全部進階設定</string>
     <string name="settings_surface_reset">恢復預設配色</string>
     <string name="export_intro_combo">自由組合要匯出的內容與檔案格式；設定與進階自訂會隨「應用與介面設定」一併備份。</string>

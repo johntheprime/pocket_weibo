@@ -111,6 +111,7 @@ fun MeSettingsScreen(
             PAGE_SURFACE -> SurfaceColorSettingsPage(onBack = { page = null })
             PAGE_PRESETS -> StylePresetsSettingsPage(onBack = { page = null })
             PAGE_COMPOSE_BACK -> ComposeBackSettingsPage(onBack = { page = null })
+            PAGE_COMPOSE_REMINDER -> ComposeReminderSettingsPage(onBack = { page = null })
             PAGE_DIAGNOSTIC -> DiagnosticLogSettingsPage(onBack = { page = null })
             else -> SettingsHomeScreen(
                 onBack = onBack,
