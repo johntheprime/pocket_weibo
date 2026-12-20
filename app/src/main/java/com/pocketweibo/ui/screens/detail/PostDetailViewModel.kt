@@ -19,16 +19,25 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
+ * Comments loaded for one post. `postId == null` or `comments == null` means the active post's
+ * comments are not loaded yet; both fields live in one flow so they can never be observed out of
+ * sync (which could briefly show the previous post's empty list under the new post).
+ */
+data class PostCommentsState(
+    val postId: Long? = null,
+    val comments: List<CommentWithIdentity>? = null
+)
+
+/**
  * Returns the cached comments only when they were loaded for [requestedPostId]; otherwise
  * `null` (loading) so a stale empty/non-empty list from the previously opened post is never
  * rendered on the first frame after switching posts.
  */
 internal fun commentsForRequestedPost(
     requestedPostId: Long,
-    loadedPostId: Long?,
-    comments: List<CommentWithIdentity>?
+    state: PostCommentsState
 ): List<CommentWithIdentity>? =
-    if (loadedPostId == requestedPostId) comments else null
+    if (state.postId == requestedPostId) state.comments else null
 
 class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel() {
 
@@ -41,20 +50,14 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
     val post: StateFlow<PostWithIdentity?> = _post.asStateFlow()
     
     /**
-     * F-122: `null` means comments for the active post have not been loaded yet (or are being
-     * switched); an empty list is a real "no comments" result. This keeps the UI from treating
-     * the pre-emission default as an empty comments state and flashing the blank comments card.
+     * F-122: `comments == null` means comments for the active post have not been loaded yet (or
+     * are being switched); an empty list is a real "no comments" result. This keeps the UI from
+     * treating the pre-emission default as an empty comments state and flashing the blank
+     * comments card. The owning post id is part of the same atomic state so the UI can drop
+     * cached rows from the previously opened post on the first frame after switching.
      */
-    private val _comments = MutableStateFlow<List<CommentWithIdentity>?>(null)
-    val comments: StateFlow<List<CommentWithIdentity>?> = _comments.asStateFlow()
-
-    /**
-     * Post id the current `_comments` value belongs to. The UI drops cached rows whose id does
-     * not match the requested post, because the Activity-scoped ViewModel can still hold the
-     * previous post's state on the first composition frame before `loadPost(newId)` runs.
-     */
-    private val _commentsPostId = MutableStateFlow<Long?>(null)
-    val commentsPostId: StateFlow<Long?> = _commentsPostId.asStateFlow()
+    private val _commentsState = MutableStateFlow(PostCommentsState())
+    val commentsState: StateFlow<PostCommentsState> = _commentsState.asStateFlow()
 
     private val _reminders = MutableStateFlow<List<PostReminderEntity>>(emptyList())
     val reminders: StateFlow<List<PostReminderEntity>> = _reminders.asStateFlow()
@@ -78,8 +81,7 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
             // Drop the previous post's cached rows so they never flash under the new post;
             // reloading the same post keeps its loaded rows visible while the flow refreshes.
             _post.value = null
-            _comments.value = null
-            _commentsPostId.value = null
+            _commentsState.value = PostCommentsState()
         }
         todoFiringJob = viewModelScope.launch {
             repository.observeLastReminderFirings().collect { firings ->
@@ -98,8 +100,7 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
         commentsJob = viewModelScope.launch {
             repository.getCommentsByPost(postId).collect { commentList ->
                 if (activePostId == postId) {
-                    _comments.value = commentList
-                    _commentsPostId.value = postId
+                    _commentsState.value = PostCommentsState(postId, commentList)
                 }
             }
         }

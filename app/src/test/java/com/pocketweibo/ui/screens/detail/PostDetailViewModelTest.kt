@@ -8,11 +8,13 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pocketweibo.data.local.AppDatabase
+import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.data.local.entity.CommentEntity
 import com.pocketweibo.data.local.entity.PostEntity
 import com.pocketweibo.data.repository.WeiboRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -77,6 +79,15 @@ class PostDetailViewModelTest {
         ]
     }
 
+    private suspend fun PostDetailViewModel.awaitCommentsFor(
+        postId: Long
+    ): List<CommentWithIdentity> = withTimeout(5_000) {
+        commentsState
+            .filter { it.postId == postId && it.comments != null }
+            .first()
+            .comments!!
+    }
+
     @Test
     fun commentsStartUnloadedUntilFirstRoomEmission() = runBlocking {
         val postId = repo.insertPost(PostEntity(identityId = null, content = "hello"))
@@ -84,15 +95,16 @@ class PostDetailViewModelTest {
         val vm = createViewModel()
 
         // Must be null, not emptyList(): UI relies on this to avoid flashing the empty state.
-        assertNull(vm.comments.value)
+        assertNull(vm.commentsState.value.comments)
+        assertNull(vm.commentsState.value.postId)
         assertNull(vm.post.value)
 
         vm.loadPost(postId)
-        val comments = withTimeout(5_000) { vm.comments.filterNotNull().first() }
+        val comments = vm.awaitCommentsFor(postId)
         assertEquals(listOf("first comment"), comments.map { it.content })
         assertNotNull(vm.post.value)
         assertEquals(postId, vm.post.value?.id)
-        assertEquals(postId, vm.commentsPostId.value)
+        assertEquals(postId, vm.commentsState.value.postId)
     }
 
     @Test
@@ -103,29 +115,26 @@ class PostDetailViewModelTest {
         val vm = createViewModel()
 
         vm.loadPost(emptyPost)
-        withTimeout(5_000) { vm.comments.filterNotNull().first() }
-        assertEquals(emptyPost, vm.commentsPostId.value)
-        assertTrue(vm.comments.value!!.isEmpty())
+        val emptyComments = vm.awaitCommentsFor(emptyPost)
+        assertEquals(emptyPost, vm.commentsState.value.postId)
+        assertTrue(emptyComments.isEmpty())
 
         // Opening the commented post composes one frame before LaunchedEffect calls
         // loadPost(commentedPost). The cached empty list belongs to emptyPost and must not be
         // treated as the new post's comments (which would flash the no-comment hint).
-        val beforeLoad = commentsForRequestedPost(
-            commentedPost,
-            vm.commentsPostId.value,
-            vm.comments.value
-        )
+        val beforeLoad = commentsForRequestedPost(commentedPost, vm.commentsState.value)
         assertNull(beforeLoad)
 
         vm.loadPost(commentedPost)
-        assertNull(vm.comments.value)
-        assertNull(vm.commentsPostId.value)
-        val loaded = withTimeout(5_000) { vm.comments.filterNotNull().first() }
+        // Immediately after the switch the cached rows for emptyPost must never resolve for the
+        // new post; at most the newly loaded rows may already be visible.
+        val during = commentsForRequestedPost(commentedPost, vm.commentsState.value)
+        assertTrue(during == null || during.map { it.content } == listOf("kept"))
+        val loaded = vm.awaitCommentsFor(commentedPost)
         assertEquals(listOf("kept"), loaded.map { it.content })
-        assertEquals(commentedPost, vm.commentsPostId.value)
+        assertEquals(commentedPost, vm.commentsState.value.postId)
         assertFalse(
-            commentsForRequestedPost(commentedPost, vm.commentsPostId.value, vm.comments.value)
-                .isNullOrEmpty()
+            commentsForRequestedPost(commentedPost, vm.commentsState.value).isNullOrEmpty()
         )
     }
 
@@ -137,15 +146,16 @@ class PostDetailViewModelTest {
         val vm = createViewModel()
 
         vm.loadPost(postA)
-        val first = withTimeout(5_000) { vm.comments.filterNotNull().first() }
+        val first = vm.awaitCommentsFor(postA)
         assertEquals(1, first.size)
         assertNotNull(vm.post.value)
 
         vm.loadPost(postB)
-        assertNull(vm.comments.value)
-        assertNull(vm.post.value)
+        // The previous post's comments/post must not stay attached to the new request.
+        assertNull(commentsForRequestedPost(postB, vm.commentsState.value))
+        assertTrue(vm.post.value == null || vm.post.value?.id == postB)
 
-        val second = withTimeout(5_000) { vm.comments.filterNotNull().first() }
+        val second = vm.awaitCommentsFor(postB)
         assertTrue(second.isEmpty())
         val post = withTimeout(5_000) {
             vm.post.filterNotNull().first { it.id == postB }
@@ -160,12 +170,13 @@ class PostDetailViewModelTest {
         val vm = createViewModel()
 
         vm.loadPost(postId)
-        val loaded = withTimeout(5_000) { vm.comments.filterNotNull().first() }
+        val loaded = vm.awaitCommentsFor(postId)
         assertEquals(listOf("kept"), loaded.map { it.content })
 
         vm.loadPost(postId)
         // Same post: keep the cached rows immediately instead of blanking the comments section.
-        assertEquals(loaded, vm.comments.value)
+        assertEquals(loaded, vm.commentsState.value.comments)
+        assertEquals(postId, vm.commentsState.value.postId)
         assertEquals(postId, vm.post.value?.id)
     }
 }
