@@ -186,7 +186,9 @@ fun PostDetailScreen(
     }
 
     val post by viewModel.post.collectAsStateWithLifecycle()
-    val comments by viewModel.comments.collectAsStateWithLifecycle()
+    // F-122: null = comments not loaded for this post yet; never render the empty state for it.
+    val loadedComments by viewModel.comments.collectAsStateWithLifecycle()
+    val comments = loadedComments.orEmpty()
     // F-069: hidden comments fold to the bottom of the list until the user restores them.
     val visibleComments = comments.filter { it.hiddenAt == 0L }
     val hiddenComments = comments.filter { it.hiddenAt != 0L }
@@ -198,7 +200,8 @@ fun PostDetailScreen(
     var composerRequested by rememberSaveable(postId) { mutableStateOf(false) }
     var composerFocusSignal by remember(postId) { mutableIntStateOf(0) }
     val hideCommentCta = PocketTheme.style.postDetail.commentCtaStyle == CommentCtaStyle.HIDDEN
-    val showCommentComposer = comments.isNotEmpty() || composerRequested || hideCommentCta
+    val showCommentComposer = loadedComments?.isNotEmpty() == true ||
+        composerRequested || hideCommentCta
     var lastCommentEditedAt by remember(postId) { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var lastShakeReminderScheduledAt by remember(postId) { mutableLongStateOf(0L) }
     var imageViewer by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }
@@ -354,7 +357,7 @@ fun PostDetailScreen(
             post = post,
             reminders = reminders,
             todoLastFiredAt = todoLastFiredAt,
-            comments = comments,
+            comments = loadedComments,
             visibleComments = visibleComments,
             hiddenComments = hiddenComments,
             hiddenCommentsExpanded = hiddenCommentsExpanded,

@@ -28,8 +28,13 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
     private val _post = MutableStateFlow<PostWithIdentity?>(null)
     val post: StateFlow<PostWithIdentity?> = _post.asStateFlow()
     
-    private val _comments = MutableStateFlow<List<CommentWithIdentity>>(emptyList())
-    val comments: StateFlow<List<CommentWithIdentity>> = _comments.asStateFlow()
+    /**
+     * F-122: `null` means comments for the active post have not been loaded yet (or are being
+     * switched); an empty list is a real "no comments" result. This keeps the UI from treating
+     * the pre-emission default as an empty comments state and flashing the blank comments card.
+     */
+    private val _comments = MutableStateFlow<List<CommentWithIdentity>?>(null)
+    val comments: StateFlow<List<CommentWithIdentity>?> = _comments.asStateFlow()
 
     private val _reminders = MutableStateFlow<List<PostReminderEntity>>(emptyList())
     val reminders: StateFlow<List<PostReminderEntity>> = _reminders.asStateFlow()
@@ -41,6 +46,7 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
     private var todoFiringJob: Job? = null
 
     fun loadPost(postId: Long) {
+        val switchingPost = activePostId != 0L && activePostId != postId
         activePostId = postId
         postRefreshJob?.cancel()
         commentsJob?.cancel()
@@ -48,6 +54,12 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
         todoFiringJob?.cancel()
         _reminders.value = emptyList()
         _todoLastFiredAt.value = null
+        if (switchingPost) {
+            // Drop the previous post's cached rows so they never flash under the new post;
+            // reloading the same post keeps its loaded rows visible while the flow refreshes.
+            _post.value = null
+            _comments.value = null
+        }
         todoFiringJob = viewModelScope.launch {
             repository.observeLastReminderFirings().collect { firings ->
                 _todoLastFiredAt.value = firings.firstOrNull { it.postId == postId }?.lastFiredAtMillis

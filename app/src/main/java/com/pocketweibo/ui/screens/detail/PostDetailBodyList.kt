@@ -22,7 +22,8 @@ internal fun PostDetailBodyList(
     post: PostWithIdentity?,
     reminders: List<PostReminderEntity>,
     todoLastFiredAt: Long?,
-    comments: List<CommentWithIdentity>,
+    /** F-122: null while comments are still loading; empty list is a real empty state. */
+    comments: List<CommentWithIdentity>?,
     visibleComments: List<CommentWithIdentity>,
     hiddenComments: List<CommentWithIdentity>,
     hiddenCommentsExpanded: Boolean,
@@ -65,7 +66,7 @@ internal fun PostDetailBodyList(
                         onShareClick = { onShareClick(currentPost) },
                         onPostImageClick = { index -> onImageClick(index, currentPost) },
                         onCopyPost = { onCopyPost(currentPost) },
-                        commentCount = comments.size,
+                        commentCount = comments?.size ?: 0,
                         onCopyAllComments = onCopyAllComments,
                         onExportPdf = onExportPdf,
                         onExportPng = onExportPng,
@@ -84,29 +85,34 @@ internal fun PostDetailBodyList(
                 }
             }
 
-            item(key = "comments_header") {
-                CommentsHeader(commentCount = comments.size)
-            }
+            // F-122: wait for the first comments emission (post + comments loaded) before
+            // rendering the header/empty card or list, so opening a post never blinks the
+            // blank/empty comments state before Room delivers the rows.
+            comments?.let { loadedComments ->
+                item(key = "comments_header") {
+                    CommentsHeader(commentCount = loadedComments.size)
+                }
 
-            if (comments.isEmpty()) {
-                item(key = "comments_empty") {
-                    CommentsEmptyState(onWriteFirst = onWriteFirstComment)
-                }
-            } else {
-                items(visibleComments, key = { "comment_${it.id}" }) { comment ->
-                    CommentCard(
-                        comment = comment,
-                        onHideClick = { onHideComment(comment) }
-                    )
-                }
-                if (hiddenComments.isNotEmpty()) {
-                    item(key = "hidden_comments_fold") {
-                        HiddenCommentsFold(
-                            hiddenComments = hiddenComments,
-                            expanded = hiddenCommentsExpanded,
-                            onToggleExpanded = onToggleHiddenExpanded,
-                            onRestore = onRestoreComment
+                if (loadedComments.isEmpty()) {
+                    item(key = "comments_empty") {
+                        CommentsEmptyState(onWriteFirst = onWriteFirstComment)
+                    }
+                } else {
+                    items(visibleComments, key = { "comment_${it.id}" }) { comment ->
+                        CommentCard(
+                            comment = comment,
+                            onHideClick = { onHideComment(comment) }
                         )
+                    }
+                    if (hiddenComments.isNotEmpty()) {
+                        item(key = "hidden_comments_fold") {
+                            HiddenCommentsFold(
+                                hiddenComments = hiddenComments,
+                                expanded = hiddenCommentsExpanded,
+                                onToggleExpanded = onToggleHiddenExpanded,
+                                onRestore = onRestoreComment
+                            )
+                        }
                     }
                 }
             }
