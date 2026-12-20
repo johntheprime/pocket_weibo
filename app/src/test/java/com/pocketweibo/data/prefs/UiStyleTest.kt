@@ -186,6 +186,11 @@ class UiStyleTest {
     }
 
     @Test
+    fun postDetailDefaultsHideShareAction() {
+        assertFalse(PostDetailStyle().showShareAction)
+    }
+
+    @Test
     fun discoverStyleRoundTripsAndOldPayloadKeepsDefaults() {
         val custom = UiStyle(
             discover = DiscoverStyle(

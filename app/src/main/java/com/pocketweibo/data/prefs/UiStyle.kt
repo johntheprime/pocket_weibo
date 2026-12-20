@@ -135,7 +135,8 @@ data class PostDetailStyle(
     val showAuthor: Boolean = true,
     val showTimestamp: Boolean = true,
     val showRemindAction: Boolean = true,
-    val showShareAction: Boolean = true,
+    /** Share is opt-in from F-123; existing stored preferences are preserved. */
+    val showShareAction: Boolean = false,
     val actionButtonStyle: IconTextMode = IconTextMode.ICON_AND_TEXT,
     val menuStyle: IconTextMode = IconTextMode.ICON_AND_TEXT,
     val commentCtaStyle: CommentCtaStyle = CommentCtaStyle.PROMINENT,
