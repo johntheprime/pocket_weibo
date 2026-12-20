@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -183,38 +185,60 @@ fun IdentityDetailScreen(
                 },
                 rightIcon = if (identityId > 0) {
                     {
-                        Box {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.identity_detail_more_cd),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            PocketDropdownMenu(
-                                expanded = titleMenuExpanded,
-                                onDismissRequest = { titleMenuExpanded = false },
-                                header = stringResource(R.string.identity_detail_menu_header)
-                            ) {
-                                PocketMenuItem(
-                                    text = stringResource(R.string.identity_delete_title),
-                                    icon = Icons.Default.DeleteOutline,
-                                    destructive = true,
+                        // F-134: edit lives in the title bar as a pen right beside the overflow menu.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (!isEditing && identity != null) {
+                                IconButton(
                                     onClick = {
-                                        titleMenuExpanded = false
-                                        showDeleteIdentityDialog = true
-                                    }
-                                )
+                                        nameBlurred = false
+                                        isEditing = true
+                                    },
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = stringResource(R.string.identity_edit),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                            Box {
+                                IconButton(
+                                    onClick = { titleMenuExpanded = !titleMenuExpanded },
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = stringResource(
+                                            R.string.identity_detail_more_cd
+                                        ),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                PocketDropdownMenu(
+                                    expanded = titleMenuExpanded,
+                                    onDismissRequest = { titleMenuExpanded = false },
+                                    header = stringResource(R.string.identity_detail_menu_header)
+                                ) {
+                                    PocketMenuItem(
+                                        text = stringResource(R.string.identity_delete_title),
+                                        icon = Icons.Default.DeleteOutline,
+                                        destructive = true,
+                                        onClick = {
+                                            titleMenuExpanded = false
+                                            showDeleteIdentityDialog = true
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
                 } else {
                     null
                 },
-                onRightIconClick = if (identityId > 0) {
-                    { titleMenuExpanded = !titleMenuExpanded }
-                } else {
-                    null
-                }
+                rightIconWrapContent = true
             )
 
             if (showDeleteIdentityDialog && identity != null) {
@@ -416,15 +440,6 @@ fun IdentityDetailScreen(
                                 onBack()
                             }
                         }
-                    }
-                )
-            } else if (identity != null) {
-                IdentityBottomActionBar(
-                    text = stringResource(R.string.identity_edit),
-                    enabled = true,
-                    onClick = {
-                        nameBlurred = false
-                        isEditing = true
                     }
                 )
             }

@@ -38,6 +38,8 @@ fun WeiboTitleBar(
     leftIcon: @Composable (() -> Unit)? = null,
     rightIcon: @Composable (() -> Unit)? = null,
     onRightIconClick: (() -> Unit)? = null,
+    /** When true, [rightIcon] provides its own layout (e.g. a row of actions) and clicks. */
+    rightIconWrapContent: Boolean = false,
     /** Shown under the title in the center (optional subtitle / chips). */
     centerBelowTitle: @Composable (() -> Unit)? = null,
     /** When [showDropdown] is true, spoken label for the title tap target (e.g. “Open quick access”). */
@@ -153,24 +155,33 @@ fun WeiboTitleBar(
         }
 
         if (rightIcon != null) {
-            val interactionSource = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .size(if (onRightIconClick != null) 48.dp else 24.dp)
-                    .then(
-                        if (onRightIconClick != null) {
-                            Modifier.clickable(
-                                interactionSource = interactionSource,
-                                indication = null,
-                                onClick = onRightIconClick
-                            )
-                        } else {
-                            Modifier
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                rightIcon()
+            if (rightIconWrapContent) {
+                Box(
+                    modifier = Modifier.heightIn(min = 44.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    rightIcon()
+                }
+            } else {
+                val interactionSource = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .size(if (onRightIconClick != null) 48.dp else 24.dp)
+                        .then(
+                            if (onRightIconClick != null) {
+                                Modifier.clickable(
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    onClick = onRightIconClick
+                                )
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    rightIcon()
+                }
             }
         } else {
             Box(modifier = Modifier.size(48.dp)) {}
