@@ -142,7 +142,7 @@ Follow the reusable `app-dev-playbook` skill (`.agents/skills/app-dev-playbook/S
 | F-121 | **「复制全部评论」移至微博 ⋮ 下拉菜单**：评论区标题不再常驻复制全部按钮，降低详情页头部拥挤；仅当微博有评论时在 ⋮ 菜单中出现「复制全部评论」（按时间排序、编号拼接正文与语音占位），与复制微博同组；标题在仅图标模式下保持气泡 + 数量胶囊，文本/图文模式仅显示标题与计数。版本 **3.114.0 (300)**。 | ✅ Done · `9acc14d` 2026-12-20 |
 | F-122 | **微博详情评论区标题默认仅符号**：评论区标题新增独立呈现样式（`pd.comment_header` / `uiPreferences.commentHeaderStyle`，高级 → 微博详情样式可切回图文或仅文字），默认改为**仅符号**；任何模式下评论数为 **0** 时都不再显示数量胶囊，避免「评论 0」噪音。三语言同步新增文案，更新 `UiStyleTest` / `UiConfigBackupCodecTest` / `UiConfigBackupRepositoryTest` 覆盖新字段往返、缺省与非法值，版本 **3.115.0 (302)**。 | ✅ Done · `e7a9675` 2026-12-20 |
 | F-123 | **微博详情分享按钮默认隐藏**：详情页底部操作区的`分享`入口改为默认不显示（`showShareAction=false`），高级 → 微博详情样式中仍可重新开启；已有用户偏好保存的值不会因默认值变化被覆盖。版本 **3.116.0 (303)**。 | ✅ Done · `502e32d` 2026-12-20 |
-| F-124 | **评论区标题符号与数量布局重构**：仅符号模式下把气泡图标与数量放进同一圆角胶囊并统一垂直居中，消除原先图标与计数过近、底部不对齐的观感；图文/仅文字模式保持标题与数量胶囊但若数量为 0 则不显示胶囊。无新增文案，版本 **3.117.0 (304)**。 | ✅ Done · `PENDING` 2026-12-20 |
+| F-124 | **评论区标题符号与数量布局重构**：仅符号模式下把气泡图标与数量放进同一圆角胶囊并统一垂直居中，消除原先图标与计数过近、底部不对齐的观感；图文/仅文字模式保持标题与数量胶囊但若数量为 0 则不显示胶囊。无新增文案，版本 **3.117.0 (304)**。 | ✅ Done · `6db445b` 2026-12-20 |
 _Add new rows for upcoming work; keep IDs incrementing. F-001–F-003 predate the git history (initial import) and have no commit reference. F-077–F-079 shipped on feature branches and reached `main` through the integration commit `da004bd`._
 
 ---
