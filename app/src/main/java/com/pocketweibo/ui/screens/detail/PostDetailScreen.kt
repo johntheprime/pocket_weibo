@@ -77,6 +77,7 @@ fun PostDetailScreen(
     postId: Long,
     onBack: () -> Unit,
     onTopicClick: (String) -> Unit = {},
+    onOpenPendingReminders: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // ... (Keep your ViewModel and State logic the same)
@@ -411,6 +412,7 @@ fun PostDetailScreen(
             onScheduleReminderAt = scheduleReminderAt,
             onOpenExactAlarmSettings = openExactAlarmSettings,
             onOpenAppDetailsSettings = openAppDetailsSettings,
+            onOpenPendingReminders = onOpenPendingReminders,
             onWriteFirstComment = {
                 composerRequested = true
                 composerFocusSignal += 1

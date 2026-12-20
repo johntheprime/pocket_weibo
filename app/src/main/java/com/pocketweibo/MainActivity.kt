@@ -160,6 +160,8 @@ fun MainScreen(
     val topicListState = rememberLazyListState()
     val topicTimelineListState = rememberLazyListState()
     val todoListState = rememberLazyListState()
+    val meListState = rememberLazyListState()
+    var pendingRemindersScrollSignal by remember { mutableStateOf(0) }
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     val chromeStyle = com.pocketweibo.ui.theme.PocketTheme.style.chrome
     LaunchedEffect(chromeStyle.showPhotoTab, chromeStyle.showDiscoverTab) {
@@ -283,6 +285,13 @@ fun MainScreen(
         showTopicManage || identityDetailId != null || showIdentityList ||
         showIdentitySchedule || showExportSettings || showMeSettings || homeSearch.open)
 
+    /** Detail reminder card → Me tab, scrolled straight to the pending reminder section. */
+    fun openPendingReminders() {
+        postDetailId = null
+        selectedTab = MainTab.ME
+        pendingRemindersScrollSignal++
+    }
+
     /** Opens a topic referenced by a hashtag; back returns to the list/search it came from. */
     fun openTopic(displayName: String) {
         postDetailId = null
@@ -362,6 +371,7 @@ fun MainScreen(
                         postId = postDetailId!!,
                         onBack = { postDetailId = null },
                         onTopicClick = ::openTopic,
+                        onOpenPendingReminders = ::openPendingReminders,
                         modifier = Modifier.padding(paddingValues)
                     )
                 }
@@ -496,6 +506,8 @@ fun MainScreen(
                             onNavigateToSettings = { showMeSettings = true },
                             onEditActiveIdentity = { id -> identityDetailId = id },
                             onOpenPost = { postId -> postDetailId = postId },
+                            listState = meListState,
+                            pendingReminderScrollSignal = pendingRemindersScrollSignal,
                             modifier = Modifier.padding(paddingValues)
                         )
                         MainTab.PLUS -> {}

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -124,7 +125,10 @@ internal fun PostTodoStatus(
 
 /** Pending reminders for the open post; hidden entirely when the post has none. */
 @Composable
-internal fun ReminderDetailsSection(reminders: List<PostReminderEntity>) {
+internal fun ReminderDetailsSection(
+    reminders: List<PostReminderEntity>,
+    onOpenPendingReminders: () -> Unit
+) {
     val res = LocalContext.current.resources
     val primaryText = MaterialTheme.colorScheme.onSurface
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
@@ -137,6 +141,8 @@ internal fun ReminderDetailsSection(reminders: List<PostReminderEntity>) {
                 shape = RoundedCornerShape(16.dp),
                 outline = WeiboOrange.copy(alpha = 0.22f)
             )
+            .clickable(onClick = onOpenPendingReminders)
+            .semantics { contentDescription = res.getString(R.string.post_detail_reminder_section_cd) }
     ) {
         Column(
             modifier = Modifier
@@ -163,6 +169,14 @@ internal fun ReminderDetailsSection(reminders: List<PostReminderEntity>) {
                     text = "(${reminders.size})",
                     fontSize = 12.sp,
                     color = secondaryText
+                )
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = secondaryText,
+                    modifier = Modifier
+                        .padding(start = 2.dp)
+                        .size(16.dp)
                 )
             }
             reminders.forEach { reminder ->

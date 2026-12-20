@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -62,11 +64,16 @@ import com.pocketweibo.ui.util.formatTimeUntilFire
 import com.pocketweibo.ui.util.reminderRepeatShortLabel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private const val PENDING_REMINDERS_ITEM_KEY = "pending_reminders"
+
 @Composable
 fun MeScreen(
     onNavigateToSettings: () -> Unit = {},
     onEditActiveIdentity: (Long) -> Unit = {},
     onOpenPost: (Long) -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
+    pendingReminderScrollSignal: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -92,6 +99,21 @@ fun MeScreen(
     val reminderListMaxHeight = (configuration.screenHeightDp * 0.36f).dp
         .coerceAtMost(300.dp)
         .coerceAtLeast(168.dp)
+
+    val hasIdentityInfo = activeIdentity?.let { identity ->
+        identity.nationality.isNotEmpty() || identity.occupation.isNotEmpty() ||
+            identity.famousWork.isNotEmpty()
+    } == true
+    var consumedPendingReminderScroll by remember { mutableStateOf(0) }
+    LaunchedEffect(pendingReminderScrollSignal, pendingReminders, hasIdentityInfo) {
+        if (pendingReminderScrollSignal > consumedPendingReminderScroll &&
+            pendingReminders.isNotEmpty()
+        ) {
+            consumedPendingReminderScroll = pendingReminderScrollSignal
+            // profile (0) → optional identity details → stats → reminders
+            listState.animateScrollToItem(if (hasIdentityInfo) 3 else 2)
+        }
+    }
 
     val topicAliases = remember(topicAliasRows) {
         topicAliasRows.associate { it.fromKey to it.toKey }
@@ -125,6 +147,7 @@ fun MeScreen(
         )
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -200,8 +223,8 @@ fun MeScreen(
                 }
             }
 
-            activeIdentity?.let { identity ->
-                if (identity.nationality.isNotEmpty() || identity.occupation.isNotEmpty() || identity.famousWork.isNotEmpty()) {
+            if (hasIdentityInfo) {
+                activeIdentity?.let { identity ->
                     item {
                         Divider()
                         Surface(
@@ -247,7 +270,7 @@ fun MeScreen(
             }
 
             if (pendingReminders.isNotEmpty()) {
-                item {
+                item(key = PENDING_REMINDERS_ITEM_KEY) {
                     Divider(thickness = 0.5.dp)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
