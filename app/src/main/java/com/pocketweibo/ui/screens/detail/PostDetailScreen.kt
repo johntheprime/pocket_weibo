@@ -378,6 +378,25 @@ fun PostDetailScreen(
                     toast = context.getString(R.string.toast_clipboard_copied)
                 )
             },
+            onCopyAllComments = {
+                val voiceOnlyLabel = context.getString(R.string.comment_body_voice_only)
+                val text = visibleComments
+                    .sortedBy { it.createdAt }
+                    .mapIndexed { index, c ->
+                        val line = com.pocketweibo.ui.util.postOrCommentBodyForDisplay(
+                            c.content,
+                            c.audioPath,
+                            voiceOnlyLabel
+                        ).trim()
+                        "${index + 1}. $line"
+                    }
+                    .joinToString(separator = "\n\n")
+                context.copyPlainToClipboard(
+                    label = context.getString(R.string.clipboard_label_all_comments),
+                    text = text,
+                    toast = context.getString(R.string.toast_all_comments_copied)
+                )
+            },
             onExportPdf = { exportController.startExportPreview(PostExportFormat.PDF) },
             onExportPng = { exportController.startExportPreview(PostExportFormat.PNG) },
             onPrint = { exportController.printPostAsPdf() },

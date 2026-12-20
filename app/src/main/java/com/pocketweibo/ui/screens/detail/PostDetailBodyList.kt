@@ -32,6 +32,7 @@ internal fun PostDetailBodyList(
     onShareClick: (PostWithIdentity) -> Unit,
     onImageClick: (Int, PostWithIdentity) -> Unit,
     onCopyPost: (PostWithIdentity) -> Unit,
+    onCopyAllComments: () -> Unit,
     onExportPdf: () -> Unit,
     onExportPng: () -> Unit,
     onPrint: () -> Unit,
@@ -64,6 +65,8 @@ internal fun PostDetailBodyList(
                         onShareClick = { onShareClick(currentPost) },
                         onPostImageClick = { index -> onImageClick(index, currentPost) },
                         onCopyPost = { onCopyPost(currentPost) },
+                        commentCount = comments.size,
+                        onCopyAllComments = onCopyAllComments,
                         onExportPdf = onExportPdf,
                         onExportPng = onExportPng,
                         onPrint = onPrint,
@@ -82,7 +85,7 @@ internal fun PostDetailBodyList(
             }
 
             item(key = "comments_header") {
-                CommentsHeader(commentCount = comments.size, comments = comments)
+                CommentsHeader(commentCount = comments.size)
             }
 
             if (comments.isEmpty()) {

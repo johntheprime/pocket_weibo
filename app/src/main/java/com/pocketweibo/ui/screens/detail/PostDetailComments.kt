@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -18,21 +17,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,35 +36,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
 import com.pocketweibo.data.local.dao.CommentWithIdentity
-import com.pocketweibo.data.prefs.CommentCtaStyle
-import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.ui.components.Avatar
 import com.pocketweibo.ui.components.PostAudioPlayerBar
 import com.pocketweibo.ui.components.RelativeTimeText
-import com.pocketweibo.ui.util.RelativeTimePreset
-import com.pocketweibo.ui.util.copyPlainToClipboard
-import com.pocketweibo.ui.util.postOrCommentBodyForDisplay
-import com.pocketweibo.ui.util.identityDisplayName
-import com.pocketweibo.ui.theme.GrayDark
-import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.SurfaceRole
+import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.theme.postTextStyle
-
-private const val COMMENT_VOICE_MAX_RECORD_MS = 120_000L
+import com.pocketweibo.ui.util.RelativeTimePreset
+import com.pocketweibo.ui.util.copyPlainToClipboard
+import com.pocketweibo.ui.util.identityDisplayName
+import com.pocketweibo.ui.util.postOrCommentBodyForDisplay
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +65,7 @@ internal fun CommentCard(
     onRestoreClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val colors = PocketTheme.colors
     val clipLabel = stringResource(R.string.clipboard_label_comment)
     val copiedToast = stringResource(R.string.toast_comment_copied)
     val copyActionLabel = stringResource(R.string.comment_action_copy)
@@ -92,8 +77,8 @@ internal fun CommentCard(
     val copyComment: () -> Unit = {
         context.copyPlainToClipboard(clipLabel, bodyDisplay, toast = copiedToast)
     }
-    val primaryText = MaterialTheme.colorScheme.onSurface
-    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val primaryText = colors.textPrimary
+    val secondaryText = colors.textSecondary
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -116,7 +101,7 @@ internal fun CommentCard(
         ) {
             Avatar(
                 name = displayName,
-                color = PocketTheme.colors.avatarDefault,
+                color = colors.avatarDefault,
                 size = 36.dp,
                 avatarResName = comment.identityAvatarResName,
                 customAvatarUri = comment.identityCustomAvatarUri
@@ -167,7 +152,7 @@ internal fun CommentCard(
                     ) {
                         Text(
                             text = stringResource(R.string.comment_unhide),
-                            color = WeiboOrange,
+                            color = colors.accent,
                             fontSize = 13.sp
                         )
                     }
@@ -177,14 +162,15 @@ internal fun CommentCard(
     }
     if (onHideClick != null && showActionsSheet) {
         ModalBottomSheet(
-            onDismissRequest = { showActionsSheet = false }
+            onDismissRequest = { showActionsSheet = false },
+            containerColor = colors.surface
         ) {
             CommentActionRow(
                 icon = {
                     Icon(
                         imageVector = Icons.Default.ContentCopy,
                         contentDescription = null,
-                        tint = GrayDark,
+                        tint = colors.textPrimary,
                         modifier = Modifier.size(22.dp)
                     )
                 },
@@ -199,7 +185,7 @@ internal fun CommentCard(
                     Icon(
                         imageVector = Icons.Default.VisibilityOff,
                         contentDescription = null,
-                        tint = GrayDark,
+                        tint = colors.textPrimary,
                         modifier = Modifier.size(22.dp)
                     )
                 },
@@ -231,7 +217,7 @@ private fun CommentActionRow(
         Text(
             text = label,
             fontSize = 16.sp,
-            color = GrayDark,
+            color = PocketTheme.colors.textPrimary,
             modifier = Modifier.padding(start = 16.dp)
         )
     }
@@ -248,7 +234,7 @@ internal fun HiddenCommentsFold(
     onToggleExpanded: () -> Unit,
     onRestore: (Long) -> Unit
 ) {
-    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val secondaryText = PocketTheme.colors.textSecondary
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier

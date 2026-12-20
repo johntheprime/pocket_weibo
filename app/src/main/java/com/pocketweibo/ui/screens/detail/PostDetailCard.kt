@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Image
@@ -74,6 +75,8 @@ internal fun PostDetailCard(
     onShareClick: () -> Unit,
     onPostImageClick: (Int) -> Unit,
     onCopyPost: () -> Unit,
+    commentCount: Int,
+    onCopyAllComments: () -> Unit,
     onExportPdf: () -> Unit,
     onExportPng: () -> Unit,
     onPrint: () -> Unit,
@@ -188,6 +191,17 @@ internal fun PostDetailCard(
                                 onCopyPost()
                             }
                         )
+                        if (commentCount > 0) {
+                            PocketMenuItem(
+                                iconTextMode = detailStyle.menuStyle,
+                                text = stringResource(R.string.comments_copy_all),
+                                icon = Icons.Default.Comment,
+                                onClick = {
+                                    moreExpanded = false
+                                    onCopyAllComments()
+                                }
+                            )
+                        }
                         PocketMenuItem(
                             iconTextMode = detailStyle.menuStyle,
                             text = stringResource(R.string.post_detail_menu_export_pdf),
