@@ -41,7 +41,9 @@ class HomeViewModel(private val repository: WeiboRepository) : ViewModel() {
             repository.getCommentsByPost(postId).collect { commentList ->
                 // Ignore a late emission from a cancelled/open-previous-post collector.
                 if (_selectedPostId.value == postId) {
-                    _comments.value = commentList
+                    // The post-card comment sheet has no hidden-comment fold/restore affordance,
+                    // unlike the detail screen, so hidden rows must never reach it.
+                    _comments.value = commentList.filter { it.hiddenAt == 0L }
                 }
             }
         }

@@ -122,6 +122,29 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun hiddenCommentsNeverAppearInHomeSheet() = runBlocking {
+        val postId = repo.insertPost(PostEntity(identityId = null, content = "hello"))
+        repo.insertComment(CommentEntity(postId = postId, identityId = null, content = "visible"))
+        val hiddenId = repo.insertComment(
+            CommentEntity(postId = postId, identityId = null, content = "hidden")
+        )
+        repo.setCommentHidden(hiddenId, true)
+        val vm = createViewModel()
+
+        vm.openComments(postId)
+        val comments = withTimeout(5_000) { vm.comments.filterNotNull().first() }
+        assertEquals(listOf("visible"), comments.map { it.content })
+        assertTrue(comments.none { it.hiddenAt != 0L })
+
+        // Restoring in detail must make the comment visible in an already-open home sheet too.
+        repo.setCommentHidden(hiddenId, false)
+        val restored = withTimeout(5_000) {
+            vm.comments.filterNotNull().first { list -> list.any { it.id == hiddenId } }
+        }
+        assertEquals(setOf("visible", "hidden"), restored.map { it.content }.toSet())
+    }
+
+    @Test
     fun closeCommentsResetsToUnloaded() = runBlocking {
         val postId = repo.insertPost(PostEntity(identityId = null, content = "hello"))
         repo.insertComment(CommentEntity(postId = postId, identityId = null, content = "kept"))
