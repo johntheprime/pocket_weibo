@@ -82,13 +82,20 @@ fun ComposeScreen(
     val composeReminderAutoPublish by
         com.pocketweibo.data.prefs.UiPreferences.composeReminderAutoPublishFlow(app)
             .collectAsStateWithLifecycle(initialValue = true)
+    val composeRecentTopicsEnabled by
+        com.pocketweibo.data.prefs.UiPreferences.composeRecentTopicsEnabledFlow(app)
+            .collectAsStateWithLifecycle(initialValue = false)
     val allPosts by app.repository.allPosts.collectAsStateWithLifecycle(initialValue = emptyList())
     val topicAliasRows by app.repository.topicAliases.collectAsStateWithLifecycle(initialValue = emptyList())
-    val recentTopics = remember(allPosts, topicAliasRows) {
-        deriveRecentHashtags(
-            posts = allPosts.map { it.createdAt to it.content },
-            aliases = topicAliasRows.associate { it.fromKey to it.toKey }
-        )
+    val recentTopics = remember(allPosts, topicAliasRows, composeRecentTopicsEnabled) {
+        if (!composeRecentTopicsEnabled) {
+            emptyList()
+        } else {
+            deriveRecentHashtags(
+                posts = allPosts.map { it.createdAt to it.content },
+                aliases = topicAliasRows.associate { it.fromKey to it.toKey }
+            )
+        }
     }
     val scope = rememberCoroutineScope()
     val prepMutex = remember { Mutex() }

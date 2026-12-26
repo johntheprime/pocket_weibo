@@ -122,6 +122,7 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.setOrientationMode(ctx, UiPreferences.ORIENTATION_LANDSCAPE)
         UiPreferences.setComposeBackAction(ctx, UiPreferences.COMPOSE_BACK_ASK)
         UiPreferences.setComposeReminderAutoPublish(ctx, false)
+        UiPreferences.setComposeRecentTopicsEnabled(ctx, true)
         UiPreferences.setShakeReminderEvening(ctx, 21, 30)
         UiPreferences.setShakeReminderMorning(ctx, 7, 15)
         UiPreferences.setUiStyle(ctx, customStyle)
@@ -141,6 +142,7 @@ class UiConfigBackupRepositoryTest {
         assertEquals("ocean", prefsJson.getString("themeId"))
         assertEquals("dark", prefsJson.getString("appearanceMode"))
         assertFalse(prefsJson.getBoolean("composeReminderAutoPublish"))
+        assertTrue(prefsJson.getBoolean("composeRecentTopicsEnabled"))
         assertEquals("label", prefsJson.getJSONObject("uiStyle").getJSONObject("chrome")
             .getString("tabBarItemStyle"))
         assertEquals("1620", prefsJson.getJSONObject("exportSettings").getString("pngResolution"))
@@ -161,6 +163,7 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.setThemeId(ctx, ThemeIds.PINE)
         UiPreferences.setAppearanceMode(ctx, AppearanceMode.LIGHT)
         UiPreferences.setComposeReminderAutoPublish(ctx, false)
+        UiPreferences.setComposeRecentTopicsEnabled(ctx, true)
         UiPreferences.setUiStyle(ctx, customStyle)
         val expected = UiPreferences.readUiConfig(ctx)
 
@@ -172,6 +175,15 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.restoreUiConfig(ctx, UiConfigSnapshot.Default)
         assertTrue(repo.importData(autoJson, override = false))
         assertEquals(expected, UiPreferences.readUiConfig(ctx))
+    }
+
+    @Test
+    fun composeRecentTopicsDefaultsOffAndToggles() = runBlocking {
+        assertFalse(UiConfigSnapshot.Default.composeRecentTopicsEnabled)
+        assertFalse(UiPreferences.isComposeRecentTopicsEnabled(ctx))
+        UiPreferences.setComposeRecentTopicsEnabled(ctx, true)
+        assertTrue(UiPreferences.isComposeRecentTopicsEnabled(ctx))
+        assertTrue(UiPreferences.readUiConfig(ctx).composeRecentTopicsEnabled)
     }
 
     @Test

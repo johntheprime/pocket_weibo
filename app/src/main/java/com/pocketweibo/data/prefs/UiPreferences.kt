@@ -32,6 +32,7 @@ private val KEY_UI_FONT_SCALE = intPreferencesKey("ui_font_scale_percent")
 private val KEY_POST_FONT_SCALE = intPreferencesKey("post_font_scale_percent")
 private val KEY_COMPOSE_BACK_ACTION = stringPreferencesKey("compose_back_action")
 private val KEY_COMPOSE_REMINDER_AUTO_PUBLISH = booleanPreferencesKey("compose_reminder_auto_publish")
+private val KEY_COMPOSE_RECENT_TOPICS_ENABLED = booleanPreferencesKey("compose_recent_topics_enabled")
 private val KEY_ORIENTATION_MODE = stringPreferencesKey("orientation_mode")
 private val KEY_EXPORT_HEADER_APP_NAME = booleanPreferencesKey("export_header_app_name")
 private val KEY_EXPORT_FOOTER_APP_NAME = booleanPreferencesKey("export_footer_app_name")
@@ -260,6 +261,22 @@ object UiPreferences {
         context.uiPreferencesDataStore.edit { it[KEY_COMPOSE_REMINDER_AUTO_PUBLISH] = enabled }
     }
 
+    /**
+     * F-138: show the optional recent-hashtag quick-insert strip above the compose action bar.
+     * Off by default; enable it in Settings → Advanced.
+     */
+    fun composeRecentTopicsEnabledFlow(context: Context): Flow<Boolean> =
+        context.uiPreferencesDataStore.data.map { prefs ->
+            prefs[KEY_COMPOSE_RECENT_TOPICS_ENABLED] == true
+        }
+
+    suspend fun isComposeRecentTopicsEnabled(context: Context): Boolean =
+        composeRecentTopicsEnabledFlow(context).first()
+
+    suspend fun setComposeRecentTopicsEnabled(context: Context, enabled: Boolean) {
+        context.uiPreferencesDataStore.edit { it[KEY_COMPOSE_RECENT_TOPICS_ENABLED] = enabled }
+    }
+
     // Screen orientation. Stored as `system` (auto-rotate), `portrait`, or `landscape`.
     const val ORIENTATION_SYSTEM = "system"
     const val ORIENTATION_PORTRAIT = "portrait"
@@ -376,6 +393,7 @@ object UiPreferences {
             orientationMode = normalizeOrientationMode(prefs[KEY_ORIENTATION_MODE]),
             composeBackAction = normalizeComposeBackAction(prefs[KEY_COMPOSE_BACK_ACTION]),
             composeReminderAutoPublish = prefs[KEY_COMPOSE_REMINDER_AUTO_PUBLISH] ?: true,
+            composeRecentTopicsEnabled = prefs[KEY_COMPOSE_RECENT_TOPICS_ENABLED] == true,
             shakeEveningHour = (prefs[KEY_SHAKE_EV_H] ?: 20).coerceIn(0, 23),
             shakeEveningMinute = (prefs[KEY_SHAKE_EV_M] ?: 0).coerceIn(0, 59),
             shakeMorningHour = (prefs[KEY_SHAKE_MO_H] ?: 9).coerceIn(0, 23),
@@ -409,6 +427,7 @@ object UiPreferences {
             prefs[KEY_ORIENTATION_MODE] = orientation
             prefs[KEY_COMPOSE_BACK_ACTION] = normalizeComposeBackAction(config.composeBackAction)
             prefs[KEY_COMPOSE_REMINDER_AUTO_PUBLISH] = config.composeReminderAutoPublish
+            prefs[KEY_COMPOSE_RECENT_TOPICS_ENABLED] = config.composeRecentTopicsEnabled
             prefs[KEY_SHAKE_EV_H] = config.shakeEveningHour.coerceIn(0, 23)
             prefs[KEY_SHAKE_EV_M] = config.shakeEveningMinute.coerceIn(0, 59)
             prefs[KEY_SHAKE_MO_H] = config.shakeMorningHour.coerceIn(0, 23)

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.runtime.Composable
@@ -57,6 +58,8 @@ internal fun AdvancedHomeSection(
         .collectAsStateWithLifecycle(initialValue = UiPreferences.COMPOSE_BACK_DISCARD)
     val composeReminderAutoPublish by UiPreferences.composeReminderAutoPublishFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = true)
+    val composeRecentTopicsEnabled by UiPreferences.composeRecentTopicsEnabledFlow(appCtx)
+        .collectAsStateWithLifecycle(initialValue = false)
     val diagnosticOn by UiPreferences.diagnosticLogCaptureFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
     val lunarCalendarFlow = remember(context) {
@@ -190,6 +193,16 @@ internal fun AdvancedHomeSection(
                     checked = lunarCalendarEnabled,
                     onCheckedChange = { newValue ->
                         scope.launch { UiPreferences.setLunarCalendarEnabled(appCtx, newValue) }
+                    }
+                ),
+                SettingsItem.Toggle(
+                    key = "compose_recent_topics",
+                    title = stringResource(R.string.settings_compose_recent_topics_toggle_title),
+                    summary = stringResource(R.string.settings_compose_recent_topics_toggle_summary),
+                    icon = Icons.Default.Tag,
+                    checked = composeRecentTopicsEnabled,
+                    onCheckedChange = { newValue ->
+                        scope.launch { UiPreferences.setComposeRecentTopicsEnabled(appCtx, newValue) }
                     }
                 )
             )

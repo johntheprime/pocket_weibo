@@ -22,6 +22,8 @@ data class UiConfigSnapshot(
     val orientationMode: String = UiPreferences.ORIENTATION_SYSTEM,
     val composeBackAction: String = UiPreferences.COMPOSE_BACK_DISCARD,
     val composeReminderAutoPublish: Boolean = true,
+    // F-138: optional recent-hashtag quick-insert strip in the composer (default off).
+    val composeRecentTopicsEnabled: Boolean = false,
     val shakeEveningHour: Int = 20,
     val shakeEveningMinute: Int = 0,
     val shakeMorningHour: Int = 9,
@@ -61,6 +63,7 @@ object UiConfigBackupCodec {
         put("orientationMode", UiPreferences.normalizeOrientationMode(snapshot.orientationMode))
         put("composeBackAction", UiPreferences.normalizeComposeBackAction(snapshot.composeBackAction))
         put("composeReminderAutoPublish", snapshot.composeReminderAutoPublish)
+        put("composeRecentTopicsEnabled", snapshot.composeRecentTopicsEnabled)
         put(
             "shakeReminder",
             JSONObject().apply {
@@ -119,6 +122,10 @@ object UiConfigBackupCodec {
             composeReminderAutoPublish = json.boolOr(
                 "composeReminderAutoPublish",
                 current.composeReminderAutoPublish
+            ),
+            composeRecentTopicsEnabled = json.boolOr(
+                "composeRecentTopicsEnabled",
+                current.composeRecentTopicsEnabled
             ),
             shakeEveningHour = (shake?.intOr("eveningHour", current.shakeEveningHour)
                 ?: current.shakeEveningHour).coerceIn(0, 23),

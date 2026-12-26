@@ -64,6 +64,8 @@
     <string name="settings_calendar_sync_hint">日历事件会在提醒时刻立即提示；取消提醒、删除微博或清空数据时，会同步删除本应用创建的日历事件。</string>
     <string name="settings_lunar_calendar_toggle_title">提醒日历显示农历</string>
     <string name="settings_lunar_calendar_toggle_summary">选择提醒日期时，在公历日期下方显示农历（每月初一显示农历月份名），中文界面默认开启。</string>
+    <string name="settings_compose_recent_topics_toggle_title">发微博显示最近话题</string>
+    <string name="settings_compose_recent_topics_toggle_summary">开启后，写微博页底部显示最近话题快捷胶囊，点按即可插入 #话题；默认关闭。</string>
     <string name="settings_calendar_sync_enabled_toast">已开启日历同步，现有提醒已写入系统日历</string>
     <string name="settings_calendar_sync_partial_toast">日历同步已开启，但有 %1$d 条提醒写入失败</string>
     <string name="settings_calendar_sync_disabled_toast">已关闭日历同步，并移除本应用创建的日历事件</string>

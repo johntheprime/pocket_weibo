@@ -24,6 +24,7 @@ class UiConfigBackupCodecTest {
         orientationMode = UiPreferences.ORIENTATION_LANDSCAPE,
         composeBackAction = UiPreferences.COMPOSE_BACK_SAVE_DRAFT,
         composeReminderAutoPublish = false,
+        composeRecentTopicsEnabled = true,
         shakeEveningHour = 21,
         shakeEveningMinute = 30,
         shakeMorningHour = 7,
@@ -140,6 +141,7 @@ class UiConfigBackupCodecTest {
             current.composeReminderAutoPublish,
             decoded.composeReminderAutoPublish
         )
+        assertEquals(current.composeRecentTopicsEnabled, decoded.composeRecentTopicsEnabled)
         assertEquals(current.shakeEveningHour, decoded.shakeEveningHour)
         // Present style fields overlay while missing nested fields keep current values.
         assertEquals(TabBarItemStyle.LABEL_ONLY, decoded.uiStyle.chrome.tabBarItemStyle)
@@ -203,6 +205,7 @@ class UiConfigBackupCodecTest {
         assertEquals(UiPreferences.ORIENTATION_SYSTEM, decoded.orientationMode)
         assertEquals(UiPreferences.COMPOSE_BACK_DISCARD, decoded.composeBackAction)
         assertTrue(decoded.composeReminderAutoPublish)
+        assertFalse(decoded.composeRecentTopicsEnabled)
         assertEquals(23, decoded.shakeEveningHour)
         assertEquals(0, decoded.shakeEveningMinute)
         assertEquals(7, decoded.shakeMorningHour)
@@ -247,6 +250,7 @@ class UiConfigBackupCodecTest {
             current.composeReminderAutoPublish,
             decoded.composeReminderAutoPublish
         )
+        assertEquals(current.composeRecentTopicsEnabled, decoded.composeRecentTopicsEnabled)
         assertEquals(current.calendarSyncEnabled, decoded.calendarSyncEnabled)
         assertEquals(current.lunarCalendarEnabled, decoded.lunarCalendarEnabled)
         assertEquals(current.exportPngResolution, decoded.exportPngResolution)
