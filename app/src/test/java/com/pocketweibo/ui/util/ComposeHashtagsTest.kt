@@ -49,6 +49,26 @@ class ComposeHashtagsTest {
     }
 
     @Test
+    fun `consecutive hashtags stay grouped with a single space and no blank lines`() {
+        val first = insertComposeHashtag(
+            TextFieldValue("今天去公园", selection = TextRange(5)),
+            "日常"
+        )
+        val second = insertComposeHashtag(first, "生活")
+        assertEquals("今天去公园\n\n\n#日常 #生活 ", second.text)
+        assertEquals(second.text.length, second.selection.end)
+
+        val third = insertComposeHashtag(second, "#旅行")
+        assertEquals("今天去公园\n\n\n#日常 #生活 #旅行 ", third.text)
+        assertEquals(third.text.length, third.selection.end)
+
+        // Consecutive tags on an otherwise blank draft also use single spaces.
+        val blankFirst = insertComposeHashtag(TextFieldValue(""), "日常")
+        val blankSecond = insertComposeHashtag(blankFirst, "生活")
+        assertEquals("#日常 #生活 ", blankSecond.text)
+    }
+
+    @Test
     fun `cursor inside post appends tag at end of whole post instead of mid sentence`() {
         val text = "前半句后半句"
         val result = insertComposeHashtag(

@@ -121,6 +121,7 @@
     <string name="settings_section_reminders">提醒</string>
     <string name="settings_section_data_backup">数据与备份</string>
     <string name="settings_section_advanced">高级</string>
+    <string name="settings_advanced_compose_group">发微博</string>
     <string name="settings_section_about">关于</string>
     <string name="settings_language_section">界面语言</string>
     <string name="settings_language_system">跟随系统</string>
@@ -884,7 +885,7 @@
     <string name="settings_reset_group">恢复本组默认设置</string>
     <string name="settings_display_reset_done">已恢复显示默认设置</string>
     <string name="settings_advanced_reset_all">恢复全部高级设置为默认</string>
-    <string name="settings_advanced_reset_all_desc">重置所有界面样式分组、发微博返回行为与提醒发布方式，不影响内容与备份</string>
+    <string name="settings_advanced_reset_all_desc">重置所有界面样式分组、发微博设置、提醒日历农历与最近话题开关，不影响内容与备份</string>
     <string name="settings_advanced_reset_done">已恢复全部高级设置</string>
     <string name="settings_surface_reset">恢复默认配色</string>
     <string name="export_intro_combo">自由组合要导出的内容与文件格式；设置与高级自定义会随「应用与界面设置」一并备份。</string>

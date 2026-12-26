@@ -62,16 +62,19 @@ internal fun AdvancedHomeSection(
         .collectAsStateWithLifecycle(initialValue = false)
     val diagnosticOn by UiPreferences.diagnosticLogCaptureFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
+    val defaultLunarCalendarEnabled = remember(context) {
+        UiPreferences.defaultLunarCalendarEnabled(context)
+    }
     val lunarCalendarFlow = remember(context) {
         UiPreferences.lunarCalendarEnabledFlow(context)
     }
     val lunarCalendarEnabled by lunarCalendarFlow
-        .collectAsStateWithLifecycle(
-            initialValue = UiPreferences.defaultLunarCalendarEnabled(context)
-        )
+        .collectAsStateWithLifecycle(initialValue = defaultLunarCalendarEnabled)
     val hasAdvancedReset = uiStyle != UiStyle.Default ||
         composeBack != UiPreferences.COMPOSE_BACK_DISCARD ||
-        !composeReminderAutoPublish
+        !composeReminderAutoPublish ||
+        composeRecentTopicsEnabled ||
+        lunarCalendarEnabled != defaultLunarCalendarEnabled
 
     SettingsSectionLabel(
         title = stringResource(R.string.settings_section_advanced),
@@ -154,6 +157,31 @@ internal fun AdvancedHomeSection(
                     value = stringResource(discoverDensityLabelRes(uiStyle.discover.density)),
                     onClick = onOpenDiscover
                 ),
+                SettingsItem.Toggle(
+                    key = "lunar_calendar",
+                    title = stringResource(R.string.settings_lunar_calendar_toggle_title),
+                    summary = stringResource(R.string.settings_lunar_calendar_toggle_summary),
+                    icon = Icons.Default.DateRange,
+                    checked = lunarCalendarEnabled,
+                    onCheckedChange = { newValue ->
+                        scope.launch { UiPreferences.setLunarCalendarEnabled(appCtx, newValue) }
+                    }
+                ),
+                SettingsItem.Nav(
+                    key = "diagnostic",
+                    title = stringResource(R.string.settings_diagnostic_section),
+                    icon = Icons.Default.BugReport,
+                    value = stringResource(
+                        if (diagnosticOn) R.string.settings_calendar_sync_state_on
+                        else R.string.settings_calendar_sync_state_off
+                    ),
+                    onClick = onOpenDiagnostic
+                )
+            )
+        )
+        SettingsSectionLabel(stringResource(R.string.settings_advanced_compose_group))
+        SettingsGroupCard(
+            listOf(
                 SettingsItem.Nav(
                     key = "compose_back",
                     title = stringResource(R.string.settings_compose_section_title),
@@ -174,26 +202,6 @@ internal fun AdvancedHomeSection(
                         }
                     ),
                     onClick = onOpenComposeReminder
-                ),
-                SettingsItem.Nav(
-                    key = "diagnostic",
-                    title = stringResource(R.string.settings_diagnostic_section),
-                    icon = Icons.Default.BugReport,
-                    value = stringResource(
-                        if (diagnosticOn) R.string.settings_calendar_sync_state_on
-                        else R.string.settings_calendar_sync_state_off
-                    ),
-                    onClick = onOpenDiagnostic
-                ),
-                SettingsItem.Toggle(
-                    key = "lunar_calendar",
-                    title = stringResource(R.string.settings_lunar_calendar_toggle_title),
-                    summary = stringResource(R.string.settings_lunar_calendar_toggle_summary),
-                    icon = Icons.Default.DateRange,
-                    checked = lunarCalendarEnabled,
-                    onCheckedChange = { newValue ->
-                        scope.launch { UiPreferences.setLunarCalendarEnabled(appCtx, newValue) }
-                    }
                 ),
                 SettingsItem.Toggle(
                     key = "compose_recent_topics",
@@ -223,6 +231,11 @@ internal fun AdvancedHomeSection(
                                 UiPreferences.COMPOSE_BACK_DISCARD
                             )
                             UiPreferences.setComposeReminderAutoPublish(appCtx, true)
+                            UiPreferences.setComposeRecentTopicsEnabled(appCtx, false)
+                            UiPreferences.setLunarCalendarEnabled(
+                                appCtx,
+                                UiPreferences.defaultLunarCalendarEnabled(appCtx)
+                            )
                             Toast.makeText(
                                 context,
                                 context.getString(R.string.settings_advanced_reset_done),

@@ -40,6 +40,8 @@ fun deriveRecentHashtags(
  *   input and the hashtag follows them.
  * - When the cursor is inside the text (not the post ending position), 2 empty lines are added at
  *   the end of the whole post and the hashtag follows them, so a tag never splits a sentence.
+ * - When the draft already ends with a hashtag, the new hashtag is appended after a single space
+ *   so picking several tags in a row keeps them grouped on one line without blank lines between.
  * A blank draft gets just the hashtag with no leading blank lines. The cursor lands after a
  * trailing space so typing or picking another tag never merges into this tag. Respects
  * [COMPOSE_MAX_CHARS].
@@ -49,7 +51,12 @@ fun insertComposeHashtag(content: TextFieldValue, tagDisplayName: String): TextF
     if (name.isBlank()) return content
     val token = "#$name "
     val body = content.text.trimEnd('\n').trimEnd()
-    val prefix = if (body.isEmpty()) "" else body + TWO_BLANK_LINES
+    val endsWithHashtag = extractTopicLinks(body).lastOrNull()?.end == body.length
+    val prefix = when {
+        body.isEmpty() -> ""
+        endsWithHashtag -> "$body "
+        else -> body + TWO_BLANK_LINES
+    }
     val newText = clipComposeText(prefix + token)
     val cursor = (prefix.length + token.length).coerceAtMost(newText.length)
     return TextFieldValue(text = newText, selection = TextRange(cursor))

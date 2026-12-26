@@ -121,6 +121,7 @@
     <string name="settings_section_reminders">Reminders</string>
     <string name="settings_section_data_backup">Data &amp; backup</string>
     <string name="settings_section_advanced">Advanced</string>
+    <string name="settings_advanced_compose_group">Composing</string>
     <string name="settings_section_about">About</string>
     <string name="settings_language_section">Display language</string>
     <string name="settings_language_system">Follow system</string>
@@ -884,7 +885,7 @@
     <string name="settings_reset_group">Restore group defaults</string>
     <string name="settings_display_reset_done">Display settings restored</string>
     <string name="settings_advanced_reset_all">Restore all advanced defaults</string>
-    <string name="settings_advanced_reset_all_desc">Resets every interface style group, the compose back action and reminder publishing; content and backups stay untouched</string>
+    <string name="settings_advanced_reset_all_desc">Resets every interface style group, compose settings, the lunar reminder calendar and the recent-topics switch; content and backups stay untouched</string>
     <string name="settings_advanced_reset_done">All advanced settings restored</string>
     <string name="settings_surface_reset">Restore default colors</string>
     <string name="export_intro_combo">Combine the content to export with a file format. App and interface settings, including all advanced options, are backed up with “App &amp; interface settings”.</string>

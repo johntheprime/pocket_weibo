@@ -121,6 +121,7 @@
     <string name="settings_section_reminders">提醒</string>
     <string name="settings_section_data_backup">資料與備份</string>
     <string name="settings_section_advanced">進階</string>
+    <string name="settings_advanced_compose_group">發微博</string>
     <string name="settings_section_about">關於</string>
     <string name="settings_language_section">介面語言</string>
     <string name="settings_language_system">跟隨系統</string>
@@ -884,7 +885,7 @@
     <string name="settings_reset_group">恢復本組預設設定</string>
     <string name="settings_display_reset_done">已恢復顯示預設設定</string>
     <string name="settings_advanced_reset_all">恢復全部進階設定為預設</string>
-    <string name="settings_advanced_reset_all_desc">重設所有介面樣式分組、發微博返回行為與提醒發布方式，不影響內容與備份</string>
+    <string name="settings_advanced_reset_all_desc">重設所有介面樣式分組、發微博設定、提醒日曆農曆與最近話題開關，不影響內容與備份</string>
     <string name="settings_advanced_reset_done">已恢復全部進階設定</string>
     <string name="settings_surface_reset">恢復預設配色</string>
     <string name="export_intro_combo">自由組合要匯出的內容與檔案格式；設定與進階自訂會隨「應用與介面設定」一併備份。</string>
