@@ -62,6 +62,9 @@
     <string name="settings_calendar_sync_state_off">已關閉</string>
     <string name="settings_calendar_sync_state_busy">正在處理…</string>
     <string name="settings_calendar_sync_hint">日曆事件會在提醒時刻立即提示；取消提醒、刪除微博或清除資料時，會同步刪除本應用程式建立的日曆事件。</string>
+    <string name="settings_lunar_calendar_section_title">農曆日曆</string>
+    <string name="settings_lunar_calendar_toggle_title">提醒日曆顯示農曆</string>
+    <string name="settings_lunar_calendar_toggle_summary">在提醒日期選擇時，日曆日子下方顯示農曆日期，月份標題顯示農曆月份。</string>
     <string name="settings_calendar_sync_enabled_toast">已開啟日曆同步，現有提醒已寫入系統日曆</string>
     <string name="settings_calendar_sync_partial_toast">日曆同步已開啟，但有 %1$d 條提醒寫入失敗</string>
     <string name="settings_calendar_sync_disabled_toast">已關閉日曆同步，並移除本應用建立的日曆事件</string>
@@ -519,6 +522,9 @@
     <string name="reminder_datetime_repeat_summary">重複：%1$s</string>
     <string name="reminder_datetime_past_error">所選時間已過，請選擇將來的時間</string>
     <string name="reminder_datetime_confirm">設定提醒</string>
+    <string name="reminder_datetime_lunar_toggle">顯示農曆</string>
+    <string name="reminder_datetime_lunar_toggle_cd">農曆日曆開關 %1$s，點按切換</string>
+    <string name="reminder_datetime_lunar_month_prefix">農曆</string>
     <string name="reminder_permission_denied_toast">未授予通知許可權，無法顯示到時提醒</string>
     <string name="reminder_scheduled_toast">已設定本地提醒</string>
     <string name="reminder_channel_name">定時提醒</string>

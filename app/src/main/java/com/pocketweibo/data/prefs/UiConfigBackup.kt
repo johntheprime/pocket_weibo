@@ -30,6 +30,7 @@ data class UiConfigSnapshot(
     // F-111: remaining app settings live in the same portable snapshot.
     val languageCode: String = "system",
     val calendarSyncEnabled: Boolean = false,
+    val lunarCalendarEnabled: Boolean = false,
     val diagnosticLogCapture: Boolean = false,
     val exportHeaderAppName: Boolean = true,
     val exportFooterAppName: Boolean = false,
@@ -72,6 +73,7 @@ object UiConfigBackupCodec {
         put("uiStyle", encodeStyle(snapshot.uiStyle))
         put("languageCode", normalizeLanguageCode(snapshot.languageCode))
         put("calendarSyncEnabled", snapshot.calendarSyncEnabled)
+        put("lunarCalendarEnabled", snapshot.lunarCalendarEnabled)
         put("diagnosticLogCapture", snapshot.diagnosticLogCapture)
         put(
             "exportSettings",
@@ -130,6 +132,7 @@ object UiConfigBackupCodec {
             languageCode = json.stringOr("languageCode", current.languageCode)
                 ?.let(::normalizeLanguageCode) ?: current.languageCode,
             calendarSyncEnabled = json.boolOr("calendarSyncEnabled", current.calendarSyncEnabled),
+            lunarCalendarEnabled = json.boolOr("lunarCalendarEnabled", current.lunarCalendarEnabled),
             diagnosticLogCapture = json.boolOr("diagnosticLogCapture", current.diagnosticLogCapture),
             exportHeaderAppName = export?.boolOr("headerAppName", current.exportHeaderAppName)
                 ?: current.exportHeaderAppName,

@@ -57,6 +57,11 @@ internal fun AdvancedHomeSection(
         .collectAsStateWithLifecycle(initialValue = true)
     val diagnosticOn by UiPreferences.diagnosticLogCaptureFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
+    val lunarCalendarEnabled by UiPreferences.lunarCalendarEnabledFlow(appCtx)
+        .collectAsStateWithLifecycle(
+            initialValue = appCtx.resources.configuration.locales[0]
+                ?.language?.equals("zh", ignoreCase = true) ?: false
+        )
     val hasAdvancedReset = uiStyle != UiStyle.Default ||
         composeBack != UiPreferences.COMPOSE_BACK_DISCARD ||
         !composeReminderAutoPublish
@@ -172,6 +177,13 @@ internal fun AdvancedHomeSection(
                         else R.string.settings_calendar_sync_state_off
                     ),
                     onClick = onOpenDiagnostic
+                ),
+                SettingsItem.Toggle(
+                    key = "lunar_calendar",
+                    title = stringResource(R.string.settings_lunar_calendar_toggle_title),
+                    summary = stringResource(R.string.settings_lunar_calendar_toggle_summary),
+                    checked = lunarCalendarEnabled,
+                    onCheckedChange = { newValue -> scope.launch { UiPreferences.setLunarCalendarEnabled(appCtx, newValue) } }
                 )
             )
         )

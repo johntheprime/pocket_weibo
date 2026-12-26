@@ -17,12 +17,14 @@ import com.pocketweibo.data.export.PngResolution
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.util.Locale
 
 private val Context.uiPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "ui_prefs")
 
 private val KEY_APP_LANGUAGE = stringPreferencesKey("app_language")
 private val KEY_DIAGNOSTIC_LOG_CAPTURE = booleanPreferencesKey("diagnostic_log_capture")
 private val KEY_CALENDAR_SYNC_ENABLED = booleanPreferencesKey("calendar_sync_enabled")
+private val KEY_LUNAR_CALENDAR_ENABLED = booleanPreferencesKey("lunar_calendar_enabled")
 private val KEY_FEED_THUMBNAILS = booleanPreferencesKey("feed_thumbnails")
 private val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
 private val KEY_UI_FONT_SCALE = intPreferencesKey("ui_font_scale_percent")
@@ -118,6 +120,23 @@ object UiPreferences {
 
     suspend fun setCalendarSyncEnabled(context: Context, enabled: Boolean) {
         context.uiPreferencesDataStore.edit { it[KEY_CALENDAR_SYNC_ENABLED] = enabled }
+    }
+
+    /**
+     * F-135: show lunar dates under the solar day in the reminder date-selection calendar.
+     * Defaults ON when the UI language is Chinese (zh-CN / zh-TW), OFF otherwise, until the
+     * user explicitly toggles it in Settings → Advanced.
+     */
+    fun lunarCalendarEnabledFlow(context: Context): Flow<Boolean> =
+        context.uiPreferencesDataStore.data.map { prefs ->
+            prefs[KEY_LUNAR_CALENDAR_ENABLED] ?: defaultLunarCalendarEnabled(context)
+        }
+
+    suspend fun isLunarCalendarEnabled(context: Context): Boolean =
+        lunarCalendarEnabledFlow(context).first()
+
+    suspend fun setLunarCalendarEnabled(context: Context, enabled: Boolean) {
+        context.uiPreferencesDataStore.edit { it[KEY_LUNAR_CALENDAR_ENABLED] = enabled }
     }
 
     /** FP-P3: show up to 3 image thumbnails on home feed cards (default on). */
@@ -356,6 +375,7 @@ object UiPreferences {
             uiStyle = UiStyleCodec.decode(prefs[KEY_UI_STYLE]),
             languageCode = UiConfigBackupCodec.normalizeLanguageCode(prefs[KEY_APP_LANGUAGE]),
             calendarSyncEnabled = prefs[KEY_CALENDAR_SYNC_ENABLED] == true,
+            lunarCalendarEnabled = prefs[KEY_LUNAR_CALENDAR_ENABLED] ?: defaultLunarCalendarEnabled(context),
             diagnosticLogCapture = prefs[KEY_DIAGNOSTIC_LOG_CAPTURE] == true,
             exportHeaderAppName = prefs[KEY_EXPORT_HEADER_APP_NAME] ?: true,
             exportFooterAppName = prefs[KEY_EXPORT_FOOTER_APP_NAME] == true,
@@ -388,6 +408,7 @@ object UiPreferences {
             prefs[KEY_UI_STYLE] = UiStyleCodec.encode(style)
             prefs[KEY_APP_LANGUAGE] = language
             prefs[KEY_CALENDAR_SYNC_ENABLED] = config.calendarSyncEnabled
+            prefs[KEY_LUNAR_CALENDAR_ENABLED] = config.lunarCalendarEnabled
             prefs[KEY_DIAGNOSTIC_LOG_CAPTURE] = config.diagnosticLogCapture
             prefs[KEY_EXPORT_HEADER_APP_NAME] = config.exportHeaderAppName
             prefs[KEY_EXPORT_FOOTER_APP_NAME] = config.exportFooterAppName
@@ -427,4 +448,9 @@ object UiPreferences {
         restoreUiConfig(context, merged)
         return true
     }
+}
+
+private fun defaultLunarCalendarEnabled(context: Context): Boolean {
+    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+    return locale.language.equals("zh", ignoreCase = true)
 }

@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,11 +61,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.R
 import com.pocketweibo.ui.components.PocketTimePickerDialog
 import com.pocketweibo.ui.components.WeiboTitleBar
 import com.pocketweibo.ui.theme.WeiboOrange
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.WeekFields
@@ -99,6 +103,12 @@ internal fun ReminderDateTimePickerDialog(
         mutableIntStateOf(initialLocal.year * 12 + initialLocal.monthValue - 1)
     }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    /** F-135: lunar dates under the calendar days; defaults ON for Chinese UI languages. */
+    val showLunar by UiPreferences.lunarCalendarEnabledFlow(context)
+        .collectAsStateWithLifecycle(
+            initialValue = context.resources.configuration.locales[0]
+                ?.language?.equals("zh", ignoreCase = true) ?: false
+        )
 
     val today = reminderLocalDate(nowMillis, zone)
     val todayEpochDay = today.toEpochDay()
@@ -207,8 +217,53 @@ internal fun ReminderDateTimePickerDialog(
                         selectedEpochDay = selectedEpochDay,
                         onPrevMonth = { displayedMonthIndex -= 1 },
                         onNextMonth = { displayedMonthIndex += 1 },
-                        onSelectEpochDay = { selectedEpochDay = it }
+                        onSelectEpochDay = { selectedEpochDay = it },
+                        showLunar = showLunar
                     )
+
+                    // F-135: lunar calendar toggle chip
+                    val scope = rememberCoroutineScope()
+                    val appCtx = context.applicationContext
+                    val lunarToggleLabel = stringResource(R.string.reminder_datetime_lunar_toggle)
+                    val lunarToggleCd = stringResource(
+                        R.string.reminder_datetime_lunar_toggle_cd,
+                        stringResource(
+                            if (showLunar) R.string.settings_calendar_sync_state_on
+                            else R.string.settings_calendar_sync_state_off
+                        )
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .semantics { contentDescription = lunarToggleCd }
+                            .selectable(
+                                selected = showLunar,
+                                role = Role.Switch,
+                                onClick = {
+                                    scope.launch { UiPreferences.setLunarCalendarEnabled(appCtx, !showLunar) }
+                                }
+                            )
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = lunarToggleLabel,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = secondaryText,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = stringResource(
+                                if (showLunar) R.string.settings_calendar_sync_state_on
+                                else R.string.settings_calendar_sync_state_off
+                            ),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (showLunar) WeiboOrange else secondaryText
+                        )
+                    }
 
                     // Time card
                     Surface(
