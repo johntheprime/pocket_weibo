@@ -62,9 +62,8 @@
     <string name="settings_calendar_sync_state_off">已關閉</string>
     <string name="settings_calendar_sync_state_busy">正在處理…</string>
     <string name="settings_calendar_sync_hint">日曆事件會在提醒時刻立即提示；取消提醒、刪除微博或清除資料時，會同步刪除本應用程式建立的日曆事件。</string>
-    <string name="settings_lunar_calendar_section_title">農曆日曆</string>
     <string name="settings_lunar_calendar_toggle_title">提醒日曆顯示農曆</string>
-    <string name="settings_lunar_calendar_toggle_summary">在提醒日期選擇時，日曆日子下方顯示農曆日期，月份標題顯示農曆月份。</string>
+    <string name="settings_lunar_calendar_toggle_summary">選擇提醒日期時，在公曆日期下方顯示農曆（每月初一顯示農曆月份名），中文介面預設開啟。</string>
     <string name="settings_calendar_sync_enabled_toast">已開啟日曆同步，現有提醒已寫入系統日曆</string>
     <string name="settings_calendar_sync_partial_toast">日曆同步已開啟，但有 %1$d 條提醒寫入失敗</string>
     <string name="settings_calendar_sync_disabled_toast">已關閉日曆同步，並移除本應用建立的日曆事件</string>
@@ -523,9 +522,6 @@
     <string name="reminder_datetime_repeat_summary">重複：%1$s</string>
     <string name="reminder_datetime_past_error">所選時間已過，請選擇將來的時間</string>
     <string name="reminder_datetime_confirm">設定提醒</string>
-    <string name="reminder_datetime_lunar_toggle">顯示農曆</string>
-    <string name="reminder_datetime_lunar_toggle_cd">農曆日曆開關 %1$s，點按切換</string>
-    <string name="reminder_datetime_lunar_month_prefix">農曆</string>
     <string name="reminder_permission_denied_toast">未授予通知許可權，無法顯示到時提醒</string>
     <string name="reminder_scheduled_toast">已設定本地提醒</string>
     <string name="reminder_channel_name">定時提醒</string>
@@ -543,10 +539,9 @@
     <string name="post_detail_reminder_row_once">%1$s · 一次</string>
     <string name="post_detail_reminder_row_repeat">下次 %1$s · %2$s</string>
     <string name="comments_header">評論</string>
-    <string name="comments_copy_all">複製全部評論</string>
-    <string name="comments_copy_all_cd">複製本條微博的全部評論正文到剪貼簿（按時間從早到晚編號，不含作者與時間）</string>
-    <string name="clipboard_label_all_comments">全部評論</string>
-    <string name="toast_all_comments_copied">已全部複製評論</string>
+    <string name="post_detail_menu_copy_post_comments">複製全文和評論</string>
+    <string name="clipboard_label_post_and_comments">微博全文和評論</string>
+    <string name="toast_post_and_comments_copied">已複製全文和評論</string>
     <string name="comments_empty_title">還沒有評論</string>
     <string name="comments_empty_subtitle">來寫第一則評論，開啟這段討論。</string>
     <string name="comments_write_first">寫第一則評論</string>
@@ -599,6 +594,8 @@
     <string name="compose_reminder_edit_cd">修改提醒</string>
     <string name="compose_reminder_remove_cd">移除提醒</string>
     <string name="compose_label_remind">提醒</string>
+    <string name="compose_recent_topics">最近話題</string>
+    <string name="compose_recent_topic_chip_cd">插入話題 #%1$s，與正文空兩行分隔</string>
     <string name="compose_remind_cd">為這條微博設定提醒；發布後生效</string>
     <string name="compose_no_identity_hint">請先在「我」頁面新增身分</string>
     <string name="compose_double_tap_blank_cd">正文下方空白區域；連點兩下可傳送（與搖一搖傳送可同時使用）</string>
@@ -876,7 +873,6 @@
     <string name="settings_surface_comment_title">留言卡片</string>
     <string name="settings_surface_comment_desc">詳情頁留言與留言面板的底色</string>
     <string name="comments_header_count_cd">%1$s，共 %2$d 則</string>
-    <string name="comments_header_count_hidden_cd">%1$s，顯示 %2$d 條，隱藏 %3$d 條，共 %4$d 條</string>
     <string name="post_export_preview_format_png">PNG 長圖</string>
     <string name="post_export_preview_format_pdf">PDF 文件</string>
     <string name="post_export_preview_live_hint">修改樣式會立即重新整理預覽</string>

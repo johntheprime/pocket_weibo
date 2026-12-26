@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Palette
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -57,10 +59,12 @@ internal fun AdvancedHomeSection(
         .collectAsStateWithLifecycle(initialValue = true)
     val diagnosticOn by UiPreferences.diagnosticLogCaptureFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
-    val lunarCalendarEnabled by UiPreferences.lunarCalendarEnabledFlow(appCtx)
+    val lunarCalendarFlow = remember(context) {
+        UiPreferences.lunarCalendarEnabledFlow(context)
+    }
+    val lunarCalendarEnabled by lunarCalendarFlow
         .collectAsStateWithLifecycle(
-            initialValue = appCtx.resources.configuration.locales[0]
-                ?.language?.equals("zh", ignoreCase = true) ?: false
+            initialValue = UiPreferences.defaultLunarCalendarEnabled(context)
         )
     val hasAdvancedReset = uiStyle != UiStyle.Default ||
         composeBack != UiPreferences.COMPOSE_BACK_DISCARD ||
@@ -182,8 +186,11 @@ internal fun AdvancedHomeSection(
                     key = "lunar_calendar",
                     title = stringResource(R.string.settings_lunar_calendar_toggle_title),
                     summary = stringResource(R.string.settings_lunar_calendar_toggle_summary),
+                    icon = Icons.Default.DateRange,
                     checked = lunarCalendarEnabled,
-                    onCheckedChange = { newValue -> scope.launch { UiPreferences.setLunarCalendarEnabled(appCtx, newValue) } }
+                    onCheckedChange = { newValue ->
+                        scope.launch { UiPreferences.setLunarCalendarEnabled(appCtx, newValue) }
+                    }
                 )
             )
         )

@@ -364,15 +364,6 @@ private fun PostMoreMenu(
         ) {
             PocketMenuItem(
                 iconTextMode = menuStyle,
-                text = stringResource(R.string.post_detail_menu_remind),
-                icon = Icons.Default.Alarm,
-                onClick = {
-                    onExpandedChange(false)
-                    onScheduleReminder()
-                }
-            )
-            PocketMenuItem(
-                iconTextMode = menuStyle,
                 text = stringResource(R.string.post_detail_menu_copy),
                 icon = Icons.Default.ContentCopy,
                 onClick = {
@@ -383,7 +374,7 @@ private fun PostMoreMenu(
             if (commentCount > 0) {
                 PocketMenuItem(
                     iconTextMode = menuStyle,
-                    text = stringResource(R.string.comments_copy_all),
+                    text = stringResource(R.string.post_detail_menu_copy_post_comments),
                     icon = Icons.Default.Comment,
                     onClick = {
                         onExpandedChange(false)
@@ -419,6 +410,15 @@ private fun PostMoreMenu(
                 }
             )
             PocketMenuDivider(vertical = compactMenu)
+            PocketMenuItem(
+                iconTextMode = menuStyle,
+                text = stringResource(R.string.post_detail_menu_remind),
+                icon = Icons.Default.Alarm,
+                onClick = {
+                    onExpandedChange(false)
+                    onScheduleReminder()
+                }
+            )
             PocketMenuItem(
                 iconTextMode = menuStyle,
                 text = if (post.isPinned) stringResource(R.string.post_detail_menu_unpin)

@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.pocketweibo.data.export.ExportTimeFormat
 import com.pocketweibo.data.export.PngResolution
+import com.pocketweibo.ui.reminder.isChineseLocale
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -131,6 +132,13 @@ object UiPreferences {
         context.uiPreferencesDataStore.data.map { prefs ->
             prefs[KEY_LUNAR_CALENDAR_ENABLED] ?: defaultLunarCalendarEnabled(context)
         }
+
+    /** Default for [lunarCalendarEnabledFlow]: on for Chinese UI locales, off otherwise. */
+    fun defaultLunarCalendarEnabled(context: Context): Boolean {
+        val appLocale = AppCompatDelegate.getApplicationLocales().get(0)
+        val locale = appLocale ?: context.resources.configuration.locales[0] ?: Locale.getDefault()
+        return isChineseLocale(locale)
+    }
 
     suspend fun isLunarCalendarEnabled(context: Context): Boolean =
         lunarCalendarEnabledFlow(context).first()
@@ -448,9 +456,4 @@ object UiPreferences {
         restoreUiConfig(context, merged)
         return true
     }
-}
-
-private fun defaultLunarCalendarEnabled(context: Context): Boolean {
-    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    return locale.language.equals("zh", ignoreCase = true)
 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,7 +47,8 @@ import java.time.ZoneId
 
 /**
  * F-135: month grid of the reminder date picker. When [showLunar] is on, each day cell also
- * shows its lunar day below the solar day and the month title gains the lunar month name.
+ * shows its lunar day (or lunar month name on the 1st of a lunar month) below the solar day.
+ * The solar month title stays unchanged.
  */
 @Composable
 internal fun ReminderMonthCalendar(
@@ -68,21 +70,8 @@ internal fun ReminderMonthCalendar(
     val primaryText = MaterialTheme.colorScheme.onSurface
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
     val cardShape = RoundedCornerShape(18.dp)
-
-    val lunarMonthLabel = if (showLunar) {
-        val sampleEpochDay = remember(cells) {
-            cells.firstNotNullOfOrNull { it.epochDay }
-        }
-        val lunar = sampleEpochDay?.let { solarToLunarDate(LocalDate.ofEpochDay(it)) }
-        lunar?.let { lunarMonthText(it.month, it.isLeapMonth) }
-    } else {
-        null
-    }
-    val displayTitle = if (lunarMonthLabel != null) {
-        stringResource(R.string.reminder_datetime_lunar_month_prefix) + lunarMonthLabel
-    } else {
-        monthTitle
-    }
+    val locale = LocalConfiguration.current.locales[0]
+    val traditionalLunar = isTraditionalChineseLocale(locale)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -115,7 +104,7 @@ internal fun ReminderMonthCalendar(
                     )
                 }
                 Text(
-                    text = displayTitle,
+                    text = monthTitle,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = primaryText,
@@ -164,14 +153,14 @@ internal fun ReminderMonthCalendar(
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         week.forEach { cell ->
+                            val day = cell.dayOfMonth
+                            val epochDay = cell.epochDay
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(if (showLunar) 56.dp else 42.dp),
+                                    .height(if (showLunar) 54.dp else 42.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                val day = cell.dayOfMonth
-                                val epochDay = cell.epochDay
                                 if (day != null && epochDay != null) {
                                     val enabled = epochDay >= todayEpochDay
                                     val selected = epochDay == selectedEpochDay
@@ -186,76 +175,125 @@ internal fun ReminderMonthCalendar(
                                             includeYear = LocalDate.ofEpochDay(epochDay).year != todayYear
                                         )
                                     }
-                                    val lunarDayLabel = if (showLunar) {
-                                        remember(epochDay) {
+                                    val lunarLabel = if (showLunar) {
+                                        remember(epochDay, traditionalLunar) {
                                             solarToLunarDate(LocalDate.ofEpochDay(epochDay))
-                                                ?.let { lunarDayText(it.day, it.isLeapMonth) }
+                                                ?.let { lunarCellLabel(it, traditionalLunar) }
                                         }
                                     } else {
                                         null
                                     }
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(if (showLunar) 54.dp else 42.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .semantics(mergeDescendants = true) {
+                                                contentDescription = dateCd
+                                            }
+                                            .selectable(
+                                                selected = selected,
+                                                enabled = enabled,
+                                                role = Role.RadioButton,
+                                                onClick = { onSelectEpochDay(epochDay) }
+                                            ),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(36.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    when {
-                                                        selected -> WeiboOrange
-                                                        isToday -> WeiboOrange.copy(alpha = 0.10f)
-                                                        else -> Color.Transparent
-                                                    }
-                                                )
-                                                .then(
-                                                    if (isToday && !selected) {
-                                                        Modifier.border(
-                                                            width = 1.dp,
-                                                            color = WeiboOrange.copy(alpha = 0.45f),
-                                                            shape = CircleShape
-                                                        )
+                                        if (lunarLabel != null) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(
+                                                        when {
+                                                            selected -> WeiboOrange
+                                                            isToday -> WeiboOrange.copy(alpha = 0.10f)
+                                                            else -> Color.Transparent
+                                                        }
+                                                    )
+                                                    .then(
+                                                        if (isToday && !selected) {
+                                                            Modifier.border(
+                                                                width = 1.dp,
+                                                                color = WeiboOrange.copy(alpha = 0.45f),
+                                                                shape = RoundedCornerShape(12.dp)
+                                                            )
+                                                        } else {
+                                                            Modifier
+                                                        }
+                                                    )
+                                                    .padding(horizontal = 3.dp, vertical = 2.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                Text(
+                                                    text = day.toString(),
+                                                    fontSize = 14.sp,
+                                                    lineHeight = 17.sp,
+                                                    fontWeight = if (selected || isToday) {
+                                                        FontWeight.SemiBold
                                                     } else {
-                                                        Modifier
+                                                        FontWeight.Normal
+                                                    },
+                                                    color = when {
+                                                        selected -> Color.White
+                                                        !enabled -> primaryText.copy(alpha = 0.28f)
+                                                        isToday -> WeiboOrange
+                                                        else -> primaryText
                                                     }
                                                 )
-                                                .semantics { contentDescription = dateCd }
-                                                .selectable(
-                                                    selected = selected,
-                                                    enabled = enabled,
-                                                    role = Role.RadioButton,
-                                                    onClick = { onSelectEpochDay(epochDay) }
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = day.toString(),
-                                                fontSize = 14.sp,
-                                                fontWeight = if (selected || isToday) {
-                                                    FontWeight.SemiBold
-                                                } else {
-                                                    FontWeight.Normal
-                                                },
-                                                color = when {
-                                                    selected -> Color.White
-                                                    !enabled -> primaryText.copy(alpha = 0.28f)
-                                                    isToday -> WeiboOrange
-                                                    else -> primaryText
-                                                }
-                                            )
-                                        }
-                                        if (showLunar && lunarDayLabel != null) {
-                                            Text(
-                                                text = lunarDayLabel,
-                                                fontSize = 9.sp,
-                                                lineHeight = 12.sp,
-                                                color = when {
-                                                    selected -> WeiboOrange
-                                                    !enabled -> secondaryText.copy(alpha = 0.5f)
-                                                    else -> secondaryText
-                                                },
-                                                maxLines = 1
-                                            )
+                                                Text(
+                                                    text = lunarLabel,
+                                                    fontSize = 9.sp,
+                                                    lineHeight = 12.sp,
+                                                    color = when {
+                                                        selected -> Color.White.copy(alpha = 0.92f)
+                                                        !enabled -> secondaryText.copy(alpha = 0.5f)
+                                                        else -> secondaryText
+                                                    },
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        } else {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(36.dp)
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        when {
+                                                            selected -> WeiboOrange
+                                                            isToday -> WeiboOrange.copy(alpha = 0.10f)
+                                                            else -> Color.Transparent
+                                                        }
+                                                    )
+                                                    .then(
+                                                        if (isToday && !selected) {
+                                                            Modifier.border(
+                                                                width = 1.dp,
+                                                                color = WeiboOrange.copy(alpha = 0.45f),
+                                                                shape = CircleShape
+                                                            )
+                                                        } else {
+                                                            Modifier
+                                                        }
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = day.toString(),
+                                                    fontSize = 14.sp,
+                                                    fontWeight = if (selected || isToday) {
+                                                        FontWeight.SemiBold
+                                                    } else {
+                                                        FontWeight.Normal
+                                                    },
+                                                    color = when {
+                                                        selected -> Color.White
+                                                        !enabled -> primaryText.copy(alpha = 0.28f)
+                                                        isToday -> WeiboOrange
+                                                        else -> primaryText
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }

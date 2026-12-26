@@ -41,6 +41,7 @@ import com.pocketweibo.ui.reminder.isReminderFireTimeValid
 import com.pocketweibo.ui.theme.Background
 import com.pocketweibo.ui.theme.GrayMiddle
 import com.pocketweibo.ui.theme.WeiboOrange
+import com.pocketweibo.ui.util.TopicTag
 import java.io.File
 
 @Composable
@@ -63,6 +64,8 @@ internal fun ComposeScreenLayout(
     onSelectIdentity: (Long) -> Unit,
     content: TextFieldValue,
     onContentChange: (TextFieldValue) -> Unit,
+    recentTopics: List<TopicTag>,
+    onSelectRecentTopic: (TopicTag) -> Unit,
     contentFocusRequester: FocusRequester,
     preparedImageFiles: List<File>,
     onRemoveImage: (File) -> Unit,
@@ -163,6 +166,11 @@ internal fun ComposeScreenLayout(
                         .padding(top = 4.dp)
                 )
             }
+
+            ComposeRecentTopicsBar(
+                topics = recentTopics,
+                onSelectTopic = onSelectRecentTopic
+            )
 
             ComposeActionBar(
                 onPickImage = onPickImage,

@@ -37,6 +37,8 @@ import com.pocketweibo.data.AnonymousIdentity
 import com.pocketweibo.data.media.PostAttachmentStorage
 import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.util.clipComposeText
+import com.pocketweibo.ui.util.deriveRecentHashtags
+import com.pocketweibo.ui.util.insertComposeHashtag
 import com.pocketweibo.ui.util.findActivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -80,6 +82,14 @@ fun ComposeScreen(
     val composeReminderAutoPublish by
         com.pocketweibo.data.prefs.UiPreferences.composeReminderAutoPublishFlow(app)
             .collectAsStateWithLifecycle(initialValue = true)
+    val allPosts by app.repository.allPosts.collectAsStateWithLifecycle(initialValue = emptyList())
+    val topicAliasRows by app.repository.topicAliases.collectAsStateWithLifecycle(initialValue = emptyList())
+    val recentTopics = remember(allPosts, topicAliasRows) {
+        deriveRecentHashtags(
+            posts = allPosts.map { it.createdAt to it.content },
+            aliases = topicAliasRows.associate { it.fromKey to it.toKey }
+        )
+    }
     val scope = rememberCoroutineScope()
     val prepMutex = remember { Mutex() }
     val contentFocusRequester = remember { FocusRequester() }
@@ -462,6 +472,12 @@ fun ComposeScreen(
             } else {
                 content = newValue
             }
+        },
+        recentTopics = recentTopics,
+        onSelectRecentTopic = { tag ->
+            content = insertComposeHashtag(content, tag.displayName)
+            lastContentEditedAt = SystemClock.elapsedRealtime()
+            runCatching { contentFocusRequester.requestFocus() }
         },
         contentFocusRequester = contentFocusRequester,
         preparedImageFiles = preparedImageFiles,

@@ -1,7 +1,7 @@
 package com.pocketweibo.ui.reminder
 
 import java.time.LocalDate
-import java.time.ZoneId
+import java.util.Locale
 
 /**
  * Chinese lunar calendar conversion, covering 1900–2100.
@@ -105,32 +105,48 @@ private fun monthDays(year: Int, month: Int): Int {
     return if ((lunarInfo[year - 1900] and bit) != 0) 30 else 29
 }
 
-/** Format lunar day: 1..30 → 初一..三十; 1 with leap month prefix → 闰X月. */
-internal fun lunarDayText(day: Int, isLeapMonth: Boolean): String {
-    if (isLeapMonth && day == 1) {
-        // leap month, first day label: 闰正月 / 闰二月 ... 闰腊月
-        val leapMonthNames = arrayOf(
-            "闰正月", "闰二月", "闰三月", "闰四月", "闰五月", "闰六月",
-            "闰七月", "闰八月", "闰九月", "闰十月", "闰冬月", "闰腊月"
-        )
-        return leapMonthNames[day - 1] // day is 1..12 but we assume day=1
-    }
-    val dayNames = arrayOf(
-        "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
-        "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
-        "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"
-    )
-    return dayNames[day - 1]
+private val LUNAR_DAY_NAMES = arrayOf(
+    "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+    "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+    "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"
+)
+
+private val LUNAR_MONTH_NAMES = arrayOf(
+    "正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "腊月"
+)
+
+private val LUNAR_MONTH_NAMES_TRADITIONAL = arrayOf(
+    "正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "臘月"
+)
+
+/** Format lunar month name: 1→正月 ... 12→腊月 (traditional: 臘月), with leap prefix 闰/閏. */
+internal fun lunarMonthText(month: Int, isLeap: Boolean, traditional: Boolean = false): String {
+    require(month in 1..12) { "lunar month out of range: $month" }
+    val names = if (traditional) LUNAR_MONTH_NAMES_TRADITIONAL else LUNAR_MONTH_NAMES
+    val prefix = if (isLeap) (if (traditional) "閏" else "闰") else ""
+    return "$prefix${names[month - 1]}"
 }
 
-/** Format lunar month name: 1→正月 2→二月 ... 10→十月 11→冬月 12→腊月; with leap prefix. */
-internal fun lunarMonthText(month: Int, isLeap: Boolean): String {
-    val monthNames = arrayOf(
-        "正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "腊月"
-    )
-    val prefix = if (isLeap) "闰" else ""
-    return "$prefix${monthNames[month - 1]}"
+/**
+ * Compact label under a solar day cell: lunar month name on the 1st day of a lunar month
+ * (so month transitions and leap months read naturally, e.g. 正月 / 闰二月), otherwise 初二..三十.
+ */
+internal fun lunarCellLabel(lunar: LunarDate, traditional: Boolean = false): String {
+    require(lunar.day in 1..30) { "lunar day out of range: ${lunar.day}" }
+    if (lunar.day == 1) return lunarMonthText(lunar.month, lunar.isLeapMonth, traditional)
+    return LUNAR_DAY_NAMES[lunar.day - 1]
 }
 
-/** Convert a LocalDate (Gregorian) to LunarDate. Returns null when outside 1900–2100. */
+/** True for Chinese UI locales (zh-CN / zh-TW / zh-HK ...). */
+internal fun isChineseLocale(locale: Locale?): Boolean =
+    locale?.language.equals("zh", ignoreCase = true)
+
+/** True for Traditional Chinese locales (zh-TW / zh-HK / zh-MO / zh-Hant). */
+internal fun isTraditionalChineseLocale(locale: Locale?): Boolean {
+    if (locale == null || !isChineseLocale(locale)) return false
+    if (locale.script.equals("Hant", ignoreCase = true)) return true
+    return locale.country.uppercase(Locale.ROOT) in setOf("TW", "HK", "MO")
+}
+
+/** Convert a LocalDate (Gregorian) to LunarDate. Returns null when outside 1900–2100 lunar years. */
 internal fun solarToLunarDate(date: LocalDate): LunarDate? = lunarDateForEpochDay(date.toEpochDay())

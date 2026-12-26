@@ -71,7 +71,7 @@ internal fun PostDetailBodyList(
                         onShareClick = { onShareClick(currentPost) },
                         onPostImageClick = { index -> onImageClick(index, currentPost) },
                         onCopyPost = { onCopyPost(currentPost) },
-                        commentCount = comments?.size ?: 0,
+                        commentCount = visibleComments.size,
                         onCopyAllComments = onCopyAllComments,
                         onExportPdf = onExportPdf,
                         onExportPng = onExportPng,
@@ -109,10 +109,7 @@ internal fun PostDetailBodyList(
                     // the section and carries the single chat-bubble symbol.
                     if (loadedComments.isNotEmpty()) {
                         item(key = "comments_header") {
-                            CommentsHeader(
-                                commentCount = visibleComments.size,
-                                hiddenCommentCount = hiddenComments.size
-                            )
+                            CommentsHeader(commentCount = loadedComments.size)
                         }
                         items(visibleComments, key = { "comment_${it.id}" }) { comment ->
                             CommentCard(

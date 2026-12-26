@@ -52,7 +52,9 @@ import com.pocketweibo.data.media.PostAttachmentStorage
 import com.pocketweibo.ui.components.PostImageFullscreenViewer
 import com.pocketweibo.ui.components.WeiboTitleBar
 import com.pocketweibo.ui.util.copyPlainToClipboard
+import com.pocketweibo.ui.util.formatPostAndCommentsForCopy
 import com.pocketweibo.ui.util.formatReminderFireToastTime
+import com.pocketweibo.ui.util.postOrCommentBodyForDisplay
 import com.pocketweibo.ui.util.identityDisplayName
 import com.pocketweibo.reminder.ReminderRepeatRule
 import com.pocketweibo.ui.reminder.isReminderFireTimeValid
@@ -388,21 +390,13 @@ fun PostDetailScreen(
             },
             onCopyAllComments = {
                 val voiceOnlyLabel = context.getString(R.string.comment_body_voice_only)
-                val text = visibleComments
+                val commentLines = visibleComments
                     .sortedBy { it.createdAt }
-                    .mapIndexed { index, c ->
-                        val line = com.pocketweibo.ui.util.postOrCommentBodyForDisplay(
-                            c.content,
-                            c.audioPath,
-                            voiceOnlyLabel
-                        ).trim()
-                        "${index + 1}. $line"
-                    }
-                    .joinToString(separator = "\n\n")
+                    .map { c -> postOrCommentBodyForDisplay(c.content, c.audioPath, voiceOnlyLabel) }
                 context.copyPlainToClipboard(
-                    label = context.getString(R.string.clipboard_label_all_comments),
-                    text = text,
-                    toast = context.getString(R.string.toast_all_comments_copied)
+                    label = context.getString(R.string.clipboard_label_post_and_comments),
+                    text = formatPostAndCommentsForCopy(post?.content.orEmpty(), commentLines),
+                    toast = context.getString(R.string.toast_post_and_comments_copied)
                 )
             },
             onExportPdf = { exportController.startExportPreview(PostExportFormat.PDF) },

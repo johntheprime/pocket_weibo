@@ -81,6 +81,7 @@ class UiConfigBackupCodecTest {
         ),
         languageCode = "en",
         calendarSyncEnabled = true,
+        lunarCalendarEnabled = true,
         diagnosticLogCapture = true,
         exportHeaderAppName = false,
         exportFooterAppName = true,
@@ -247,6 +248,7 @@ class UiConfigBackupCodecTest {
             decoded.composeReminderAutoPublish
         )
         assertEquals(current.calendarSyncEnabled, decoded.calendarSyncEnabled)
+        assertEquals(current.lunarCalendarEnabled, decoded.lunarCalendarEnabled)
         assertEquals(current.exportPngResolution, decoded.exportPngResolution)
         assertEquals(current.exportTimeFormat, decoded.exportTimeFormat)
         assertEquals(current.uiStyle.surface, decoded.uiStyle.surface)
