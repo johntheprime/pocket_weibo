@@ -136,6 +136,7 @@ internal fun PostDetailCard(
                     onDeleteRequested = { showDeleteConfirm = true },
                     onCopyPost = onCopyPost,
                     onCopyAllComments = onCopyAllComments,
+                    onScheduleReminder = { showRemindPicker = true },
                     onExportPdf = onExportPdf,
                     onExportPng = onExportPng,
                     onPrint = onPrint,
@@ -332,6 +333,7 @@ private fun PostMoreMenu(
     onDeleteRequested: () -> Unit,
     onCopyPost: () -> Unit,
     onCopyAllComments: () -> Unit,
+    onScheduleReminder: () -> Unit,
     onExportPdf: () -> Unit,
     onExportPng: () -> Unit,
     onPrint: () -> Unit,
@@ -360,6 +362,15 @@ private fun PostMoreMenu(
             maxWidth = if (compactMenu) 360.dp else 280.dp,
             horizontal = compactMenu,
         ) {
+            PocketMenuItem(
+                iconTextMode = menuStyle,
+                text = stringResource(R.string.post_detail_menu_remind),
+                icon = Icons.Default.Alarm,
+                onClick = {
+                    onExpandedChange(false)
+                    onScheduleReminder()
+                }
+            )
             PocketMenuItem(
                 iconTextMode = menuStyle,
                 text = stringResource(R.string.post_detail_menu_copy),
