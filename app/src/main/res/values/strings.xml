@@ -536,7 +536,7 @@
     <string name="post_detail_reminder_row_once">%1$s · 一次</string>
     <string name="post_detail_reminder_row_repeat">下次 %1$s · %2$s</string>
     <string name="comments_header">评论</string>
-    <string name="comments_copy_all">复制全部</string>
+    <string name="comments_copy_all">复制全部评论</string>
     <string name="comments_copy_all_cd">复制本条微博的全部评论正文到剪贴板（按时间从早到晚编号，不含作者与时间）</string>
     <string name="clipboard_label_all_comments">全部评论</string>
     <string name="toast_all_comments_copied">已全部复制评论</string>
@@ -869,6 +869,7 @@
     <string name="settings_surface_comment_title">评论卡片</string>
     <string name="settings_surface_comment_desc">详情页评论与评论面板的底色</string>
     <string name="comments_header_count_cd">%1$s，共 %2$d 条</string>
+    <string name="comments_header_count_hidden_cd">%1$s，显示 %2$d 条，隐藏 %3$d 条，共 %4$d 条</string>
     <string name="post_export_preview_format_png">PNG 长图</string>
     <string name="post_export_preview_format_pdf">PDF 文档</string>
     <string name="post_export_preview_live_hint">修改样式会立即刷新预览</string>

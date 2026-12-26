@@ -536,7 +536,7 @@
     <string name="post_detail_reminder_row_once">%1$s · Once</string>
     <string name="post_detail_reminder_row_repeat">Next %1$s · %2$s</string>
     <string name="comments_header">Comments</string>
-    <string name="comments_copy_all">Copy all</string>
+    <string name="comments_copy_all">Copy all comments</string>
     <string name="comments_copy_all_cd">Copy all comment bodies on this post to the clipboard (numbered from oldest to newest, without author or time)</string>
     <string name="clipboard_label_all_comments">All comments</string>
     <string name="toast_all_comments_copied">All comments copied</string>
@@ -869,6 +869,7 @@
     <string name="settings_surface_comment_title">Comment cards</string>
     <string name="settings_surface_comment_desc">Surface of detail comments and the comment panel</string>
     <string name="comments_header_count_cd">%1$s, %2$d total</string>
+    <string name="comments_header_count_hidden_cd">%1$s, showing %2$d, %3$d hidden, %4$d total</string>
     <string name="post_export_preview_format_png">PNG long image</string>
     <string name="post_export_preview_format_pdf">PDF document</string>
     <string name="post_export_preview_live_hint">Style changes refresh the preview instantly</string>

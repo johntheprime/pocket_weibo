@@ -65,9 +65,11 @@ internal fun CommentsSectionDivider() {
  * with the comment cards, with no underline (the short rule under the bubble read as a stray
  * artifact). Title modes keep the "Comments" label and a soft count pill. A zero count is never
  * rendered in any presentation mode.
+ * Hidden comments (F-069 fold): the visible count is shown as "visible / total" and the
+ * accessibility label spells out display, hidden and total counts.
  */
 @Composable
-internal fun CommentsHeader(commentCount: Int) {
+internal fun CommentsHeader(commentCount: Int, hiddenCommentCount: Int = 0) {
     val context = LocalContext.current
     val colors = PocketTheme.colors
     val headerMode = PocketTheme.style.postDetail.commentHeaderStyle
@@ -75,8 +77,21 @@ internal fun CommentsHeader(commentCount: Int) {
     val showTitle = headerMode != IconTextMode.ICON_ONLY
     val showIcon = headerMode != IconTextMode.TEXT_ONLY
     val hasComments = commentCount > 0
+    val totalCount = commentCount + hiddenCommentCount.coerceAtLeast(0)
+    val hasHidden = hiddenCommentCount > 0
+    val countText = if (hasHidden) "$commentCount / $totalCount" else commentCount.toString()
     val description = if (hasComments) {
-        context.getString(R.string.comments_header_count_cd, header, commentCount)
+        if (hasHidden) {
+            context.getString(
+                R.string.comments_header_count_hidden_cd,
+                header,
+                commentCount,
+                hiddenCommentCount,
+                totalCount
+            )
+        } else {
+            context.getString(R.string.comments_header_count_cd, header, commentCount)
+        }
     } else {
         header
     }
@@ -107,7 +122,7 @@ internal fun CommentsHeader(commentCount: Int) {
             if (hasComments) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = commentCount.toString(),
+                    text = countText,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = iconTint
@@ -137,7 +152,7 @@ internal fun CommentsHeader(commentCount: Int) {
                         color = colors.accentSoft
                     ) {
                         Text(
-                            text = commentCount.toString(),
+                            text = countText,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.accent,

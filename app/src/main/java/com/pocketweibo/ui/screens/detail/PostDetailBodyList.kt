@@ -109,7 +109,10 @@ internal fun PostDetailBodyList(
                     // the section and carries the single chat-bubble symbol.
                     if (loadedComments.isNotEmpty()) {
                         item(key = "comments_header") {
-                            CommentsHeader(commentCount = loadedComments.size)
+                            CommentsHeader(
+                                commentCount = visibleComments.size,
+                                hiddenCommentCount = hiddenComments.size
+                            )
                         }
                         items(visibleComments, key = { "comment_${it.id}" }) { comment ->
                             CommentCard(
