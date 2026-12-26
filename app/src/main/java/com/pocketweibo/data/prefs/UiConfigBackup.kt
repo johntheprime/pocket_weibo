@@ -28,6 +28,8 @@ data class UiConfigSnapshot(
     val shakeEveningMinute: Int = 0,
     val shakeMorningHour: Int = 9,
     val shakeMorningMinute: Int = 0,
+    // F-140: configurable quick reminder times (evening today / morning tomorrow).
+    val reminderQuickTimes: ReminderQuickTimes = ReminderQuickTimes.Default,
     val uiStyle: UiStyle = UiStyle.Default,
     // F-111: remaining app settings live in the same portable snapshot.
     val languageCode: String = "system",
@@ -73,6 +75,15 @@ object UiConfigBackupCodec {
                 put("morningMinute", snapshot.shakeMorningMinute.coerceIn(0, 59))
             }
         )
+        put(
+            "reminderQuickTimes",
+            JSONObject().apply {
+                put("eveningHour", snapshot.reminderQuickTimes.eveningHour.coerceIn(0, 23))
+                put("eveningMinute", snapshot.reminderQuickTimes.eveningMinute.coerceIn(0, 59))
+                put("morningHour", snapshot.reminderQuickTimes.morningHour.coerceIn(0, 23))
+                put("morningMinute", snapshot.reminderQuickTimes.morningMinute.coerceIn(0, 59))
+            }
+        )
         put("uiStyle", encodeStyle(snapshot.uiStyle))
         put("languageCode", normalizeLanguageCode(snapshot.languageCode))
         put("calendarSyncEnabled", snapshot.calendarSyncEnabled)
@@ -98,6 +109,7 @@ object UiConfigBackupCodec {
     fun decode(current: UiConfigSnapshot, json: JSONObject?): UiConfigSnapshot {
         if (json == null) return current
         val shake = json.optJSONObject("shakeReminder")
+        val quickTimes = json.optJSONObject("reminderQuickTimes")
         val style = json.optJSONObject("uiStyle")
         val export = json.optJSONObject("exportSettings")
         return UiConfigSnapshot(
@@ -135,6 +147,16 @@ object UiConfigBackupCodec {
                 ?: current.shakeMorningHour).coerceIn(0, 23),
             shakeMorningMinute = (shake?.intOr("morningMinute", current.shakeMorningMinute)
                 ?: current.shakeMorningMinute).coerceIn(0, 59),
+            reminderQuickTimes = ReminderQuickTimes(
+                eveningHour = (quickTimes?.intOr("eveningHour", current.reminderQuickTimes.eveningHour)
+                    ?: current.reminderQuickTimes.eveningHour).coerceIn(0, 23),
+                eveningMinute = (quickTimes?.intOr("eveningMinute", current.reminderQuickTimes.eveningMinute)
+                    ?: current.reminderQuickTimes.eveningMinute).coerceIn(0, 59),
+                morningHour = (quickTimes?.intOr("morningHour", current.reminderQuickTimes.morningHour)
+                    ?: current.reminderQuickTimes.morningHour).coerceIn(0, 23),
+                morningMinute = (quickTimes?.intOr("morningMinute", current.reminderQuickTimes.morningMinute)
+                    ?: current.reminderQuickTimes.morningMinute).coerceIn(0, 59),
+            ),
             uiStyle = decodeStyle(current.uiStyle, style),
             languageCode = json.stringOr("languageCode", current.languageCode)
                 ?.let(::normalizeLanguageCode) ?: current.languageCode,

@@ -162,6 +162,7 @@ fun MainScreen(
     val todoListState = rememberLazyListState()
     val meListState = rememberLazyListState()
     var pendingRemindersScrollSignal by remember { mutableStateOf(0) }
+    var pendingReminderScrollTargetId by remember { mutableStateOf<Long?>(null) }
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     val chromeStyle = com.pocketweibo.ui.theme.PocketTheme.style.chrome
     LaunchedEffect(chromeStyle.showPhotoTab, chromeStyle.showDiscoverTab) {
@@ -285,10 +286,11 @@ fun MainScreen(
         showTopicManage || identityDetailId != null || showIdentityList ||
         showIdentitySchedule || showExportSettings || showMeSettings || homeSearch.open)
 
-    /** Detail reminder card → Me tab, scrolled straight to the pending reminder section. */
-    fun openPendingReminders() {
+    /** Detail reminder row/card → Me tab, scrolled to the pending reminder list (and the clicked row). */
+    fun openPendingReminders(reminderId: Long?) {
         postDetailId = null
         selectedTab = MainTab.ME
+        pendingReminderScrollTargetId = reminderId
         pendingRemindersScrollSignal++
     }
 
@@ -508,6 +510,7 @@ fun MainScreen(
                             onOpenPost = { postId -> postDetailId = postId },
                             listState = meListState,
                             pendingReminderScrollSignal = pendingRemindersScrollSignal,
+                            pendingReminderScrollTargetId = pendingReminderScrollTargetId,
                             modifier = Modifier.padding(paddingValues)
                         )
                         MainTab.PLUS -> {}

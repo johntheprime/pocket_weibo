@@ -108,6 +108,18 @@ class ChineseLunarCalendarTest {
     }
 
     @Test
+    fun `next lunar month day finds next lunar new year`() {
+        val start = LocalDate.of(2026, 2, 17).toEpochDay()
+        val next = nextLunarMonthDayEpochDay(start, 1, 1, leapOnly = false)
+        assertEquals(LocalDate.of(2027, 2, 6).toEpochDay(), next)
+        // 29-day lunar month fallback: ask for day 30 of a month that only has 29 days.
+        val fallback = nextLunarMonthDayEpochDay(start, 1, 30, leapOnly = false)
+        val lunar = solarToLunarDate(LocalDate.ofEpochDay(fallback!!))!!
+        assertEquals(1, lunar.month)
+        assertTrue(lunar.day == 29 || lunar.day == 30)
+    }
+
+    @Test
     fun `cell labels show month name on day 1 and day name otherwise`() {
         assertEquals("正月", lunarCellLabel(LunarDate(2024, 1, 1, false)))
         assertEquals("初二", lunarCellLabel(LunarDate(2024, 1, 2, false)))

@@ -71,6 +71,7 @@ fun CommentBottomSheet(
     onDismiss: () -> Unit,
     onSendComment: (String, File?) -> Unit,
     onDeleteComment: (Long) -> Unit,
+    onJumpToPost: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -150,7 +151,8 @@ fun CommentBottomSheet(
         ) {
             CommentSheetHeader(
                 commentCount = comments?.size,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                onJumpToPost = onJumpToPost
             )
             Divider(thickness = 0.5.dp, color = commentSheetHairlineColor())
 

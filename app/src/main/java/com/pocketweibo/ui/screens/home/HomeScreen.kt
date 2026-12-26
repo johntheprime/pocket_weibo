@@ -267,11 +267,11 @@ fun HomeScreen(
         onScrollToLatestConsumed()
     }
 
-    // Pin the commented post to the top of the feed so the comment panel (half the screen)
-    // opens below it instead of covering it. Waits a frame so the panel's reserve spacer has been
-    // measured; without it the last posts cannot scroll all the way to the top of the list.
-    LaunchedEffect(showCommentSheet, selectedPostId) {
-        if (!showCommentSheet) return@LaunchedEffect
+    // F-140: opening comments no longer jumps the feed to the top. The comment sheet exposes a
+    // "View post" button that scrolls the commented post to the top without closing the sheet.
+    var commentJumpToPostSignal by remember { mutableStateOf(0) }
+    LaunchedEffect(commentJumpToPostSignal) {
+        if (commentJumpToPostSignal <= 0 || !showCommentSheet) return@LaunchedEffect
         val postId = selectedPostId ?: return@LaunchedEffect
         withFrameNanos { }
         withFrameNanos { }
@@ -383,7 +383,8 @@ fun HomeScreen(
                 },
                 onDeleteComment = { commentId ->
                     viewModel.deleteComment(commentId)
-                }
+                },
+                onJumpToPost = { commentJumpToPostSignal++ }
             )
         }
 

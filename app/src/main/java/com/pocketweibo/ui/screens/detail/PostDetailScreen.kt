@@ -79,7 +79,7 @@ fun PostDetailScreen(
     postId: Long,
     onBack: () -> Unit,
     onTopicClick: (String) -> Unit = {},
-    onOpenPendingReminders: () -> Unit = {},
+    onOpenPendingReminders: (Long?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // ... (Keep your ViewModel and State logic the same)
@@ -411,6 +411,14 @@ fun PostDetailScreen(
             onOpenExactAlarmSettings = openExactAlarmSettings,
             onOpenAppDetailsSettings = openAppDetailsSettings,
             onOpenPendingReminders = onOpenPendingReminders,
+            onCancelReminder = { reminderId ->
+                viewModel.cancelReminder(reminderId)
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.post_detail_reminder_cancelled),
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
             onWriteFirstComment = {
                 composerRequested = true
                 composerFocusSignal += 1

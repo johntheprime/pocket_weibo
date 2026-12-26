@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,6 +64,7 @@ import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.util.formatReminderFireAt
 import com.pocketweibo.ui.util.formatTimeUntilFire
 import com.pocketweibo.ui.util.reminderRepeatShortLabel
+import com.pocketweibo.ui.reminder.canCancelPendingReminderDirectly
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -74,6 +77,7 @@ fun MeScreen(
     onOpenPost: (Long) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     pendingReminderScrollSignal: Int = 0,
+    pendingReminderScrollTargetId: Long? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -104,14 +108,28 @@ fun MeScreen(
         identity.nationality.isNotEmpty() || identity.occupation.isNotEmpty() ||
             identity.famousWork.isNotEmpty()
     } == true
+    val pendingReminderListState = rememberLazyListState()
     var consumedPendingReminderScroll by remember { mutableStateOf(0) }
-    LaunchedEffect(pendingReminderScrollSignal, pendingReminders, hasIdentityInfo) {
+    LaunchedEffect(
+        pendingReminderScrollSignal,
+        pendingReminders,
+        hasIdentityInfo,
+        pendingReminderScrollTargetId
+    ) {
         if (pendingReminderScrollSignal > consumedPendingReminderScroll &&
             pendingReminders.isNotEmpty()
         ) {
             consumedPendingReminderScroll = pendingReminderScrollSignal
             // profile (0) → optional identity details → stats → reminders
             listState.animateScrollToItem(if (hasIdentityInfo) 3 else 2)
+            val targetId = pendingReminderScrollTargetId
+            if (targetId != null) {
+                val targetIndex = pendingReminders.indexOfFirst { it.reminderId == targetId }
+                if (targetIndex >= 0) {
+                    withFrameNanos { }
+                    pendingReminderListState.animateScrollToItem(targetIndex)
+                }
+            }
         }
     }
 
@@ -277,7 +295,6 @@ fun MeScreen(
                         color = SurfaceColor,
                         tonalElevation = 1.dp
                     ) {
-                        val scrollState = rememberScrollState()
                         Column(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                         ) {
@@ -305,13 +322,13 @@ fun MeScreen(
                                 modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)
                             )
                             val res = context.resources
-                            Column(
+                            LazyColumn(
+                                state = pendingReminderListState,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(max = reminderListMaxHeight)
-                                    .verticalScroll(scrollState)
                             ) {
-                                pendingReminders.forEach { row ->
+                                items(pendingReminders, key = { it.reminderId }) { row ->
                                     val fireStr = res.formatReminderFireAt(row.fireAtMillis)
                                     val untilStr = res.formatTimeUntilFire(row.fireAtMillis, nowMillis)
                                     val repeatShort = res.reminderRepeatShortLabel(row.repeatRule)
@@ -357,22 +374,49 @@ fun MeScreen(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                        }
-                                        IconButton(
-                                            onClick = {
-                                                scope.launch {
-                                                    app.repository.cancelReminderById(row.reminderId)
-                                                }
+                                            if (!canCancelPendingReminderDirectly(
+                                                    row.fireAtMillis,
+                                                    nowMillis
+                                                )
+                                            ) {
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.me_reminders_cancel_in_detail
+                                                    ),
+                                                    fontSize = 11.sp,
+                                                    color = GrayMiddle,
+                                                    modifier = Modifier.padding(top = 2.dp)
+                                                )
                                             }
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Close,
-                                                contentDescription = stringResource(R.string.me_reminders_cancel_cd),
-                                                tint = GrayMiddle
+                                        }
+                                        if (canCancelPendingReminderDirectly(
+                                                row.fireAtMillis,
+                                                nowMillis
                                             )
+                                        ) {
+                                            IconButton(
+                                                onClick = {
+                                                    scope.launch {
+                                                        app.repository.cancelReminderById(
+                                                            row.reminderId
+                                                        )
+                                                    }
+                                                }
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Close,
+                                                    contentDescription = stringResource(
+                                                        R.string.me_reminders_cancel_cd
+                                                    ),
+                                                    tint = GrayMiddle
+                                                )
+                                            }
                                         }
                                     }
-                                    Divider(thickness = 0.5.dp, color = GrayLight.copy(alpha = 0.4f))
+                                    Divider(
+                                        thickness = 0.5.dp,
+                                        color = GrayLight.copy(alpha = 0.4f)
+                                    )
                                 }
                             }
                         }

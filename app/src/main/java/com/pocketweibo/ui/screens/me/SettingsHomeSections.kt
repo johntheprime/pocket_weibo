@@ -129,8 +129,9 @@ internal fun SettingsHomeScreen(
                 onOpenDiscover = { onOpenPage(PAGE_DISCOVER) },
                 onOpenSurface = { onOpenPage(PAGE_SURFACE) },
                 onOpenPresets = { onOpenPage(PAGE_PRESETS) },
-                onOpenComposeBack = { onOpenPage(PAGE_COMPOSE_BACK) },
-                onOpenComposeReminder = { onOpenPage(PAGE_COMPOSE_REMINDER) },
+                onOpenComposeAdvanced = { onOpenPage(PAGE_COMPOSE_ADVANCED) },
+                onOpenReminderQuickTimes = { onOpenPage(PAGE_REMINDER_QUICK_TIMES) },
+                onOpenReminderCalendar = { onOpenPage(PAGE_REMINDER_CALENDAR) },
                 onOpenDiagnostic = { onOpenPage(PAGE_DIAGNOSTIC) }
             )
             AboutHomeSection()

@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -70,6 +71,20 @@ object ReminderQuickPresetStats {
     }
 
     private fun key(id: ReminderQuickPresetId) = intPreferencesKey("uses_${id.name}")
+
+    private val LAST_BEYOND_TODAY_FIRE_AT = longPreferencesKey("last_beyond_today_fire_at")
+
+    /** Remembers the latest scheduled reminder that falls after today for one-tap reuse. */
+    suspend fun recordLastBeyondTodayFireAt(context: Context, fireAtMillis: Long) {
+        context.applicationContext.reminderQuickPresetStore.edit { prefs ->
+            prefs[LAST_BEYOND_TODAY_FIRE_AT] = fireAtMillis
+        }
+    }
+
+    fun lastBeyondTodayFireAtFlow(context: Context): Flow<Long?> =
+        context.applicationContext.reminderQuickPresetStore.data.map { prefs ->
+            prefs[LAST_BEYOND_TODAY_FIRE_AT]?.takeIf { it > 0L }
+        }
 
     suspend fun recordUse(context: Context, id: ReminderQuickPresetId) {
         context.applicationContext.reminderQuickPresetStore.edit { prefs ->

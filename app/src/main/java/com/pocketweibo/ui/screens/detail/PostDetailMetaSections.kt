@@ -14,8 +14,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -127,7 +129,8 @@ internal fun PostTodoStatus(
 @Composable
 internal fun ReminderDetailsSection(
     reminders: List<PostReminderEntity>,
-    onOpenPendingReminders: () -> Unit
+    onOpenPendingReminders: (Long?) -> Unit,
+    onCancelReminder: (Long) -> Unit
 ) {
     val res = LocalContext.current.resources
     val primaryText = MaterialTheme.colorScheme.onSurface
@@ -141,7 +144,7 @@ internal fun ReminderDetailsSection(
                 shape = RoundedCornerShape(16.dp),
                 outline = WeiboOrange.copy(alpha = 0.22f)
             )
-            .clickable(onClick = onOpenPendingReminders)
+            .clickable { onOpenPendingReminders(null) }
             .semantics { contentDescription = res.getString(R.string.post_detail_reminder_section_cd) }
     ) {
         Column(
@@ -182,16 +185,38 @@ internal fun ReminderDetailsSection(
             reminders.forEach { reminder ->
                 val fireText = res.formatReminderFireAt(reminder.fireAtMillis)
                 val repeatText = res.reminderRepeatShortLabel(reminder.repeatRule)
-                Text(
-                    text = if (repeatText != null) {
-                        stringResource(R.string.post_detail_reminder_row_repeat, fireText, repeatText)
-                    } else {
-                        stringResource(R.string.post_detail_reminder_row_once, fireText)
-                    },
-                    fontSize = 13.sp,
-                    color = WeiboOrange,
-                    modifier = Modifier.padding(top = 8.dp, start = 24.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onOpenPendingReminders(reminder.id) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (repeatText != null) {
+                            stringResource(R.string.post_detail_reminder_row_repeat, fireText, repeatText)
+                        } else {
+                            stringResource(R.string.post_detail_reminder_row_once, fireText)
+                        },
+                        fontSize = 13.sp,
+                        color = WeiboOrange,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(top = 4.dp, start = 24.dp)
+                    )
+                    IconButton(
+                        onClick = { onCancelReminder(reminder.id) },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.post_detail_reminder_cancel_cd),
+                            tint = secondaryText,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
         }
     }

@@ -100,6 +100,42 @@ class ReminderDateTimeTest {
     }
 
     @Test
+    fun nextAtQuickTimeRollsToTomorrowWhenTodayAlreadyPast() {
+        val nowBefore = millis("2026-12-20T10:00:00Z")
+        assertEquals(
+            millis("2026-12-20T20:00:00Z"),
+            millisNextAt(20, 0, nowBefore, utc)
+        )
+        val nowAfter = millis("2026-12-20T21:00:00Z")
+        assertEquals(
+            millis("2026-12-21T20:00:00Z"),
+            millisNextAt(20, 0, nowAfter, utc)
+        )
+        assertEquals(
+            millis("2026-12-21T09:00:00Z"),
+            millisTomorrowAt(9, 0, nowBefore, utc)
+        )
+    }
+
+    @Test
+    fun pendingReminderCanBeCancelledDirectlyOnlyWithinThreeDays() {
+        val now = millis("2026-12-20T10:00:00Z")
+        assertTrue(canCancelPendingReminderDirectly(now + 60_000L, now))
+        assertTrue(
+            canCancelPendingReminderDirectly(
+                now + PENDING_REMINDER_DIRECT_CANCEL_WINDOW_MS,
+                now
+            )
+        )
+        assertFalse(
+            canCancelPendingReminderDirectly(
+                now + PENDING_REMINDER_DIRECT_CANCEL_WINDOW_MS + 1L,
+                now
+            )
+        )
+    }
+
+    @Test
     fun localDateExtractionMatchesZone() {
         val fireAt = ZonedDateTime.of(2026, 12, 20, 0, 15, 0, 0, utc).toInstant().toEpochMilli()
         assertEquals(LocalDate.of(2026, 12, 20), reminderLocalDate(fireAt, utc))

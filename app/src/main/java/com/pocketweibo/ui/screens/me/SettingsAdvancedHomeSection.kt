@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Tune
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketweibo.R
 import com.pocketweibo.data.prefs.ActionButtonStyle
+import com.pocketweibo.data.prefs.ReminderQuickTimes
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.data.prefs.UiStyle
 import com.pocketweibo.ui.settings.SettingsGroupCard
@@ -45,8 +47,9 @@ internal fun AdvancedHomeSection(
     onOpenDiscover: () -> Unit,
     onOpenSurface: () -> Unit,
     onOpenPresets: () -> Unit,
-    onOpenComposeBack: () -> Unit,
-    onOpenComposeReminder: () -> Unit,
+    onOpenComposeAdvanced: () -> Unit,
+    onOpenReminderQuickTimes: () -> Unit,
+    onOpenReminderCalendar: () -> Unit,
     onOpenDiagnostic: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -54,12 +57,14 @@ internal fun AdvancedHomeSection(
     val scope = rememberCoroutineScope()
     val uiStyle by UiPreferences.uiStyleFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = UiStyle.Default)
+    val composeRecentTopicsEnabled by UiPreferences.composeRecentTopicsEnabledFlow(appCtx)
+        .collectAsStateWithLifecycle(initialValue = false)
     val composeBack by UiPreferences.composeBackActionFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = UiPreferences.COMPOSE_BACK_DISCARD)
     val composeReminderAutoPublish by UiPreferences.composeReminderAutoPublishFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = true)
-    val composeRecentTopicsEnabled by UiPreferences.composeRecentTopicsEnabledFlow(appCtx)
-        .collectAsStateWithLifecycle(initialValue = false)
+    val reminderQuickTimes by UiPreferences.reminderQuickTimesFlow(appCtx)
+        .collectAsStateWithLifecycle(initialValue = ReminderQuickTimes.Default)
     val diagnosticOn by UiPreferences.diagnosticLogCaptureFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
     val defaultLunarCalendarEnabled = remember(context) {
@@ -74,7 +79,8 @@ internal fun AdvancedHomeSection(
         composeBack != UiPreferences.COMPOSE_BACK_DISCARD ||
         !composeReminderAutoPublish ||
         composeRecentTopicsEnabled ||
-        lunarCalendarEnabled != defaultLunarCalendarEnabled
+        lunarCalendarEnabled != defaultLunarCalendarEnabled ||
+        reminderQuickTimes != ReminderQuickTimes.Default
 
     SettingsSectionLabel(
         title = stringResource(R.string.settings_section_advanced),
@@ -90,13 +96,6 @@ internal fun AdvancedHomeSection(
                 R.string.settings_style_button_with_label
             } else {
                 R.string.settings_style_button_icon_only
-            }
-        )
-        val composeBackLabel = stringResource(
-            when (composeBack) {
-                UiPreferences.COMPOSE_BACK_ASK -> R.string.settings_compose_back_ask
-                UiPreferences.COMPOSE_BACK_SAVE_DRAFT -> R.string.settings_compose_back_save_draft
-                else -> R.string.settings_compose_back_discard
             }
         )
         SettingsGroupCard(
@@ -157,15 +156,32 @@ internal fun AdvancedHomeSection(
                     value = stringResource(discoverDensityLabelRes(uiStyle.discover.density)),
                     onClick = onOpenDiscover
                 ),
-                SettingsItem.Toggle(
-                    key = "lunar_calendar",
-                    title = stringResource(R.string.settings_lunar_calendar_toggle_title),
-                    summary = stringResource(R.string.settings_lunar_calendar_toggle_summary),
+                SettingsItem.Nav(
+                    key = "compose_advanced",
+                    title = stringResource(R.string.settings_compose_settings_title),
+                    summary = stringResource(R.string.settings_compose_settings_summary),
+                    icon = Icons.Default.Edit,
+                    onClick = onOpenComposeAdvanced
+                ),
+                SettingsItem.Nav(
+                    key = "reminder_quick_times",
+                    title = stringResource(R.string.settings_reminder_quick_times_title),
+                    summary = stringResource(R.string.settings_reminder_quick_times_summary),
+                    icon = Icons.Default.Schedule,
+                    value = "${formatLocalTime(context, reminderQuickTimes.eveningHour, reminderQuickTimes.eveningMinute)} · " +
+                        formatLocalTime(context, reminderQuickTimes.morningHour, reminderQuickTimes.morningMinute),
+                    onClick = onOpenReminderQuickTimes
+                ),
+                SettingsItem.Nav(
+                    key = "reminder_calendar",
+                    title = stringResource(R.string.settings_reminder_calendar_title),
+                    summary = stringResource(R.string.settings_reminder_calendar_summary),
                     icon = Icons.Default.DateRange,
-                    checked = lunarCalendarEnabled,
-                    onCheckedChange = { newValue ->
-                        scope.launch { UiPreferences.setLunarCalendarEnabled(appCtx, newValue) }
-                    }
+                    value = stringResource(
+                        if (lunarCalendarEnabled) R.string.settings_calendar_sync_state_on
+                        else R.string.settings_calendar_sync_state_off
+                    ),
+                    onClick = onOpenReminderCalendar
                 ),
                 SettingsItem.Nav(
                     key = "diagnostic",
@@ -176,42 +192,6 @@ internal fun AdvancedHomeSection(
                         else R.string.settings_calendar_sync_state_off
                     ),
                     onClick = onOpenDiagnostic
-                )
-            )
-        )
-        SettingsSectionLabel(stringResource(R.string.settings_advanced_compose_group))
-        SettingsGroupCard(
-            listOf(
-                SettingsItem.Nav(
-                    key = "compose_back",
-                    title = stringResource(R.string.settings_compose_section_title),
-                    icon = Icons.Default.Edit,
-                    value = composeBackLabel,
-                    onClick = onOpenComposeBack
-                ),
-                SettingsItem.Nav(
-                    key = "compose_reminder",
-                    title = stringResource(R.string.settings_compose_reminder_section_title),
-                    summary = stringResource(R.string.settings_compose_reminder_summary),
-                    icon = Icons.Default.Alarm,
-                    value = stringResource(
-                        if (composeReminderAutoPublish) {
-                            R.string.settings_compose_reminder_value_auto
-                        } else {
-                            R.string.settings_compose_reminder_value_manual
-                        }
-                    ),
-                    onClick = onOpenComposeReminder
-                ),
-                SettingsItem.Toggle(
-                    key = "compose_recent_topics",
-                    title = stringResource(R.string.settings_compose_recent_topics_toggle_title),
-                    summary = stringResource(R.string.settings_compose_recent_topics_toggle_summary),
-                    icon = Icons.Default.Tag,
-                    checked = composeRecentTopicsEnabled,
-                    onCheckedChange = { newValue ->
-                        scope.launch { UiPreferences.setComposeRecentTopicsEnabled(appCtx, newValue) }
-                    }
                 )
             )
         )
@@ -232,6 +212,7 @@ internal fun AdvancedHomeSection(
                             )
                             UiPreferences.setComposeReminderAutoPublish(appCtx, true)
                             UiPreferences.setComposeRecentTopicsEnabled(appCtx, false)
+                            UiPreferences.setReminderQuickTimes(appCtx, ReminderQuickTimes.Default)
                             UiPreferences.setLunarCalendarEnabled(
                                 appCtx,
                                 UiPreferences.defaultLunarCalendarEnabled(appCtx)

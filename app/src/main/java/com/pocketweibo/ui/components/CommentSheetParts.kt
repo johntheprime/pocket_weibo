@@ -77,7 +77,8 @@ internal fun commentSheetHairlineColor(): Color = PocketTheme.colors.divider.cop
 internal fun CommentSheetHeader(
     /** `null` while comments are loading: no count pill until the real count is known. */
     commentCount: Int?,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onJumpToPost: (() -> Unit)? = null
 ) {
     val primaryText = MaterialTheme.colorScheme.onSurface
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
@@ -111,6 +112,21 @@ internal fun CommentSheetHeader(
             }
         }
         Spacer(modifier = Modifier.weight(1f))
+        if (onJumpToPost != null) {
+            TextButton(
+                onClick = onJumpToPost,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.comment_sheet_jump_to_post),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = WeiboOrange,
+                    maxLines = 1
+                )
+            }
+            Spacer(modifier = Modifier.width(4.dp))
+        }
         IconButton(
             onClick = onDismiss,
             modifier = Modifier

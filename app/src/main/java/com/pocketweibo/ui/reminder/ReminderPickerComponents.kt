@@ -396,6 +396,8 @@ internal fun repeatLabelRes(rule: String): Int = when (rule) {
     ReminderRepeatRule.WORKDAYS -> R.string.reminder_repeat_workdays
     ReminderRepeatRule.WEEKLY -> R.string.reminder_repeat_weekly
     ReminderRepeatRule.MONTHLY -> R.string.reminder_repeat_monthly
+    ReminderRepeatRule.YEARLY -> R.string.reminder_repeat_yearly
+    ReminderRepeatRule.LUNAR_YEARLY -> R.string.reminder_repeat_lunar_yearly
     else -> R.string.reminder_repeat_once
 }
 

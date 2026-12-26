@@ -1,6 +1,5 @@
 package com.pocketweibo.ui.reminder
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,14 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Divider
@@ -51,8 +46,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,7 +56,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.R
-import com.pocketweibo.ui.components.PocketTimePickerDialog
 import com.pocketweibo.ui.components.WeiboTitleBar
 import com.pocketweibo.ui.theme.WeiboOrange
 import kotlinx.coroutines.delay
@@ -72,8 +64,8 @@ import java.time.ZoneId
 import java.time.temporal.WeekFields
 
 /**
- * Unified custom reminder date & time picker: quick day chips, a month calendar, a tappable
- * clock time and one confirm action. Replaces the old two-step system date → time dialogs.
+ * Unified custom reminder date & time picker: month calendar (with month/year jump), quick day
+ * chips below the calendar, an inline hour/minute stepper at the bottom and one confirm action.
  */
 @Composable
 internal fun ReminderDateTimePickerDialog(
@@ -100,7 +92,7 @@ internal fun ReminderDateTimePickerDialog(
     var displayedMonthIndex by rememberSaveable {
         mutableIntStateOf(initialLocal.year * 12 + initialLocal.monthValue - 1)
     }
-    var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    var showMonthYearPicker by rememberSaveable { mutableStateOf(false) }
     /** F-135: lunar dates under the calendar days; defaults ON for Chinese UI languages. */
     val lunarEnabledFlow = remember(context) { UiPreferences.lunarCalendarEnabledFlow(context) }
     val showLunar by lunarEnabledFlow.collectAsStateWithLifecycle(
@@ -133,12 +125,9 @@ internal fun ReminderDateTimePickerDialog(
     val selectedDateLabel = remember(context, selectedDate, selectedMillis, today.year) {
         formatReminderDate(context, selectedMillis, includeYear = selectedDate.year != today.year)
     }
-    val timeText = formatReminderClock(context, hour, minute)
-    val timeCd = stringResource(R.string.reminder_datetime_time_cd, timeText)
 
     val primaryText = MaterialTheme.colorScheme.onSurface
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-    val cardShape = RoundedCornerShape(18.dp)
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -179,7 +168,22 @@ internal fun ReminderDateTimePickerDialog(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Quick days
+                    ReminderMonthCalendar(
+                        canGoPrevMonth = canGoPrevMonth,
+                        monthTitle = monthTitle,
+                        weekdayHeaders = weekdayHeaders,
+                        cells = cells,
+                        todayEpochDay = todayEpochDay,
+                        todayYear = today.year,
+                        selectedEpochDay = selectedEpochDay,
+                        onPrevMonth = { displayedMonthIndex -= 1 },
+                        onNextMonth = { displayedMonthIndex += 1 },
+                        onSelectEpochDay = { selectedEpochDay = it },
+                        showLunar = showLunar,
+                        onMonthTitleClick = { showMonthYearPicker = true }
+                    )
+
+                    // Quick days sit right below the calendar, close to the bottom actions.
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -204,81 +208,13 @@ internal fun ReminderDateTimePickerDialog(
                         }
                     }
 
-                    ReminderMonthCalendar(
-                        canGoPrevMonth = canGoPrevMonth,
-                        monthTitle = monthTitle,
-                        weekdayHeaders = weekdayHeaders,
-                        cells = cells,
-                        todayEpochDay = todayEpochDay,
-                        todayYear = today.year,
-                        selectedEpochDay = selectedEpochDay,
-                        onPrevMonth = { displayedMonthIndex -= 1 },
-                        onNextMonth = { displayedMonthIndex += 1 },
-                        onSelectEpochDay = { selectedEpochDay = it },
-                        showLunar = showLunar
+                    // Inline time stepper at the bottom (no secondary popup).
+                    ReminderInlineTimeSelector(
+                        hour = hour,
+                        minute = minute,
+                        onHourChange = { hour = it },
+                        onMinuteChange = { minute = it }
                     )
-
-                    // Time card
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(cardShape)
-                            .clickable { showTimePicker = true }
-                            .semantics { contentDescription = timeCd },
-                        shape = cardShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.reminder_datetime_time_label),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = secondaryText
-                                )
-                                Text(
-                                    text = timeText,
-                                    fontSize = 38.sp,
-                                    lineHeight = 44.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = primaryText,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(top = 2.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.size(8.dp))
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(WeiboOrange.copy(alpha = 0.12f))
-                                    .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = null,
-                                    tint = WeiboOrange,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(modifier = Modifier.size(4.dp))
-                                Text(
-                                    text = stringResource(R.string.schedule_time_change),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = WeiboOrange
-                                )
-                            }
-                        }
-                    }
 
                     Row(
                         modifier = Modifier
@@ -344,17 +280,23 @@ internal fun ReminderDateTimePickerDialog(
         }
     }
 
-    if (showTimePicker) {
-        PocketTimePickerDialog(
-            title = stringResource(R.string.remind_selection_pick_time),
-            initialHour = hour,
-            initialMinute = minute,
-            confirmLabel = stringResource(R.string.schedule_time_confirm),
-            onDismissRequest = { showTimePicker = false },
-            onConfirm = { newHour, newMinute ->
-                hour = newHour
-                minute = newMinute
-                showTimePicker = false
+    if (showMonthYearPicker) {
+        ReminderMonthYearPickerDialog(
+            initialYear = displayedYear,
+            initialMonth = displayedMonth,
+            minYear = today.year,
+            minMonth = today.monthValue,
+            onDismiss = { showMonthYearPicker = false },
+            onSelect = { year, month ->
+                displayedMonthIndex = year * 12 + month - 1
+                // Jumping to the current month keeps today; remote months start on day 1.
+                val targetDate = if (year == today.year && month == today.monthValue) {
+                    today
+                } else {
+                    LocalDate.of(year, month, 1)
+                }
+                selectedEpochDay = targetDate.toEpochDay()
+                showMonthYearPicker = false
             }
         )
     }

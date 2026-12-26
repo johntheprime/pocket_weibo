@@ -45,7 +45,8 @@ internal fun PostDetailBodyList(
     onScheduleReminderAt: (Long, String, String?) -> Unit,
     onOpenExactAlarmSettings: () -> Unit,
     onOpenAppDetailsSettings: () -> Unit,
-    onOpenPendingReminders: () -> Unit,
+    onOpenPendingReminders: (Long?) -> Unit,
+    onCancelReminder: (Long) -> Unit,
     onWriteFirstComment: () -> Unit,
     onHideComment: (CommentWithIdentity) -> Unit,
     onToggleHiddenExpanded: () -> Unit,
@@ -87,7 +88,8 @@ internal fun PostDetailBodyList(
                     if (reminders.isNotEmpty()) {
                         ReminderDetailsSection(
                             reminders = reminders,
-                            onOpenPendingReminders = onOpenPendingReminders
+                            onOpenPendingReminders = onOpenPendingReminders,
+                            onCancelReminder = onCancelReminder
                         )
                     }
                 }

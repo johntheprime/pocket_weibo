@@ -10,6 +10,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import com.pocketweibo.ui.reminder.solarToLunarDate
 
 class ReminderRepeatRuleTest {
 
@@ -76,12 +77,43 @@ class ReminderRepeatRuleTest {
     }
 
     @Test
+    fun yearly_advancesSameMonthDayNextYear() {
+        val zone = ZoneId.of("Asia/Shanghai")
+        val base = ZonedDateTime.of(2026, 6, 15, 14, 30, 0, 0, zone).toInstant().toEpochMilli()
+        val next = ReminderRepeatRule.computeNextFireAfter(base, ReminderRepeatRule.YEARLY)!!
+        val z1 = ZonedDateTime.ofInstant(Instant.ofEpochMilli(next), zone)
+        assertEquals(LocalDate.of(2027, 6, 15), z1.toLocalDate())
+        assertEquals(14, z1.hour)
+        assertEquals(30, z1.minute)
+    }
+
+    @Test
+    fun lunarYearly_advancesByLunarYearNotFixed365Days() {
+        val zone = ZoneId.of("Asia/Shanghai")
+        // 2026-02-17 is lunar new year (2026 lunar 1/1); 2027 lunar new year is 2027-02-06.
+        val baseDate = LocalDate.of(2026, 2, 17)
+        val base = ZonedDateTime.of(baseDate.atTime(10, 0), zone).toInstant().toEpochMilli()
+        val next = ReminderRepeatRule.computeNextFireAfter(base, ReminderRepeatRule.LUNAR_YEARLY)!!
+        val z1 = ZonedDateTime.ofInstant(Instant.ofEpochMilli(next), zone)
+        val lunar = solarToLunarDate(z1.toLocalDate())!!
+        assertEquals(LocalDate.of(2027, 2, 6), z1.toLocalDate())
+        assertEquals(1, lunar.month)
+        assertEquals(1, lunar.day)
+        assertEquals(false, lunar.isLeapMonth)
+        assertEquals(10, z1.hour)
+        // 2026 lunar year is 354 days, not a naive 365-day offset.
+        assertEquals(354L, z1.toLocalDate().toEpochDay() - baseDate.toEpochDay())
+    }
+
+    @Test
     fun calendarRrule_matchesRepeatRules() {
         assertNull(ReminderRepeatRule.toCalendarRrule(ReminderRepeatRule.NONE))
         assertNull(ReminderRepeatRule.toCalendarRrule("UNKNOWN"))
         assertEquals("FREQ=DAILY", ReminderRepeatRule.toCalendarRrule(ReminderRepeatRule.DAILY))
         assertEquals("FREQ=WEEKLY", ReminderRepeatRule.toCalendarRrule(ReminderRepeatRule.WEEKLY))
         assertEquals("FREQ=MONTHLY", ReminderRepeatRule.toCalendarRrule(ReminderRepeatRule.MONTHLY))
+        assertEquals("FREQ=YEARLY", ReminderRepeatRule.toCalendarRrule(ReminderRepeatRule.YEARLY))
+        assertNull(ReminderRepeatRule.toCalendarRrule(ReminderRepeatRule.LUNAR_YEARLY))
         assertEquals(
             "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR",
             ReminderRepeatRule.toCalendarRrule(ReminderRepeatRule.WORKDAYS)

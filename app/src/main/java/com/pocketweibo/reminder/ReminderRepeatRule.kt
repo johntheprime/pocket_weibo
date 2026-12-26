@@ -1,7 +1,10 @@
 package com.pocketweibo.reminder
 
+import com.pocketweibo.ui.reminder.nextLunarMonthDayEpochDay
+import com.pocketweibo.ui.reminder.solarToLunarDate
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -15,18 +18,26 @@ object ReminderRepeatRule {
     const val MONTHLY = "MONTHLY"
     /** Next fire on the next calendar weekday (Mon–Fri) at the same local time. */
     const val WORKDAYS = "WORKDAYS"
+    /** Same Gregorian month/day next year. */
+    const val YEARLY = "YEARLY"
+    /** Same Chinese lunar month/day next lunar year (not a fixed 365-day offset). */
+    const val LUNAR_YEARLY = "LUNAR_YEARLY"
 
-    fun isRepeating(rule: String): Boolean =
-        rule != NONE && rule in setOf(DAILY, WEEKLY, MONTHLY, WORKDAYS)
+    private val REPEATING_RULES = setOf(DAILY, WEEKLY, MONTHLY, WORKDAYS, YEARLY, LUNAR_YEARLY)
+
+    fun isRepeating(rule: String): Boolean = rule in REPEATING_RULES
 
     /**
      * RFC 5545 RRULE for a system calendar event, or `null` for a one-shot reminder.
      * The event start time carries the local clock time, so no BYHOUR/BYMINUTE is needed.
+     * Lunar-yearly recurrence cannot be expressed as a Gregorian RRULE, so it stays one-shot
+     * in the system calendar (the app still repeats it internally).
      */
     fun toCalendarRrule(rule: String): String? = when (rule) {
         DAILY -> "FREQ=DAILY"
         WEEKLY -> "FREQ=WEEKLY"
         MONTHLY -> "FREQ=MONTHLY"
+        YEARLY -> "FREQ=YEARLY"
         WORKDAYS -> "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"
         else -> null
     }
@@ -36,10 +47,12 @@ object ReminderRepeatRule {
         if (!isRepeating(rule)) return null
         val zone = ZoneId.systemDefault()
         val zdt = ZonedDateTime.ofInstant(Instant.ofEpochMilli(lastFireAtMillis), zone)
+        if (rule == LUNAR_YEARLY) return computeNextLunarYearlyAfter(zdt, zone)
         val next = when (rule) {
             DAILY -> zdt.plusDays(1)
             WEEKLY -> zdt.plusWeeks(1)
             MONTHLY -> zdt.plusMonths(1)
+            YEARLY -> zdt.plusYears(1)
             WORKDAYS -> {
                 var n = zdt.plusDays(1)
                 while (n.dayOfWeek == DayOfWeek.SATURDAY || n.dayOfWeek == DayOfWeek.SUNDAY) {
@@ -50,6 +63,22 @@ object ReminderRepeatRule {
             else -> return null
         }
         return next.toInstant().toEpochMilli()
+    }
+
+    private fun computeNextLunarYearlyAfter(zdt: ZonedDateTime, zone: ZoneId): Long? {
+        val startEpochDay = zdt.toLocalDate().toEpochDay()
+        val lunar = solarToLunarDate(zdt.toLocalDate()) ?: return null
+        val nextEpochDay = if (lunar.isLeapMonth) {
+            nextLunarMonthDayEpochDay(startEpochDay, lunar.month, lunar.day, leapOnly = true)
+                ?: nextLunarMonthDayEpochDay(startEpochDay, lunar.month, lunar.day, leapOnly = false)
+        } else {
+            nextLunarMonthDayEpochDay(startEpochDay, lunar.month, lunar.day, leapOnly = false)
+        } ?: return null
+        return LocalDate.ofEpochDay(nextEpochDay)
+            .atTime(zdt.toLocalTime())
+            .atZone(zone)
+            .toInstant()
+            .toEpochMilli()
     }
 
     /**

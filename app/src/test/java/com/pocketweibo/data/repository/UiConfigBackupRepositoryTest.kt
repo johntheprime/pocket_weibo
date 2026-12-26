@@ -13,6 +13,7 @@ import com.pocketweibo.data.prefs.DiscoverDensity
 import com.pocketweibo.data.prefs.DiscoverStyle
 import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.data.prefs.PostDetailStyle
+import com.pocketweibo.data.prefs.ReminderQuickTimes
 import com.pocketweibo.data.prefs.RemindActionPosition
 import com.pocketweibo.data.prefs.HomeTitleMode
 import com.pocketweibo.data.prefs.SurfaceStyle
@@ -123,6 +124,7 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.setComposeBackAction(ctx, UiPreferences.COMPOSE_BACK_ASK)
         UiPreferences.setComposeReminderAutoPublish(ctx, false)
         UiPreferences.setComposeRecentTopicsEnabled(ctx, true)
+        UiPreferences.setReminderQuickTimes(ctx, ReminderQuickTimes(21, 40, 6, 25))
         UiPreferences.setShakeReminderEvening(ctx, 21, 30)
         UiPreferences.setShakeReminderMorning(ctx, 7, 15)
         UiPreferences.setUiStyle(ctx, customStyle)
@@ -143,6 +145,10 @@ class UiConfigBackupRepositoryTest {
         assertEquals("dark", prefsJson.getString("appearanceMode"))
         assertFalse(prefsJson.getBoolean("composeReminderAutoPublish"))
         assertTrue(prefsJson.getBoolean("composeRecentTopicsEnabled"))
+        assertEquals(
+            21,
+            prefsJson.getJSONObject("reminderQuickTimes").getInt("eveningHour")
+        )
         assertEquals("label", prefsJson.getJSONObject("uiStyle").getJSONObject("chrome")
             .getString("tabBarItemStyle"))
         assertEquals("1620", prefsJson.getJSONObject("exportSettings").getString("pngResolution"))
@@ -164,6 +170,7 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.setAppearanceMode(ctx, AppearanceMode.LIGHT)
         UiPreferences.setComposeReminderAutoPublish(ctx, false)
         UiPreferences.setComposeRecentTopicsEnabled(ctx, true)
+        UiPreferences.setReminderQuickTimes(ctx, ReminderQuickTimes(22, 5, 8, 45))
         UiPreferences.setUiStyle(ctx, customStyle)
         val expected = UiPreferences.readUiConfig(ctx)
 
@@ -184,6 +191,15 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.setComposeRecentTopicsEnabled(ctx, true)
         assertTrue(UiPreferences.isComposeRecentTopicsEnabled(ctx))
         assertTrue(UiPreferences.readUiConfig(ctx).composeRecentTopicsEnabled)
+    }
+
+    @Test
+    fun reminderQuickTimesDefaultsAndCustomizationRoundTrip() = runBlocking {
+        assertEquals(ReminderQuickTimes(20, 0, 9, 0), UiConfigSnapshot.Default.reminderQuickTimes)
+        assertEquals(ReminderQuickTimes(20, 0, 9, 0), UiPreferences.getReminderQuickTimes(ctx))
+        UiPreferences.setReminderQuickEveningTime(ctx, 21, 30)
+        UiPreferences.setReminderQuickMorningTime(ctx, 7, 15)
+        assertEquals(ReminderQuickTimes(21, 30, 7, 15), UiPreferences.getReminderQuickTimes(ctx))
     }
 
     @Test

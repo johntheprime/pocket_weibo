@@ -150,3 +150,37 @@ internal fun isTraditionalChineseLocale(locale: Locale?): Boolean {
 
 /** Convert a LocalDate (Gregorian) to LunarDate. Returns null when outside 1900–2100 lunar years. */
 internal fun solarToLunarDate(date: LocalDate): LunarDate? = lunarDateForEpochDay(date.toEpochDay())
+
+/**
+ * Finds the next solar epoch day strictly after [startEpochDayExclusive] whose lunar date has the
+ * given [month] and [day]. When that lunar month has fewer days (e.g. 29 vs day 30), falls back to
+ * the last day of that month. [leapOnly] true matches only a leap month, false only a regular
+ * month, null matches either; callers can retry with a looser preference when no leap month exists.
+ */
+internal fun nextLunarMonthDayEpochDay(
+    startEpochDayExclusive: Long,
+    month: Int,
+    day: Int,
+    leapOnly: Boolean?
+): Long? {
+    if (month !in 1..12 || day !in 1..30) return null
+    var prevEpoch = startEpochDayExclusive
+    var prevLunar = solarToLunarDate(LocalDate.ofEpochDay(prevEpoch))
+    for (offset in 1..800) {
+        val epoch = startEpochDayExclusive + offset
+        val lunar = solarToLunarDate(LocalDate.ofEpochDay(epoch)) ?: return null
+        val prevMatches = prevLunar != null && prevLunar.month == month &&
+            (leapOnly == null || prevLunar.isLeapMonth == leapOnly)
+        // New lunar month starts (day resets to 1): if the previous month was the target and
+        // had fewer days than requested, use its last day.
+        if (prevMatches && lunar.day == 1 && prevLunar!!.day < day) return prevEpoch
+        if (lunar.month == month && lunar.day == day &&
+            (leapOnly == null || lunar.isLeapMonth == leapOnly)
+        ) {
+            return epoch
+        }
+        prevEpoch = epoch
+        prevLunar = lunar
+    }
+    return null
+}

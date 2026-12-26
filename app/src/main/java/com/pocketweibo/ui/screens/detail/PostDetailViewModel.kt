@@ -134,6 +134,13 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
         super.onCleared()
     }
 
+    /** F-140: cancel one reminder of the open post directly from the detail reminder rows. */
+    fun cancelReminder(reminderId: Long) {
+        viewModelScope.launch {
+            repository.cancelReminderById(reminderId)
+        }
+    }
+
     fun deletePost(onDeleted: () -> Unit) {
         viewModelScope.launch {
             val entity: PostEntity = repository.getPostEntityById(activePostId) ?: return@launch

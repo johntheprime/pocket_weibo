@@ -1,10 +1,5 @@
 package com.pocketweibo.ui.reminder
 
-import android.app.AlarmManager
-import android.content.Context
-import android.os.Build
-import android.os.PowerManager
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,15 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.BatteryStd
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
@@ -66,42 +56,21 @@ import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.R
 import com.pocketweibo.data.prefs.ReminderQuickPresetId
 import com.pocketweibo.data.prefs.ReminderQuickPresetStats
+import com.pocketweibo.data.prefs.ReminderQuickTimes
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.reminder.PostReminderCalendarSync
 import com.pocketweibo.reminder.ReminderRepeatRule
 import com.pocketweibo.ui.theme.WeiboOrange
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.Calendar
-
-internal fun millisTomorrowAt(hour: Int, minute: Int): Long {
-    val cal = Calendar.getInstance()
-    cal.add(Calendar.DAY_OF_MONTH, 1)
-    cal.set(Calendar.HOUR_OF_DAY, hour)
-    cal.set(Calendar.MINUTE, minute)
-    cal.set(Calendar.SECOND, 0)
-    cal.set(Calendar.MILLISECOND, 0)
-    return cal.timeInMillis
-}
-
-/** Next local 20:00: today if still in the future (with a short buffer), otherwise tomorrow 20:00. */
-internal fun millisNextTodayOrTomorrowAt20(): Long {
-    val minFuture = System.currentTimeMillis() + REMINDER_MIN_LEAD_MS
-    val cal = Calendar.getInstance()
-    cal.set(Calendar.HOUR_OF_DAY, 20)
-    cal.set(Calendar.MINUTE, 0)
-    cal.set(Calendar.SECOND, 0)
-    cal.set(Calendar.MILLISECOND, 0)
-    if (cal.timeInMillis <= minFuture) {
-        cal.add(Calendar.DAY_OF_MONTH, 1)
-    }
-    return cal.timeInMillis
-}
 
 /**
  * Shared reminder scheduling sheet used from the home feed, post detail and composer.
- * Quick presets are two-tap-free actions, repeat is always visible, custom date & time opens a
- * single unified calendar/clock picker, and setup hints live behind a collapsible help row.
+ * Quick presets are compact chips; the two absolute quick times come from Advanced settings;
+ * repeat shows Once/Daily first and hides the rest behind "More repeat"; custom date & time opens
+ * the full-screen calendar picker with inline time controls.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,18 +91,28 @@ fun ReminderPickerDialog(
     val quickBar by ReminderQuickPresetStats.barStateFlow(appContext).collectAsStateWithLifecycle(
         initialValue = ReminderQuickPresetStats.defaultBarState()
     )
+    val quickTimes by UiPreferences.reminderQuickTimesFlow(appContext)
+        .collectAsStateWithLifecycle(initialValue = ReminderQuickTimes.Default)
+    val lastBeyondTodayFireAt by ReminderQuickPresetStats.lastBeyondTodayFireAtFlow(appContext)
+        .collectAsStateWithLifecycle(initialValue = null)
 
+    val hiddenRepeatRules = remember {
+        listOf(
+            ReminderRepeatRule.WORKDAYS,
+            ReminderRepeatRule.WEEKLY,
+            ReminderRepeatRule.MONTHLY,
+            ReminderRepeatRule.YEARLY,
+            ReminderRepeatRule.LUNAR_YEARLY
+        )
+    }
     var repeatRule by rememberSaveable {
         mutableStateOf(
             initialRepeatRule.takeIf {
-                it == ReminderRepeatRule.NONE ||
-                    it == ReminderRepeatRule.DAILY ||
-                    it == ReminderRepeatRule.WORKDAYS ||
-                    it == ReminderRepeatRule.WEEKLY ||
-                    it == ReminderRepeatRule.MONTHLY
+                it == ReminderRepeatRule.NONE || ReminderRepeatRule.isRepeating(it)
             } ?: ReminderRepeatRule.NONE
         )
     }
+    var repeatExpanded by rememberSaveable { mutableStateOf(false) }
     var showDateTimePicker by rememberSaveable { mutableStateOf(false) }
     var customPickerInitialFireAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var showHelp by rememberSaveable { mutableStateOf(false) }
@@ -163,7 +142,44 @@ fun ReminderPickerDialog(
     val repeatLabel = stringResource(repeatLabelRes(repeatRule))
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 
+    val now = System.currentTimeMillis()
+    val eveningFireAt = millisNextAt(quickTimes.eveningHour, quickTimes.eveningMinute, now)
+    val eveningIsToday = reminderLocalDate(eveningFireAt).toEpochDay() == reminderLocalDate(now).toEpochDay()
+    val eveningLabel = stringResource(
+        if (eveningIsToday) R.string.reminder_quick_chip_today else R.string.reminder_quick_chip_tomorrow,
+        formatReminderClock(context, quickTimes.eveningHour, quickTimes.eveningMinute)
+    )
+    val morningFireAt = millisTomorrowAt(quickTimes.morningHour, quickTimes.morningMinute, now)
+    val morningLabel = stringResource(
+        R.string.reminder_quick_chip_tomorrow,
+        formatReminderClock(context, quickTimes.morningHour, quickTimes.morningMinute)
+    )
+    val lastBeyondTodayFireAtValid = lastBeyondTodayFireAt?.takeIf { fireAt ->
+        fireAt > now &&
+            reminderLocalDate(fireAt) > reminderLocalDate(now) &&
+            fireAt != eveningFireAt &&
+            fireAt != morningFireAt
+    }
+    val lastBeyondTodayLabel = lastBeyondTodayFireAtValid?.let { fireAt ->
+        val zdt = Instant.ofEpochMilli(fireAt).atZone(ZoneId.systemDefault())
+        val datePart = formatReminderDate(
+            context,
+            fireAt,
+            includeYear = reminderLocalDate(fireAt).year != reminderLocalDate(now).year
+        )
+        stringResource(
+            R.string.reminder_quick_chip_last,
+            "$datePart ${formatReminderClock(context, zdt.hour, zdt.minute)}"
+        )
+    }
+
     fun dismissThenSchedule(fireAtMillis: Long, rule: String) {
+        val currentMillis = System.currentTimeMillis()
+        if (reminderLocalDate(fireAtMillis) > reminderLocalDate(currentMillis)) {
+            scope.launch(Dispatchers.IO) {
+                ReminderQuickPresetStats.recordLastBeyondTodayFireAt(appContext, fireAtMillis)
+            }
+        }
         onDismissRequest()
         onScheduleAt(fireAtMillis, rule)
     }
@@ -272,75 +288,103 @@ fun ReminderPickerDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ReminderPresetChip(
-                    text = stringResource(R.string.post_detail_remind_chip_today_20),
-                    emphasized = true,
-                    onClick = {
-                        dismissThenSchedule(millisNextTodayOrTomorrowAt20(), repeatRule)
-                    },
+                    text = eveningLabel,
+                    emphasized = false,
+                    onClick = { dismissThenSchedule(eveningFireAt, repeatRule) },
                     modifier = Modifier.weight(1f)
                 )
                 ReminderPresetChip(
-                    text = stringResource(R.string.post_detail_remind_chip_tomorrow_9),
-                    emphasized = true,
-                    onClick = {
-                        dismissThenSchedule(millisTomorrowAt(9, 0), repeatRule)
-                    },
+                    text = morningLabel,
+                    emphasized = false,
+                    onClick = { dismissThenSchedule(morningFireAt, repeatRule) },
                     modifier = Modifier.weight(1f)
+                )
+            }
+            if (lastBeyondTodayFireAtValid != null && lastBeyondTodayLabel != null) {
+                Spacer(modifier = Modifier.size(8.dp))
+                ReminderPresetChip(
+                    text = lastBeyondTodayLabel,
+                    emphasized = false,
+                    onClick = { dismissThenSchedule(lastBeyondTodayFireAtValid, repeatRule) },
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
             Spacer(modifier = Modifier.size(18.dp))
             SheetSectionLabel(stringResource(R.string.post_detail_remind_repeat_label))
             Spacer(modifier = Modifier.size(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                RepeatChoiceChip(
-                    text = stringResource(R.string.reminder_repeat_once),
-                    selected = repeatRule == ReminderRepeatRule.NONE,
-                    onClick = { repeatRule = ReminderRepeatRule.NONE },
-                    modifier = Modifier.weight(1f)
-                )
-                RepeatChoiceChip(
-                    text = stringResource(R.string.reminder_repeat_daily),
-                    selected = repeatRule == ReminderRepeatRule.DAILY,
-                    onClick = { repeatRule = ReminderRepeatRule.DAILY },
-                    modifier = Modifier.weight(1f)
-                )
-                RepeatChoiceChip(
-                    text = stringResource(R.string.reminder_repeat_workdays),
-                    selected = repeatRule == ReminderRepeatRule.WORKDAYS,
-                    onClick = { repeatRule = ReminderRepeatRule.WORKDAYS },
-                    modifier = Modifier.weight(1f)
-                )
+            val visibleRules = if (repeatExpanded) {
+                listOf(ReminderRepeatRule.NONE, ReminderRepeatRule.DAILY) + hiddenRepeatRules
+            } else {
+                listOf(ReminderRepeatRule.NONE, ReminderRepeatRule.DAILY) +
+                    hiddenRepeatRules.filter { it == repeatRule }
             }
-            Spacer(modifier = Modifier.size(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                RepeatChoiceChip(
-                    text = stringResource(R.string.reminder_repeat_weekly),
-                    selected = repeatRule == ReminderRepeatRule.WEEKLY,
-                    onClick = { repeatRule = ReminderRepeatRule.WEEKLY },
-                    modifier = Modifier.weight(1f)
-                )
-                RepeatChoiceChip(
-                    text = stringResource(R.string.reminder_repeat_monthly),
-                    selected = repeatRule == ReminderRepeatRule.MONTHLY,
-                    onClick = { repeatRule = ReminderRepeatRule.MONTHLY },
-                    modifier = Modifier.weight(1f)
-                )
+            visibleRules.chunked(3).forEachIndexed { index, rowRules ->
+                if (index > 0) Spacer(modifier = Modifier.size(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowRules.forEach { rule ->
+                        RepeatChoiceChip(
+                            text = stringResource(repeatLabelRes(rule)),
+                            selected = repeatRule == rule,
+                            onClick = { repeatRule = rule },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    repeat(3 - rowRules.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+            if (repeatExpanded || repeatRule in hiddenRepeatRules) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (repeatExpanded) R.string.reminder_repeat_less
+                            else R.string.reminder_repeat_more
+                        ),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = WeiboOrange,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) { repeatExpanded = !repeatExpanded }
+                            .padding(horizontal = 6.dp, vertical = 6.dp)
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    Text(
+                        text = stringResource(R.string.reminder_repeat_more),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = WeiboOrange,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) { repeatExpanded = true }
+                            .padding(horizontal = 6.dp, vertical = 6.dp)
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.size(10.dp))
             CustomDateTimeCard(
                 onClick = {
-                    val now = System.currentTimeMillis()
+                    val nowMillis = System.currentTimeMillis()
                     customPickerInitialFireAt = initialCustomFireAtMillis
-                        ?.takeIf { isReminderFireTimeValid(it, now) }
-                        ?: reminderDefaultFireAt(now)
+                        ?.takeIf { isReminderFireTimeValid(it, nowMillis) }
+                        ?: reminderDefaultFireAt(nowMillis)
                     showDateTimePicker = true
                 }
             )

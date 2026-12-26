@@ -20,6 +20,8 @@ fun Resources.reminderRepeatShortLabel(rule: String): String? = when (rule) {
     ReminderRepeatRule.WORKDAYS -> getString(R.string.reminder_repeat_short_workdays)
     ReminderRepeatRule.WEEKLY -> getString(R.string.reminder_repeat_short_weekly)
     ReminderRepeatRule.MONTHLY -> getString(R.string.reminder_repeat_short_monthly)
+    ReminderRepeatRule.YEARLY -> getString(R.string.reminder_repeat_short_yearly)
+    ReminderRepeatRule.LUNAR_YEARLY -> getString(R.string.reminder_repeat_short_lunar_yearly)
     else -> null
 }
 

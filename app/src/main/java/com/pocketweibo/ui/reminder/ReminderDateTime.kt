@@ -38,6 +38,48 @@ internal fun isReminderFireTimeValid(fireAtMillis: Long, nowMillis: Long): Boole
 internal fun reminderLocalDate(fireAtMillis: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
     Instant.ofEpochMilli(fireAtMillis).atZone(zone).toLocalDate()
 
+/** Pending reminders further out than this window cannot be cancelled from the Me list; cancel from the post detail instead. */
+internal const val PENDING_REMINDER_DIRECT_CANCEL_WINDOW_MS = 3L * 24 * 60 * 60 * 1000
+
+internal fun canCancelPendingReminderDirectly(fireAtMillis: Long, nowMillis: Long): Boolean =
+    fireAtMillis - nowMillis <= PENDING_REMINDER_DIRECT_CANCEL_WINDOW_MS
+
+/** Next local occurrence of hour:minute (today if still valid, otherwise tomorrow). */
+internal fun millisNextAt(
+    hour: Int,
+    minute: Int,
+    nowMillis: Long = System.currentTimeMillis(),
+    zone: ZoneId = ZoneId.systemDefault()
+): Long {
+    val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+    val h = hour.coerceIn(0, 23)
+    val m = minute.coerceIn(0, 59)
+    val todayMillis = today.atTime(h, m).atZone(zone).toInstant().toEpochMilli()
+    val chosen = if (isReminderFireTimeValid(todayMillis, nowMillis)) today else today.plusDays(1)
+    return chosen.atTime(h, m).atZone(zone).toInstant().toEpochMilli()
+}
+
+/** Local tomorrow at hour:minute relative to [nowMillis]. */
+internal fun millisTomorrowAt(
+    hour: Int,
+    minute: Int,
+    nowMillis: Long = System.currentTimeMillis(),
+    zone: ZoneId = ZoneId.systemDefault()
+): Long {
+    val tomorrow = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate().plusDays(1)
+    return tomorrow.atTime(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+        .atZone(zone)
+        .toInstant()
+        .toEpochMilli()
+}
+
+internal fun formatReminderMonthShort(context: Context, month: Int): String {
+    val locale = reminderLocale(context)
+    val date = LocalDate.of(2000, month.coerceIn(1, 12), 1)
+        .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    return SimpleDateFormat("MMM", locale).format(Date(date))
+}
+
 internal fun dateTimeToEpochMillis(
     epochDay: Long,
     hour: Int,
