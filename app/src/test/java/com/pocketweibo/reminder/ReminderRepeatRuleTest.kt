@@ -140,6 +140,46 @@ class ReminderRepeatRuleTest {
     }
 
     @Test
+    fun nextOccurrencesAfter_returnsRequestedCountForRepeatingRules() {
+        val zone = ZoneId.of("Asia/Shanghai")
+        val base = ZonedDateTime.of(2026, 6, 15, 10, 30, 0, 0, zone).toInstant().toEpochMilli()
+        val daily = ReminderRepeatRule.nextOccurrencesAfter(base, ReminderRepeatRule.DAILY, 2)
+        assertEquals(2, daily.size)
+        assertEquals(
+            LocalDate.of(2026, 6, 16),
+            ZonedDateTime.ofInstant(Instant.ofEpochMilli(daily[0]), zone).toLocalDate()
+        )
+        assertEquals(
+            LocalDate.of(2026, 6, 17),
+            ZonedDateTime.ofInstant(Instant.ofEpochMilli(daily[1]), zone).toLocalDate()
+        )
+        val friday = ZonedDateTime.of(2026, 1, 16, 9, 0, 0, 0, zone).toInstant().toEpochMilli()
+        val workdays = ReminderRepeatRule.nextOccurrencesAfter(friday, ReminderRepeatRule.WORKDAYS, 2)
+        assertEquals(
+            listOf(LocalDate.of(2026, 1, 19), LocalDate.of(2026, 1, 20)),
+            workdays.map {
+                ZonedDateTime.ofInstant(Instant.ofEpochMilli(it), zone).toLocalDate()
+            }
+        )
+        val yearly = ReminderRepeatRule.nextOccurrencesAfter(base, ReminderRepeatRule.YEARLY, 2)
+        assertEquals(
+            listOf(LocalDate.of(2027, 6, 15), LocalDate.of(2028, 6, 15)),
+            yearly.map {
+                ZonedDateTime.ofInstant(Instant.ofEpochMilli(it), zone).toLocalDate()
+            }
+        )
+    }
+
+    @Test
+    fun nextOccurrencesAfter_handlesNonRepeatingAndZeroCount() {
+        val base = System.currentTimeMillis()
+        assertTrue(ReminderRepeatRule.nextOccurrencesAfter(base, ReminderRepeatRule.NONE, 2).isEmpty())
+        assertTrue(ReminderRepeatRule.nextOccurrencesAfter(base, "UNKNOWN", 2).isEmpty())
+        assertTrue(ReminderRepeatRule.nextOccurrencesAfter(base, ReminderRepeatRule.DAILY, 0).isEmpty())
+        assertEquals(1, ReminderRepeatRule.nextOccurrencesAfter(base, ReminderRepeatRule.DAILY, 1).size)
+    }
+
+    @Test
     fun nextAfterSuccessfulFire_skipsPastOccurrences() {
         val zone = ZoneId.systemDefault()
         val fired = ZonedDateTime.of(2026, 1, 1, 9, 0, 0, 0, zone).toInstant().toEpochMilli()

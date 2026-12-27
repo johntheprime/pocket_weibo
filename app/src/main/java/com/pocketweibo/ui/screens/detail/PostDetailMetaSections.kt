@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
 import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.data.local.entity.PostReminderEntity
+import com.pocketweibo.reminder.ReminderRepeatRule
 import com.pocketweibo.ui.util.formatReminderFireAt
 import com.pocketweibo.ui.util.reminderRepeatShortLabel
 import com.pocketweibo.ui.theme.GrayMiddle
@@ -193,39 +194,71 @@ internal fun ReminderDetailsSection(
             reminders.forEach { reminder ->
                 val fireText = res.formatReminderFireAt(reminder.fireAtMillis)
                 val repeatText = res.reminderRepeatShortLabel(reminder.repeatRule)
+                val upcomingText = if (repeatText != null) {
+                    val upcoming = ReminderRepeatRule.nextOccurrencesAfter(
+                        reminder.fireAtMillis,
+                        reminder.repeatRule,
+                        count = 2
+                    )
+                    if (upcoming.size == 2) {
+                        stringResource(
+                            R.string.post_detail_reminder_row_upcoming,
+                            res.formatReminderFireAt(upcoming[0]),
+                            res.formatReminderFireAt(upcoming[1])
+                        )
+                    } else {
+                        null
+                    }
+                } else {
+                    null
+                }
                 Divider(
                     thickness = 0.5.dp,
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                     modifier = Modifier.padding(start = 24.dp, top = 4.dp)
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { onOpenPendingReminders(reminder.id) }
-                        .heightIn(min = 44.dp)
-                        .padding(start = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (repeatText != null) {
-                            stringResource(R.string.post_detail_reminder_row_repeat, fireText, repeatText)
-                        } else {
-                            stringResource(R.string.post_detail_reminder_row_once, fireText)
-                        },
-                        fontSize = 13.sp,
-                        color = WeiboOrange,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(
-                        onClick = { onCancelReminder(reminder.id) },
-                        modifier = Modifier.size(40.dp)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onOpenPendingReminders(reminder.id) }
+                            .heightIn(min = 44.dp)
+                            .padding(start = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.post_detail_reminder_cancel_cd),
-                            tint = secondaryText,
-                            modifier = Modifier.size(18.dp)
+                        Text(
+                            text = if (repeatText != null) {
+                                stringResource(R.string.post_detail_reminder_row_repeat, fireText, repeatText)
+                            } else {
+                                stringResource(R.string.post_detail_reminder_row_once, fireText)
+                            },
+                            fontSize = 13.sp,
+                            color = WeiboOrange,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = { onCancelReminder(reminder.id) },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.post_detail_reminder_cancel_cd),
+                                tint = secondaryText,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    if (upcomingText != null) {
+                        Text(
+                            text = upcomingText,
+                            fontSize = 11.5.sp,
+                            color = secondaryText,
+                            modifier = Modifier.padding(
+                                start = 24.dp,
+                                end = 16.dp,
+                                bottom = 6.dp
+                            )
                         )
                     }
                 }

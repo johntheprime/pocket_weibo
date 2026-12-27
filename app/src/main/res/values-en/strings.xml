@@ -561,6 +561,7 @@
     <string name="post_detail_reminder_cancel_cd">Cancel this reminder</string>
     <string name="post_detail_reminder_cancelled">Reminder cancelled</string>
     <string name="post_detail_reminder_row_repeat">Next %1$s · %2$s</string>
+    <string name="post_detail_reminder_row_upcoming">Upcoming: %1$s · %2$s</string>
     <string name="comments_header">Comments</string>
     <string name="post_detail_menu_copy_post_comments">Copy post &amp; comments</string>
     <string name="clipboard_label_post_and_comments">Post and comments</string>

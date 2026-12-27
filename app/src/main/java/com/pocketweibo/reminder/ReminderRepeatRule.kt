@@ -91,6 +91,22 @@ object ReminderRepeatRule {
     }
 
     /**
+     * Upcoming occurrences after [fireAtMillis], exclusive of that already-scheduled occurrence.
+     * Returns fewer than [count] items when the rule is not repeating or a step cannot be computed.
+     */
+    fun nextOccurrencesAfter(fireAtMillis: Long, rule: String, count: Int): List<Long> {
+        if (count <= 0 || !isRepeating(rule)) return emptyList()
+        val result = ArrayList<Long>(count)
+        var cursor = fireAtMillis
+        repeat(count) {
+            val next = computeNextFireAfter(cursor, rule) ?: return result
+            result.add(next)
+            cursor = next
+        }
+        return result
+    }
+
+    /**
      * After a notification at [lastFiredScheduleMillis] (the row's `fireAtMillis` that just rang),
      * returns the next schedule time strictly after [nowMillis].
      */

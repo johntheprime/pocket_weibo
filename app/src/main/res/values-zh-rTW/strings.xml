@@ -561,6 +561,7 @@
     <string name="post_detail_reminder_cancel_cd">取消這條提醒</string>
     <string name="post_detail_reminder_cancelled">已取消提醒</string>
     <string name="post_detail_reminder_row_repeat">下次 %1$s · %2$s</string>
+    <string name="post_detail_reminder_row_upcoming">接下來：%1$s · %2$s</string>
     <string name="comments_header">評論</string>
     <string name="post_detail_menu_copy_post_comments">複製全文和評論</string>
     <string name="clipboard_label_post_and_comments">微博全文和評論</string>
