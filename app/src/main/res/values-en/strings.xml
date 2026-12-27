@@ -93,7 +93,7 @@
     <string name="me_reminders_subtitle">%1$s · %2$s</string>
     <string name="me_reminders_subtitle_repeat">%1$s · %2$s · %3$s</string>
     <string name="me_reminders_subtitle_next_repeat">Next %1$s · %2$s</string>
-    <string name="me_reminders_bottom_hint">Scroll the list below. Repeating reminders show only the next ring time.</string>
+    <string name="me_reminders_bottom_hint">Repeating reminders show only the next ring time</string>
     <string name="me_reminders_cancel_cd">Cancel this reminder</string>
     <string name="me_reminders_cancel_in_detail">More than 3 days away; cancel from the post detail</string>
     <string name="label_nationality">Nationality</string>

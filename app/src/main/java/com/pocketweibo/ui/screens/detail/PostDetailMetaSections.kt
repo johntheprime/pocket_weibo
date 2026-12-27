@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -144,15 +146,21 @@ internal fun ReminderDetailsSection(
                 shape = RoundedCornerShape(16.dp),
                 outline = WeiboOrange.copy(alpha = 0.22f)
             )
-            .clickable { onOpenPendingReminders(null) }
             .semantics { contentDescription = res.getString(R.string.post_detail_reminder_section_cd) }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onOpenPendingReminders(null) }
+                    .padding(vertical = 4.dp)
+            ) {
                 Icon(
                     imageVector = Icons.Default.Schedule,
                     contentDescription = null,
@@ -179,18 +187,24 @@ internal fun ReminderDetailsSection(
                     tint = secondaryText,
                     modifier = Modifier
                         .padding(start = 2.dp)
-                        .size(16.dp)
+                        .size(18.dp)
                 )
             }
             reminders.forEach { reminder ->
                 val fireText = res.formatReminderFireAt(reminder.fireAtMillis)
                 val repeatText = res.reminderRepeatShortLabel(reminder.repeatRule)
+                Divider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                    modifier = Modifier.padding(start = 24.dp, top = 4.dp)
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable { onOpenPendingReminders(reminder.id) },
+                        .clickable { onOpenPendingReminders(reminder.id) }
+                        .heightIn(min = 44.dp)
+                        .padding(start = 24.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -201,19 +215,17 @@ internal fun ReminderDetailsSection(
                         },
                         fontSize = 13.sp,
                         color = WeiboOrange,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(top = 4.dp, start = 24.dp)
+                        modifier = Modifier.weight(1f)
                     )
                     IconButton(
                         onClick = { onCancelReminder(reminder.id) },
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.post_detail_reminder_cancel_cd),
                             tint = secondaryText,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

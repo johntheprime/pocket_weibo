@@ -93,7 +93,7 @@
     <string name="me_reminders_subtitle">%1$s · %2$s</string>
     <string name="me_reminders_subtitle_repeat">%1$s · %2$s · %3$s</string>
     <string name="me_reminders_subtitle_next_repeat">下次 %1$s · %2$s</string>
-    <string name="me_reminders_bottom_hint">下方列表可滾動；重複提醒僅顯示下一次響鈴時間。</string>
+    <string name="me_reminders_bottom_hint">重複提醒僅顯示下一次響鈴時間</string>
     <string name="me_reminders_cancel_cd">取消此提醒</string>
     <string name="me_reminders_cancel_in_detail">距提醒超過 3 天，請進入原微博取消</string>
     <string name="label_nationality">國籍</string>

@@ -3,8 +3,6 @@ package com.pocketweibo.ui.screens.me
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
@@ -33,17 +32,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.coerceAtLeast
-import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
@@ -66,9 +63,11 @@ import com.pocketweibo.ui.util.formatTimeUntilFire
 import com.pocketweibo.ui.util.reminderRepeatShortLabel
 import com.pocketweibo.ui.reminder.canCancelPendingReminderDirectly
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
-private const val PENDING_REMINDERS_ITEM_KEY = "pending_reminders"
+private const val PENDING_REMINDERS_HEADER_KEY = "pending_reminders_header"
 
 @Composable
 fun MeScreen(
@@ -78,12 +77,13 @@ fun MeScreen(
     listState: LazyListState = rememberLazyListState(),
     pendingReminderScrollSignal: Int = 0,
     pendingReminderScrollTargetId: Long? = null,
+    pendingReminderScrollConsumedSignal: Int = 0,
+    onPendingReminderScrollConsumed: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as PocketWeiboApp
     val scope = rememberCoroutineScope()
-    val configuration = LocalConfiguration.current
     val identities by app.repository.allIdentities.collectAsStateWithLifecycle(initialValue = emptyList())
     val activeIdentity by app.repository.activeIdentity.collectAsStateWithLifecycle(initialValue = null)
     val posts by app.repository.allPosts.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -100,35 +100,29 @@ fun MeScreen(
         }
     }
 
-    val reminderListMaxHeight = (configuration.screenHeightDp * 0.36f).dp
-        .coerceAtMost(300.dp)
-        .coerceAtLeast(168.dp)
-
     val hasIdentityInfo = activeIdentity?.let { identity ->
         identity.nationality.isNotEmpty() || identity.occupation.isNotEmpty() ||
             identity.famousWork.isNotEmpty()
     } == true
-    val pendingReminderListState = rememberLazyListState()
-    var consumedPendingReminderScroll by remember { mutableStateOf(0) }
-    LaunchedEffect(
-        pendingReminderScrollSignal,
-        pendingReminders,
-        hasIdentityInfo,
-        pendingReminderScrollTargetId
-    ) {
-        if (pendingReminderScrollSignal > consumedPendingReminderScroll &&
-            pendingReminders.isNotEmpty()
-        ) {
-            consumedPendingReminderScroll = pendingReminderScrollSignal
-            // profile (0) → optional identity details → stats → reminders
-            listState.animateScrollToItem(if (hasIdentityInfo) 3 else 2)
+    var highlightedReminderId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(pendingReminderScrollSignal) {
+        if (pendingReminderScrollSignal > pendingReminderScrollConsumedSignal) {
+            // Pending reminders come from a Flow that initially emits an empty list.
+            val loaded = withTimeoutOrNull(1_500L) {
+                snapshotFlow { pendingReminders }.first { it.isNotEmpty() }
+            } ?: pendingReminders
             val targetId = pendingReminderScrollTargetId
+            val targetIndex = pendingReminderRowScrollIndex(
+                targetReminderId = targetId,
+                hasIdentityInfo = hasIdentityInfo,
+                pendingReminderIds = loaded.map { it.reminderId }
+            )
+            listState.animateScrollToItem(targetIndex)
+            onPendingReminderScrollConsumed(pendingReminderScrollSignal)
+            highlightedReminderId = targetId
             if (targetId != null) {
-                val targetIndex = pendingReminders.indexOfFirst { it.reminderId == targetId }
-                if (targetIndex >= 0) {
-                    withFrameNanos { }
-                    pendingReminderListState.animateScrollToItem(targetIndex)
-                }
+                delay(2_200L)
+                highlightedReminderId = null
             }
         }
     }
@@ -288,8 +282,7 @@ fun MeScreen(
             }
 
             if (pendingReminders.isNotEmpty()) {
-                item(key = PENDING_REMINDERS_ITEM_KEY) {
-                    Divider(thickness = 0.5.dp)
+                item(key = PENDING_REMINDERS_HEADER_KEY) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = SurfaceColor,
@@ -319,106 +312,113 @@ fun MeScreen(
                                 text = stringResource(R.string.me_reminders_bottom_hint),
                                 fontSize = 12.sp,
                                 color = GrayMiddle,
-                                modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)
+                                modifier = Modifier.padding(top = 6.dp)
                             )
-                            val res = context.resources
-                            LazyColumn(
-                                state = pendingReminderListState,
+                        }
+                    }
+                }
+                val res = context.resources
+                items(pendingReminders, key = { "pending_reminder_${it.reminderId}" }) { row ->
+                    val fireStr = res.formatReminderFireAt(row.fireAtMillis)
+                    val untilStr = res.formatTimeUntilFire(row.fireAtMillis, nowMillis)
+                    val repeatShort = res.reminderRepeatShortLabel(row.repeatRule)
+                    val subtitleText = if (ReminderRepeatRule.isRepeating(row.repeatRule) && repeatShort != null) {
+                        stringResource(
+                            R.string.me_reminders_subtitle_next_repeat,
+                            untilStr,
+                            repeatShort
+                        )
+                    } else {
+                        stringResource(
+                            R.string.me_reminders_subtitle,
+                            fireStr,
+                            untilStr
+                        )
+                    }
+                    val canCancelDirectly = canCancelPendingReminderDirectly(
+                        row.fireAtMillis,
+                        nowMillis
+                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = SurfaceColor,
+                        tonalElevation = 1.dp
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(max = reminderListMaxHeight)
-                            ) {
-                                items(pendingReminders, key = { it.reminderId }) { row ->
-                                    val fireStr = res.formatReminderFireAt(row.fireAtMillis)
-                                    val untilStr = res.formatTimeUntilFire(row.fireAtMillis, nowMillis)
-                                    val repeatShort = res.reminderRepeatShortLabel(row.repeatRule)
-                                    val subtitleText = if (ReminderRepeatRule.isRepeating(row.repeatRule) && repeatShort != null) {
-                                        stringResource(
-                                            R.string.me_reminders_subtitle_next_repeat,
-                                            untilStr,
-                                            repeatShort
-                                        )
-                                    } else {
-                                        stringResource(
-                                            R.string.me_reminders_subtitle,
-                                            fireStr,
-                                            untilStr
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { onOpenPost(row.postId) }
-                                            .padding(vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = row.content.trim().ifBlank { "—" }.take(120),
-                                                fontSize = 14.sp,
-                                                color = GrayDark,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                text = subtitleText,
-                                                fontSize = 12.sp,
-                                                color = WeiboOrange,
-                                                modifier = Modifier.padding(top = 4.dp)
-                                            )
-                                            Text(
-                                                text = identityDisplayName(row.identityName),
-                                                fontSize = 12.sp,
-                                                color = GrayMiddle,
-                                                modifier = Modifier.padding(top = 2.dp),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            if (!canCancelPendingReminderDirectly(
-                                                    row.fireAtMillis,
-                                                    nowMillis
-                                                )
-                                            ) {
-                                                Text(
-                                                    text = stringResource(
-                                                        R.string.me_reminders_cancel_in_detail
-                                                    ),
-                                                    fontSize = 11.sp,
-                                                    color = GrayMiddle,
-                                                    modifier = Modifier.padding(top = 2.dp)
-                                                )
-                                            }
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (highlightedReminderId == row.reminderId) {
+                                            WeiboOrange.copy(alpha = 0.12f)
+                                        } else {
+                                            Color.Transparent
                                         }
-                                        if (canCancelPendingReminderDirectly(
-                                                row.fireAtMillis,
-                                                nowMillis
-                                            )
-                                        ) {
-                                            IconButton(
-                                                onClick = {
-                                                    scope.launch {
-                                                        app.repository.cancelReminderById(
-                                                            row.reminderId
-                                                        )
-                                                    }
-                                                }
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Close,
-                                                    contentDescription = stringResource(
-                                                        R.string.me_reminders_cancel_cd
-                                                    ),
-                                                    tint = GrayMiddle
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Divider(
-                                        thickness = 0.5.dp,
-                                        color = GrayLight.copy(alpha = 0.4f)
                                     )
+                                    .clickable { onOpenPost(row.postId) }
+                                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = row.content.trim().ifBlank { "—" }.take(120),
+                                        fontSize = 14.sp,
+                                        color = GrayDark,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = subtitleText,
+                                        fontSize = 12.sp,
+                                        color = WeiboOrange,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                    Text(
+                                        text = identityDisplayName(row.identityName),
+                                        fontSize = 12.sp,
+                                        color = GrayMiddle,
+                                        modifier = Modifier.padding(top = 2.dp),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (!canCancelDirectly) {
+                                        Text(
+                                            text = stringResource(
+                                                R.string.me_reminders_cancel_in_detail
+                                            ),
+                                            fontSize = 11.sp,
+                                            color = GrayMiddle,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    }
+                                }
+                                if (canCancelDirectly) {
+                                    IconButton(
+                                        onClick = {
+                                            scope.launch {
+                                                app.repository.cancelReminderById(
+                                                    row.reminderId
+                                                )
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = stringResource(
+                                                R.string.me_reminders_cancel_cd
+                                            ),
+                                            tint = GrayMiddle
+                                        )
+                                    }
                                 }
                             }
+                            Divider(
+                                thickness = 0.5.dp,
+                                color = GrayLight.copy(alpha = 0.4f),
+                                modifier = Modifier.padding(start = 16.dp)
+                            )
                         }
                     }
                 }

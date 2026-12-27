@@ -162,6 +162,7 @@ fun MainScreen(
     val todoListState = rememberLazyListState()
     val meListState = rememberLazyListState()
     var pendingRemindersScrollSignal by remember { mutableStateOf(0) }
+    var pendingRemindersScrollConsumedSignal by remember { mutableStateOf(0) }
     var pendingReminderScrollTargetId by remember { mutableStateOf<Long?>(null) }
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     val chromeStyle = com.pocketweibo.ui.theme.PocketTheme.style.chrome
@@ -511,6 +512,10 @@ fun MainScreen(
                             listState = meListState,
                             pendingReminderScrollSignal = pendingRemindersScrollSignal,
                             pendingReminderScrollTargetId = pendingReminderScrollTargetId,
+                            pendingReminderScrollConsumedSignal = pendingRemindersScrollConsumedSignal,
+                            onPendingReminderScrollConsumed = { consumed ->
+                                pendingRemindersScrollConsumedSignal = consumed
+                            },
                             modifier = Modifier.padding(paddingValues)
                         )
                         MainTab.PLUS -> {}
