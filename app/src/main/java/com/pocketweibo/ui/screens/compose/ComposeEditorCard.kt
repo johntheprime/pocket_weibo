@@ -112,6 +112,7 @@ import com.pocketweibo.ui.util.clipComposeText
 import com.pocketweibo.ui.util.findActivity
 import com.pocketweibo.ui.util.formatReminderFireAt
 import com.pocketweibo.ui.util.identityDisplayName
+import com.pocketweibo.ui.util.isTodoMarked
 import com.pocketweibo.ui.util.reminderRepeatShortLabel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -141,6 +142,7 @@ internal fun ComposeEditorCard(
     showIdentityPicker: Boolean,
     onToggleIdentityPicker: () -> Unit,
     onSelectIdentity: (Long) -> Unit,
+    onInsertTodo: () -> Unit,
     content: TextFieldValue,
     onContentChange: (TextFieldValue) -> Unit,
     contentFocusRequester: FocusRequester,
@@ -153,6 +155,7 @@ internal fun ComposeEditorCard(
 ) {
     val context = LocalContext.current
     val selectedName = selectedIdentity?.let { identityDisplayName(it.name) }
+    val todoActive = isTodoMarked(content.text)
 Surface(
     modifier = Modifier
         .fillMaxWidth()
@@ -164,39 +167,54 @@ Surface(
         modifier = Modifier.padding(12.dp)
     ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.clickable(enabled = identitySelectionEnabled) { onToggleIdentityPicker() }
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (selectedIdentity != null && selectedName != null) {
-                Avatar(
-                    name = selectedName,
-                    color = Color(0xFF4A90D9),
-                    size = 32.dp,
-                    avatarResName = selectedIdentity.avatarResName,
-                    customAvatarUri = selectedIdentity.customAvatarUri
-                )
-                Text(
-                    text = selectedName,
-                    fontSize = 14.sp,
-                    color = GrayDark,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(GrayLight, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = "?", fontSize = 14.sp, color = GrayMiddle)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(enabled = identitySelectionEnabled) { onToggleIdentityPicker() }
+                    .padding(vertical = 2.dp)
+            ) {
+                if (selectedIdentity != null && selectedName != null) {
+                    Avatar(
+                        name = selectedName,
+                        color = Color(0xFF4A90D9),
+                        size = 32.dp,
+                        avatarResName = selectedIdentity.avatarResName,
+                        customAvatarUri = selectedIdentity.customAvatarUri
+                    )
+                    Text(
+                        text = selectedName,
+                        fontSize = 14.sp,
+                        color = GrayDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .background(GrayLight, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = "?", fontSize = 14.sp, color = GrayMiddle)
+                    }
+                    Text(
+                        text = stringResource(R.string.compose_select_identity),
+                        fontSize = 14.sp,
+                        color = GrayMiddle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
                 }
-                Text(
-                    text = stringResource(R.string.compose_select_identity),
-                    fontSize = 14.sp,
-                    color = GrayMiddle,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
             }
+            Spacer(modifier = Modifier.size(8.dp))
+            TodoShortcutChip(active = todoActive, onClick = onInsertTodo)
         }
 
         if (identitySelectionEnabled && showIdentityPicker && identities.isNotEmpty()) {

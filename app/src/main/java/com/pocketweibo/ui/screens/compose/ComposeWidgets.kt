@@ -37,6 +37,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Image
@@ -199,6 +201,45 @@ internal fun PendingReminderChip(
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun TodoShortcutChip(
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(50)
+    val shortcutCd = stringResource(R.string.compose_todo_shortcut_cd)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(if (active) WeiboOrange else WeiboOrange.copy(alpha = 0.10f))
+            .border(
+                width = 1.dp,
+                color = if (active) WeiboOrange else WeiboOrange.copy(alpha = 0.28f),
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = shortcutCd }
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = if (active) Icons.Default.Check else Icons.Default.Add,
+            contentDescription = null,
+            tint = if (active) Color.White else WeiboOrange,
+            modifier = Modifier.size(15.dp)
+        )
+        Spacer(modifier = Modifier.size(4.dp))
+        Text(
+            text = stringResource(R.string.compose_todo_shortcut_label),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (active) Color.White else WeiboOrange,
+            maxLines = 1
+        )
     }
 }
 

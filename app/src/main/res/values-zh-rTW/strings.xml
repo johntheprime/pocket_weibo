@@ -592,6 +592,8 @@
 
     <string name="compose_select_identity">選擇身分</string>
     <string name="compose_content_hint">分享新鮮事…</string>
+    <string name="compose_todo_shortcut_label">TODO</string>
+    <string name="compose_todo_shortcut_cd">在開頭插入 TODO:，標記為待辦</string>
     <string name="compose_send">傳送</string>
     <string name="compose_image_cd">圖片</string>
     <string name="compose_remove_image_cd">刪除</string>

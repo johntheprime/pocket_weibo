@@ -39,6 +39,7 @@ import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.util.clipComposeText
 import com.pocketweibo.ui.util.deriveRecentHashtags
 import com.pocketweibo.ui.util.insertComposeHashtag
+import com.pocketweibo.ui.util.insertComposeTodoPrefix
 import com.pocketweibo.ui.util.findActivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -465,6 +466,14 @@ fun ComposeScreen(
         onSelectIdentity = { id ->
             selectedIdentityId = id
             showIdentityPicker = false
+        },
+        onInsertTodo = {
+            val updated = insertComposeTodoPrefix(content)
+            if (updated != content) {
+                content = updated
+                lastContentEditedAt = SystemClock.elapsedRealtime()
+            }
+            runCatching { contentFocusRequester.requestFocus() }
         },
         content = content,
         onContentChange = { newValue ->
