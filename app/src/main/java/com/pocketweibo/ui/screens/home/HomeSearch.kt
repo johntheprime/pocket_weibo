@@ -12,8 +12,8 @@ import java.time.ZoneId
 
 /** Date filter for home search. Bounds are local calendar days, end exclusive. */
 sealed interface SearchDateRange {
+    /** No date filter — the default range for home search. */
     object All : SearchDateRange
-    object Today : SearchDateRange
     object Last7Days : SearchDateRange
     object Last30Days : SearchDateRange
     data class Custom(val startDay: LocalDate, val endDay: LocalDate) : SearchDateRange
@@ -24,7 +24,6 @@ sealed interface SearchDateRange {
         fun startOf(d: LocalDate) = d.atStartOfDay(zone).toInstant().toEpochMilli()
         return when (this) {
             All -> null
-            Today -> startOf(today) to startOf(today.plusDays(1))
             Last7Days -> startOf(today.minusDays(6)) to startOf(today.plusDays(1))
             Last30Days -> startOf(today.minusDays(29)) to startOf(today.plusDays(1))
             is Custom -> {
@@ -32,6 +31,30 @@ sealed interface SearchDateRange {
                 startOf(a) to startOf(b.plusDays(1))
             }
         }
+    }
+}
+
+/**
+ * In-progress custom range selection in the search date picker. The first tap picks the start
+ * day, the second tap completes the range (swapping if it was earlier than the start), and the
+ * next tap starts a fresh range.
+ */
+internal data class SearchRangeDraft(
+    val startDay: LocalDate? = null,
+    val endDay: LocalDate? = null
+) {
+    fun tap(day: LocalDate): SearchRangeDraft = when {
+        startDay == null -> SearchRangeDraft(startDay = day)
+        endDay == null -> SearchRangeDraft(
+            startDay = minOf(startDay, day),
+            endDay = maxOf(startDay, day)
+        )
+        else -> SearchRangeDraft(startDay = day)
+    }
+
+    /** Applies the draft; a single chosen start day is treated as a one-day range. */
+    fun toRange(): SearchDateRange.Custom? = startDay?.let {
+        SearchDateRange.Custom(it, endDay ?: it)
     }
 }
 

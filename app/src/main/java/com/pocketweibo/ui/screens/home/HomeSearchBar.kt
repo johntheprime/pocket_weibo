@@ -10,23 +10,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.EditCalendar
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Today
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,9 +44,7 @@ import com.pocketweibo.ui.components.PocketMenuItem
 import com.pocketweibo.ui.components.PocketMenuDivider
 import com.pocketweibo.ui.theme.GrayMiddle
 import com.pocketweibo.ui.theme.WeiboOrange
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -62,7 +53,6 @@ import java.time.format.FormatStyle
  * field, and the result count is a small number instead of its own sentence. Closing the bar
  * preserves the query and range — use the X to clear the text for the next search.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeSearchBar(
     state: HomeSearchState,
@@ -128,8 +118,6 @@ fun HomeSearchBar(
                             header = stringResource(R.string.home_search_range_cd)
                         ) {
                             val presets = listOf(
-                                Triple(SearchDateRange.All, R.string.home_search_range_all, Icons.Default.AllInclusive),
-                                Triple(SearchDateRange.Today, R.string.home_search_range_today, Icons.Default.Today),
                                 Triple(SearchDateRange.Last7Days, R.string.home_search_range_7d, Icons.Default.DateRange),
                                 Triple(SearchDateRange.Last30Days, R.string.home_search_range_30d, Icons.Default.CalendarMonth),
                             )
@@ -156,6 +144,17 @@ fun HomeSearchBar(
                                     showRangePicker = true
                                 }
                             )
+                            if (state.range != SearchDateRange.All) {
+                                PocketMenuDivider()
+                                PocketMenuItem(
+                                    text = stringResource(R.string.home_search_range_clear),
+                                    icon = Icons.Default.Close,
+                                    onClick = {
+                                        onChange(state.copy(range = SearchDateRange.All))
+                                        showRangeMenu = false
+                                    }
+                                )
+                            }
                         }
                     }
                     if (state.text.text.isNotEmpty()) {
@@ -201,47 +200,16 @@ fun HomeSearchBar(
     }
 
     if (showRangePicker) {
-        val current = state.range as? SearchDateRange.Custom
-        val pickerState = rememberDateRangePickerState(
-            initialSelectedStartDateMillis = current?.startDay?.toUtcMillis(),
-            initialSelectedEndDateMillis = current?.endDay?.toUtcMillis(),
-        )
-        DatePickerDialog(
+        HomeSearchDateRangePickerDialog(
+            initial = state.range,
             onDismissRequest = { showRangePicker = false },
-            confirmButton = {
-                TextButton(
-                    enabled = pickerState.selectedStartDateMillis != null,
-                    onClick = {
-                        val s = pickerState.selectedStartDateMillis?.toUtcDay()
-                        val e = pickerState.selectedEndDateMillis?.toUtcDay() ?: s
-                        if (s != null && e != null) onChange(state.copy(range = SearchDateRange.Custom(s, e)))
-                        showRangePicker = false
-                    }
-                ) { Text(stringResource(R.string.home_search_range_apply)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRangePicker = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+            onConfirm = { range ->
+                onChange(state.copy(range = range))
+                showRangePicker = false
             }
-        ) {
-            DateRangePicker(
-                state = pickerState,
-                modifier = Modifier.weight(1f),
-                title = {
-                    Text(
-                        stringResource(R.string.home_search_range_custom),
-                        modifier = Modifier.padding(start = 24.dp, top = 16.dp)
-                    )
-                }
-            )
-        }
+        )
     }
 }
-
-// DateRangePicker reports UTC-midnight millis for the selected calendar days.
-private fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-private fun Long.toUtcDay(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
 
 private fun formatRange(a: LocalDate, b: LocalDate): String {
     val f = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
