@@ -71,7 +71,8 @@ fun CommentBottomSheet(
     onDismiss: () -> Unit,
     onSendComment: (String, File?) -> Unit,
     onDeleteComment: (Long) -> Unit,
-    onJumpToPost: () -> Unit = {},
+    /** Optional action to bring the commented post to the top without dismissing the sheet. */
+    onJumpToPost: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
