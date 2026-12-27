@@ -13,7 +13,7 @@ import com.pocketweibo.data.prefs.DiscoverDensity
 import com.pocketweibo.data.prefs.DiscoverStyle
 import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.data.prefs.PostDetailStyle
-import com.pocketweibo.data.prefs.ReminderQuickTimes
+import com.pocketweibo.data.prefs.ShakeReminderSettings
 import com.pocketweibo.data.prefs.RemindActionPosition
 import com.pocketweibo.data.prefs.HomeTitleMode
 import com.pocketweibo.data.prefs.SurfaceStyle
@@ -124,7 +124,6 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.setComposeBackAction(ctx, UiPreferences.COMPOSE_BACK_ASK)
         UiPreferences.setComposeReminderAutoPublish(ctx, false)
         UiPreferences.setComposeRecentTopicsEnabled(ctx, true)
-        UiPreferences.setReminderQuickTimes(ctx, ReminderQuickTimes(21, 40, 6, 25))
         UiPreferences.setShakeReminderEvening(ctx, 21, 30)
         UiPreferences.setShakeReminderMorning(ctx, 7, 15)
         UiPreferences.setUiStyle(ctx, customStyle)
@@ -145,10 +144,8 @@ class UiConfigBackupRepositoryTest {
         assertEquals("dark", prefsJson.getString("appearanceMode"))
         assertFalse(prefsJson.getBoolean("composeReminderAutoPublish"))
         assertTrue(prefsJson.getBoolean("composeRecentTopicsEnabled"))
-        assertEquals(
-            21,
-            prefsJson.getJSONObject("reminderQuickTimes").getInt("eveningHour")
-        )
+        assertFalse(prefsJson.has("reminderQuickTimes"))
+        assertEquals(21, prefsJson.getJSONObject("shakeReminder").getInt("eveningHour"))
         assertEquals("label", prefsJson.getJSONObject("uiStyle").getJSONObject("chrome")
             .getString("tabBarItemStyle"))
         assertEquals("1620", prefsJson.getJSONObject("exportSettings").getString("pngResolution"))
@@ -170,7 +167,8 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.setAppearanceMode(ctx, AppearanceMode.LIGHT)
         UiPreferences.setComposeReminderAutoPublish(ctx, false)
         UiPreferences.setComposeRecentTopicsEnabled(ctx, true)
-        UiPreferences.setReminderQuickTimes(ctx, ReminderQuickTimes(22, 5, 8, 45))
+        UiPreferences.setShakeReminderEvening(ctx, 22, 5)
+        UiPreferences.setShakeReminderMorning(ctx, 8, 45)
         UiPreferences.setUiStyle(ctx, customStyle)
         val expected = UiPreferences.readUiConfig(ctx)
 
@@ -194,12 +192,15 @@ class UiConfigBackupRepositoryTest {
     }
 
     @Test
-    fun reminderQuickTimesDefaultsAndCustomizationRoundTrip() = runBlocking {
-        assertEquals(ReminderQuickTimes(20, 0, 9, 0), UiConfigSnapshot.Default.reminderQuickTimes)
-        assertEquals(ReminderQuickTimes(20, 0, 9, 0), UiPreferences.getReminderQuickTimes(ctx))
-        UiPreferences.setReminderQuickEveningTime(ctx, 21, 30)
-        UiPreferences.setReminderQuickMorningTime(ctx, 7, 15)
-        assertEquals(ReminderQuickTimes(21, 30, 7, 15), UiPreferences.getReminderQuickTimes(ctx))
+    fun quickChipsShareShakeReminderTimesRoundTrip() = runBlocking {
+        assertEquals(ShakeReminderSettings(20, 0, 9, 0), ShakeReminderSettings.Default)
+        assertEquals(ShakeReminderSettings.Default, UiPreferences.getShakeReminderSettings(ctx))
+        UiPreferences.setShakeReminderEvening(ctx, 21, 30)
+        UiPreferences.setShakeReminderMorning(ctx, 7, 15)
+        val expected = ShakeReminderSettings(21, 30, 7, 15)
+        assertEquals(expected, UiPreferences.getShakeReminderSettings(ctx))
+        assertEquals(expected.eveningHour, UiPreferences.readUiConfig(ctx).shakeEveningHour)
+        assertEquals(expected.morningMinute, UiPreferences.readUiConfig(ctx).shakeMorningMinute)
     }
 
     @Test

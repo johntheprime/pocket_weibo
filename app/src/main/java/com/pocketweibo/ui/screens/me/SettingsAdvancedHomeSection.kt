@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketweibo.R
 import com.pocketweibo.data.prefs.ActionButtonStyle
-import com.pocketweibo.data.prefs.ReminderQuickTimes
+import com.pocketweibo.data.prefs.ShakeReminderSettings
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.data.prefs.UiStyle
 import com.pocketweibo.ui.settings.SettingsGroupCard
@@ -63,8 +63,8 @@ internal fun AdvancedHomeSection(
         .collectAsStateWithLifecycle(initialValue = UiPreferences.COMPOSE_BACK_DISCARD)
     val composeReminderAutoPublish by UiPreferences.composeReminderAutoPublishFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = true)
-    val reminderQuickTimes by UiPreferences.reminderQuickTimesFlow(appCtx)
-        .collectAsStateWithLifecycle(initialValue = ReminderQuickTimes.Default)
+    val shakeReminder by UiPreferences.shakeReminderSettingsFlow(appCtx)
+        .collectAsStateWithLifecycle(initialValue = ShakeReminderSettings.Default)
     val diagnosticOn by UiPreferences.diagnosticLogCaptureFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
     val defaultLunarCalendarEnabled = remember(context) {
@@ -79,8 +79,7 @@ internal fun AdvancedHomeSection(
         composeBack != UiPreferences.COMPOSE_BACK_DISCARD ||
         !composeReminderAutoPublish ||
         composeRecentTopicsEnabled ||
-        lunarCalendarEnabled != defaultLunarCalendarEnabled ||
-        reminderQuickTimes != ReminderQuickTimes.Default
+        lunarCalendarEnabled != defaultLunarCalendarEnabled
 
     SettingsSectionLabel(
         title = stringResource(R.string.settings_section_advanced),
@@ -168,8 +167,8 @@ internal fun AdvancedHomeSection(
                     title = stringResource(R.string.settings_reminder_quick_times_title),
                     summary = stringResource(R.string.settings_reminder_quick_times_summary),
                     icon = Icons.Default.Schedule,
-                    value = "${formatLocalTime(context, reminderQuickTimes.eveningHour, reminderQuickTimes.eveningMinute)} · " +
-                        formatLocalTime(context, reminderQuickTimes.morningHour, reminderQuickTimes.morningMinute),
+                    value = "${formatLocalTime(context, shakeReminder.eveningHour, shakeReminder.eveningMinute)} · " +
+                        formatLocalTime(context, shakeReminder.morningHour, shakeReminder.morningMinute),
                     onClick = onOpenReminderQuickTimes
                 ),
                 SettingsItem.Nav(
@@ -212,7 +211,6 @@ internal fun AdvancedHomeSection(
                             )
                             UiPreferences.setComposeReminderAutoPublish(appCtx, true)
                             UiPreferences.setComposeRecentTopicsEnabled(appCtx, false)
-                            UiPreferences.setReminderQuickTimes(appCtx, ReminderQuickTimes.Default)
                             UiPreferences.setLunarCalendarEnabled(
                                 appCtx,
                                 UiPreferences.defaultLunarCalendarEnabled(appCtx)

@@ -50,12 +50,6 @@ private val KEY_SHAKE_EV_M = intPreferencesKey("shake_rem_evening_m")
 private val KEY_SHAKE_MO_H = intPreferencesKey("shake_rem_morning_h")
 private val KEY_SHAKE_MO_M = intPreferencesKey("shake_rem_morning_m")
 
-// F-140: configurable quick reminder times (defaults 20:00 / tomorrow 09:00).
-private val KEY_REMINDER_QUICK_EV_H = intPreferencesKey("reminder_quick_evening_h")
-private val KEY_REMINDER_QUICK_EV_M = intPreferencesKey("reminder_quick_evening_m")
-private val KEY_REMINDER_QUICK_MO_H = intPreferencesKey("reminder_quick_morning_h")
-private val KEY_REMINDER_QUICK_MO_M = intPreferencesKey("reminder_quick_morning_m")
-
 /** Stored codes: `system`, `zh`, `zh-TW`, `en`. */
 object UiPreferences {
 
@@ -362,43 +356,6 @@ object UiPreferences {
         }
     }
 
-    /** F-140: configurable quick reminder times; defaults to 20:00 today / 09:00 tomorrow. */
-    fun reminderQuickTimesFlow(context: Context): Flow<ReminderQuickTimes> =
-        context.uiPreferencesDataStore.data.map { prefs ->
-            ReminderQuickTimes(
-                eveningHour = (prefs[KEY_REMINDER_QUICK_EV_H] ?: 20).coerceIn(0, 23),
-                eveningMinute = (prefs[KEY_REMINDER_QUICK_EV_M] ?: 0).coerceIn(0, 59),
-                morningHour = (prefs[KEY_REMINDER_QUICK_MO_H] ?: 9).coerceIn(0, 23),
-                morningMinute = (prefs[KEY_REMINDER_QUICK_MO_M] ?: 0).coerceIn(0, 59),
-            )
-        }
-
-    suspend fun getReminderQuickTimes(context: Context): ReminderQuickTimes =
-        reminderQuickTimesFlow(context).first()
-
-    suspend fun setReminderQuickEveningTime(context: Context, hour: Int, minute: Int) {
-        context.uiPreferencesDataStore.edit {
-            it[KEY_REMINDER_QUICK_EV_H] = hour.coerceIn(0, 23)
-            it[KEY_REMINDER_QUICK_EV_M] = minute.coerceIn(0, 59)
-        }
-    }
-
-    suspend fun setReminderQuickMorningTime(context: Context, hour: Int, minute: Int) {
-        context.uiPreferencesDataStore.edit {
-            it[KEY_REMINDER_QUICK_MO_H] = hour.coerceIn(0, 23)
-            it[KEY_REMINDER_QUICK_MO_M] = minute.coerceIn(0, 59)
-        }
-    }
-
-    suspend fun setReminderQuickTimes(context: Context, times: ReminderQuickTimes) {
-        context.uiPreferencesDataStore.edit {
-            it[KEY_REMINDER_QUICK_EV_H] = times.eveningHour.coerceIn(0, 23)
-            it[KEY_REMINDER_QUICK_EV_M] = times.eveningMinute.coerceIn(0, 59)
-            it[KEY_REMINDER_QUICK_MO_H] = times.morningHour.coerceIn(0, 23)
-            it[KEY_REMINDER_QUICK_MO_M] = times.morningMinute.coerceIn(0, 59)
-        }
-    }
-
     /** F-102: selected built-in theme ID (`paper` default; unknown values fall back). */
     fun themeIdFlow(context: Context): Flow<String> =
         context.uiPreferencesDataStore.data.map { prefs -> ThemeIds.normalize(prefs[KEY_THEME_ID]) }
@@ -441,12 +398,6 @@ object UiPreferences {
             shakeEveningMinute = (prefs[KEY_SHAKE_EV_M] ?: 0).coerceIn(0, 59),
             shakeMorningHour = (prefs[KEY_SHAKE_MO_H] ?: 9).coerceIn(0, 23),
             shakeMorningMinute = (prefs[KEY_SHAKE_MO_M] ?: 0).coerceIn(0, 59),
-            reminderQuickTimes = ReminderQuickTimes(
-                eveningHour = (prefs[KEY_REMINDER_QUICK_EV_H] ?: 20).coerceIn(0, 23),
-                eveningMinute = (prefs[KEY_REMINDER_QUICK_EV_M] ?: 0).coerceIn(0, 59),
-                morningHour = (prefs[KEY_REMINDER_QUICK_MO_H] ?: 9).coerceIn(0, 23),
-                morningMinute = (prefs[KEY_REMINDER_QUICK_MO_M] ?: 0).coerceIn(0, 59),
-            ),
             uiStyle = UiStyleCodec.decode(prefs[KEY_UI_STYLE]),
             languageCode = UiConfigBackupCodec.normalizeLanguageCode(prefs[KEY_APP_LANGUAGE]),
             calendarSyncEnabled = prefs[KEY_CALENDAR_SYNC_ENABLED] == true,
@@ -481,10 +432,6 @@ object UiPreferences {
             prefs[KEY_SHAKE_EV_M] = config.shakeEveningMinute.coerceIn(0, 59)
             prefs[KEY_SHAKE_MO_H] = config.shakeMorningHour.coerceIn(0, 23)
             prefs[KEY_SHAKE_MO_M] = config.shakeMorningMinute.coerceIn(0, 59)
-            prefs[KEY_REMINDER_QUICK_EV_H] = config.reminderQuickTimes.eveningHour.coerceIn(0, 23)
-            prefs[KEY_REMINDER_QUICK_EV_M] = config.reminderQuickTimes.eveningMinute.coerceIn(0, 59)
-            prefs[KEY_REMINDER_QUICK_MO_H] = config.reminderQuickTimes.morningHour.coerceIn(0, 23)
-            prefs[KEY_REMINDER_QUICK_MO_M] = config.reminderQuickTimes.morningMinute.coerceIn(0, 59)
             prefs[KEY_UI_STYLE] = UiStyleCodec.encode(style)
             prefs[KEY_APP_LANGUAGE] = language
             prefs[KEY_CALENDAR_SYNC_ENABLED] = config.calendarSyncEnabled

@@ -130,7 +130,7 @@ internal fun SettingsHomeScreen(
                 onOpenSurface = { onOpenPage(PAGE_SURFACE) },
                 onOpenPresets = { onOpenPage(PAGE_PRESETS) },
                 onOpenComposeAdvanced = { onOpenPage(PAGE_COMPOSE_ADVANCED) },
-                onOpenReminderQuickTimes = { onOpenPage(PAGE_REMINDER_QUICK_TIMES) },
+                onOpenReminderQuickTimes = { onOpenPage(PAGE_SHAKE) },
                 onOpenReminderCalendar = { onOpenPage(PAGE_REMINDER_CALENDAR) },
                 onOpenDiagnostic = { onOpenPage(PAGE_DIAGNOSTIC) }
             )

@@ -32,6 +32,7 @@ import com.pocketweibo.ui.settings.SettingsDisclosureRow
 import com.pocketweibo.ui.settings.SettingsGroupCard
 import com.pocketweibo.ui.settings.SettingsItem
 import com.pocketweibo.ui.settings.SettingsNote
+import com.pocketweibo.ui.settings.SettingsResetButton
 import com.pocketweibo.ui.settings.SettingsSubpage
 import kotlinx.coroutines.launch
 
@@ -88,6 +89,22 @@ internal fun ShakeReminderSettingsPage(onBack: () -> Unit) {
                 }
             ),
             modifier = Modifier.padding(top = 12.dp)
+        )
+        SettingsResetButton(
+            label = stringResource(R.string.settings_reset_group),
+            enabled = settings != ShakeReminderSettings.Default,
+            onClick = {
+                scope.launch {
+                    val def = ShakeReminderSettings.Default
+                    UiPreferences.setShakeReminderEvening(app, def.eveningHour, def.eveningMinute)
+                    UiPreferences.setShakeReminderMorning(app, def.morningHour, def.morningMinute)
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.shake_reminder_reset_done),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         )
     }
 

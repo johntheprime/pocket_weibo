@@ -25,12 +25,6 @@ class UiConfigBackupCodecTest {
         composeBackAction = UiPreferences.COMPOSE_BACK_SAVE_DRAFT,
         composeReminderAutoPublish = false,
         composeRecentTopicsEnabled = true,
-        reminderQuickTimes = ReminderQuickTimes(
-            eveningHour = 21,
-            eveningMinute = 40,
-            morningHour = 6,
-            morningMinute = 25,
-        ),
         shakeEveningHour = 21,
         shakeEveningMinute = 30,
         shakeMorningHour = 7,
@@ -148,7 +142,6 @@ class UiConfigBackupCodecTest {
             decoded.composeReminderAutoPublish
         )
         assertEquals(current.composeRecentTopicsEnabled, decoded.composeRecentTopicsEnabled)
-        assertEquals(current.reminderQuickTimes, decoded.reminderQuickTimes)
         assertEquals(current.shakeEveningHour, decoded.shakeEveningHour)
         // Present style fields overlay while missing nested fields keep current values.
         assertEquals(TabBarItemStyle.LABEL_ONLY, decoded.uiStyle.chrome.tabBarItemStyle)
@@ -168,11 +161,10 @@ class UiConfigBackupCodecTest {
             put("orientationMode", "diagonal")
             put("composeBackAction", "bogus")
             put("composeReminderAutoPublish", "maybe")
+            // Legacy 3.132.0 key: ignored on import now that quick chips share shakeReminder.
             put("reminderQuickTimes", JSONObject().apply {
-                put("eveningHour", 99)
-                put("eveningMinute", -5)
-                put("morningHour", "7")
-                put("morningMinute", 200)
+                put("eveningHour", 11)
+                put("morningHour", 5)
             })
             put("shakeReminder", JSONObject().apply {
                 put("eveningHour", 99)
@@ -219,10 +211,7 @@ class UiConfigBackupCodecTest {
         assertEquals(UiPreferences.COMPOSE_BACK_DISCARD, decoded.composeBackAction)
         assertTrue(decoded.composeReminderAutoPublish)
         assertFalse(decoded.composeRecentTopicsEnabled)
-        assertEquals(23, decoded.reminderQuickTimes.eveningHour)
-        assertEquals(0, decoded.reminderQuickTimes.eveningMinute)
-        assertEquals(7, decoded.reminderQuickTimes.morningHour)
-        assertEquals(59, decoded.reminderQuickTimes.morningMinute)
+        assertFalse(UiConfigBackupCodec.encode(decoded).has("reminderQuickTimes"))
         assertEquals(23, decoded.shakeEveningHour)
         assertEquals(0, decoded.shakeEveningMinute)
         assertEquals(7, decoded.shakeMorningHour)
@@ -268,7 +257,7 @@ class UiConfigBackupCodecTest {
             decoded.composeReminderAutoPublish
         )
         assertEquals(current.composeRecentTopicsEnabled, decoded.composeRecentTopicsEnabled)
-        assertEquals(current.reminderQuickTimes, decoded.reminderQuickTimes)
+        assertEquals(current.shakeMorningHour, decoded.shakeMorningHour)
         assertEquals(current.calendarSyncEnabled, decoded.calendarSyncEnabled)
         assertEquals(current.lunarCalendarEnabled, decoded.lunarCalendarEnabled)
         assertEquals(current.exportPngResolution, decoded.exportPngResolution)

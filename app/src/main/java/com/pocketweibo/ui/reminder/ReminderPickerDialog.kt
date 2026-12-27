@@ -56,7 +56,7 @@ import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.R
 import com.pocketweibo.data.prefs.ReminderQuickPresetId
 import com.pocketweibo.data.prefs.ReminderQuickPresetStats
-import com.pocketweibo.data.prefs.ReminderQuickTimes
+import com.pocketweibo.data.prefs.ShakeReminderSettings
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.reminder.PostReminderCalendarSync
 import com.pocketweibo.reminder.ReminderRepeatRule
@@ -91,8 +91,8 @@ fun ReminderPickerDialog(
     val quickBar by ReminderQuickPresetStats.barStateFlow(appContext).collectAsStateWithLifecycle(
         initialValue = ReminderQuickPresetStats.defaultBarState()
     )
-    val quickTimes by UiPreferences.reminderQuickTimesFlow(appContext)
-        .collectAsStateWithLifecycle(initialValue = ReminderQuickTimes.Default)
+    val quickTimes by UiPreferences.shakeReminderSettingsFlow(appContext)
+        .collectAsStateWithLifecycle(initialValue = ShakeReminderSettings.Default)
     val lastBeyondTodayFireAt by ReminderQuickPresetStats.lastBeyondTodayFireAtFlow(appContext)
         .collectAsStateWithLifecycle(initialValue = null)
 

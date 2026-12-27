@@ -117,7 +117,6 @@ fun MeSettingsScreen(
                 onOpenComposeBack = { page = PAGE_COMPOSE_BACK },
                 onOpenComposeReminder = { page = PAGE_COMPOSE_REMINDER }
             )
-            PAGE_REMINDER_QUICK_TIMES -> ReminderQuickTimesSettingsPage(onBack = { page = null })
             PAGE_REMINDER_CALENDAR -> ReminderCalendarSettingsPage(onBack = { page = null })
             PAGE_DIAGNOSTIC -> DiagnosticLogSettingsPage(onBack = { page = null })
             else -> SettingsHomeScreen(
