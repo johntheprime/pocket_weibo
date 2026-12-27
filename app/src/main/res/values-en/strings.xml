@@ -364,6 +364,7 @@
     <string name="post_audio_pause_cd">Pause playback</string>
     <string name="post_audio_play">Play</string>
     <string name="post_audio_pause">Pause</string>
+    <string name="post_audio_speed_cd">Playback speed %1$s, tap to change</string>
 
     <string name="discover_trending_identities">Trending identities</string>
     <string name="discover_trending_posts">Trending posts</string>

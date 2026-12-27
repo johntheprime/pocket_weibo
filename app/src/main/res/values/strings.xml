@@ -364,6 +364,7 @@
     <string name="post_audio_pause_cd">暂停播放</string>
     <string name="post_audio_play">播放</string>
     <string name="post_audio_pause">暂停</string>
+    <string name="post_audio_speed_cd">播放速度 %1$s，点击切换</string>
 
     <string name="discover_trending_identities">热门身份</string>
     <string name="discover_trending_posts">热门微博</string>
