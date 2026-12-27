@@ -228,6 +228,11 @@ object UiConfigBackupCodec {
                 put("commentHeaderStyle", detail.commentHeaderStyle.storageValue)
                 put("remindActionPosition", detail.remindActionPosition.storageValue)
                 put("menuPosition", detail.menuPosition.storageValue)
+                put("showMenuCopyPost", detail.showMenuCopyPost)
+                put("showMenuCopyAllComments", detail.showMenuCopyAllComments)
+                put("showMenuExportPdf", detail.showMenuExportPdf)
+                put("showMenuExportPng", detail.showMenuExportPng)
+                put("showMenuPrint", detail.showMenuPrint)
             }
         )
         val discover = style.discover
@@ -380,6 +385,17 @@ object UiConfigBackupCodec {
                 } else {
                     detailCur.menuPosition
                 },
+                showMenuCopyPost = detailJson.boolOr(
+                    "showMenuCopyPost",
+                    detailCur.showMenuCopyPost
+                ),
+                showMenuCopyAllComments = detailJson.boolOr(
+                    "showMenuCopyAllComments",
+                    detailCur.showMenuCopyAllComments
+                ),
+                showMenuExportPdf = detailJson.boolOr("showMenuExportPdf", detailCur.showMenuExportPdf),
+                showMenuExportPng = detailJson.boolOr("showMenuExportPng", detailCur.showMenuExportPng),
+                showMenuPrint = detailJson.boolOr("showMenuPrint", detailCur.showMenuPrint),
             ),
             discover = if (discoverJson == null) discoverCur else DiscoverStyle(
                 density = if (discoverJson.has("density")) {

@@ -166,6 +166,11 @@ class UiStyleTest {
                 commentHeaderStyle = IconTextMode.ICON_AND_TEXT,
                 remindActionPosition = RemindActionPosition.TRAILING,
                 menuPosition = PostDetailMenuPosition.BOTTOM_RIGHT,
+                showMenuCopyPost = false,
+                showMenuCopyAllComments = false,
+                showMenuExportPdf = false,
+                showMenuExportPng = false,
+                showMenuPrint = false,
             ),
             useAnonymousIdentity = true,
             presetTweaks = mapOf(
@@ -176,6 +181,11 @@ class UiStyleTest {
         assertTrue(encoded.contains("pd.comment_header=both"))
         assertTrue(encoded.contains("pd.remind_position=trailing"))
         assertTrue(encoded.contains("pd.menu_position=bottom_right"))
+        assertTrue(encoded.contains("pd.menu_copy_post=0"))
+        assertTrue(encoded.contains("pd.menu_copy_all_comments=0"))
+        assertTrue(encoded.contains("pd.menu_export_pdf=0"))
+        assertTrue(encoded.contains("pd.menu_export_png=0"))
+        assertTrue(encoded.contains("pd.menu_print=0"))
         assertTrue(encoded.contains("sh.anonymous=1"))
         assertTrue(encoded.contains("pr.zen.time=1"))
         assertTrue(encoded.contains("pr.zen.author=0"))
@@ -191,6 +201,11 @@ class UiStyleTest {
         assertEquals(IconTextMode.ICON_ONLY, bad.commentHeaderStyle)
         assertEquals(RemindActionPosition.LEADING, bad.remindActionPosition)
         assertEquals(PostDetailMenuPosition.TOP_RIGHT, bad.menuPosition)
+        assertTrue(bad.showMenuCopyPost)
+        assertTrue(bad.showMenuCopyAllComments)
+        assertTrue(bad.showMenuExportPdf)
+        assertTrue(bad.showMenuExportPng)
+        assertTrue(bad.showMenuPrint)
     }
 
     @Test
@@ -200,6 +215,11 @@ class UiStyleTest {
         assertEquals(IconTextMode.ICON_ONLY, defaults.commentHeaderStyle)
         assertEquals(RemindActionPosition.LEADING, defaults.remindActionPosition)
         assertEquals(PostDetailMenuPosition.TOP_RIGHT, defaults.menuPosition)
+        assertTrue(defaults.showMenuCopyPost)
+        assertTrue(defaults.showMenuCopyAllComments)
+        assertTrue(defaults.showMenuExportPdf)
+        assertTrue(defaults.showMenuExportPng)
+        assertTrue(defaults.showMenuPrint)
         assertFalse(UiStyle.Default.useAnonymousIdentity)
         assertTrue(UiStyle.Default.presetTweaks.isEmpty())
         assertTrue(UiStyleCodec.decode("v=1;pr.zen.time=maybe").presetTweaks.isEmpty())

@@ -7,7 +7,12 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Comment
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Style
@@ -169,6 +174,48 @@ internal fun PostDetailSettingsPage(onBack: () -> Unit) {
                     }
                 )
             )
+        )
+
+        SettingsSectionLabel(stringResource(R.string.settings_detail_menu_items_section))
+        SettingsGroupCard(
+            items = listOf(
+                SettingsItem.Toggle(
+                    key = "detail_menu_copy_post",
+                    title = stringResource(R.string.post_detail_menu_copy),
+                    icon = Icons.Default.ContentCopy,
+                    checked = detail.showMenuCopyPost,
+                    onCheckedChange = { value -> update { it.copy(showMenuCopyPost = value) } }
+                ),
+                SettingsItem.Toggle(
+                    key = "detail_menu_copy_all_comments",
+                    title = stringResource(R.string.post_detail_menu_copy_post_comments),
+                    icon = Icons.Default.Comment,
+                    checked = detail.showMenuCopyAllComments,
+                    onCheckedChange = { value -> update { it.copy(showMenuCopyAllComments = value) } }
+                ),
+                SettingsItem.Toggle(
+                    key = "detail_menu_export_pdf",
+                    title = stringResource(R.string.post_detail_menu_export_pdf),
+                    icon = Icons.Default.PictureAsPdf,
+                    checked = detail.showMenuExportPdf,
+                    onCheckedChange = { value -> update { it.copy(showMenuExportPdf = value) } }
+                ),
+                SettingsItem.Toggle(
+                    key = "detail_menu_export_png",
+                    title = stringResource(R.string.post_detail_menu_export_png),
+                    icon = Icons.Default.Image,
+                    checked = detail.showMenuExportPng,
+                    onCheckedChange = { value -> update { it.copy(showMenuExportPng = value) } }
+                ),
+                SettingsItem.Toggle(
+                    key = "detail_menu_print",
+                    title = stringResource(R.string.post_detail_menu_print),
+                    icon = Icons.Default.Print,
+                    checked = detail.showMenuPrint,
+                    onCheckedChange = { value -> update { it.copy(showMenuPrint = value) } }
+                )
+            ),
+            modifier = Modifier.padding(top = 16.dp)
         )
 
         SettingsSectionLabel(stringResource(R.string.settings_detail_comment_cta_section))

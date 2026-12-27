@@ -62,6 +62,11 @@ class UiConfigBackupCodecTest {
                 commentHeaderStyle = IconTextMode.ICON_AND_TEXT,
                 remindActionPosition = RemindActionPosition.TRAILING,
                 menuPosition = PostDetailMenuPosition.BOTTOM_RIGHT,
+                showMenuCopyPost = false,
+                showMenuCopyAllComments = false,
+                showMenuExportPdf = false,
+                showMenuExportPng = false,
+                showMenuPrint = false,
             ),
             discover = DiscoverStyle(
                 density = DiscoverDensity.COMPACT,
@@ -107,6 +112,30 @@ class UiConfigBackupCodecTest {
     fun missingBackupObjectKeepsCurrentConfigUnchanged() {
         val current = richSnapshot()
         assertEquals(current, UiConfigBackupCodec.decode(current, null))
+    }
+
+    @Test
+    fun oldDetailBackupKeepsMenuItemsVisibleByDefault() {
+        val current = UiStyle.Default
+        val legacy = JSONObject().apply {
+            put(
+                "uiStyle",
+                JSONObject().put(
+                    "postDetail",
+                    JSONObject().put("showAvatar", false)
+                )
+            )
+        }
+        val detail = UiConfigBackupCodec.decode(
+            UiConfigSnapshot.Default.copy(uiStyle = current),
+            legacy
+        ).uiStyle.postDetail
+        assertFalse(detail.showAvatar)
+        assertTrue(detail.showMenuCopyPost)
+        assertTrue(detail.showMenuCopyAllComments)
+        assertTrue(detail.showMenuExportPdf)
+        assertTrue(detail.showMenuExportPng)
+        assertTrue(detail.showMenuPrint)
     }
 
     @Test

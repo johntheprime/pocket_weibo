@@ -168,6 +168,12 @@ data class PostDetailStyle(
     val remindActionPosition: RemindActionPosition = RemindActionPosition.LEADING,
     /** F-132: zen keeps the post body first and docks the overflow menu at the bottom right. */
     val menuPosition: PostDetailMenuPosition = PostDetailMenuPosition.TOP_RIGHT,
+    /** F-148: optional dropdown menu items, all shown by default. */
+    val showMenuCopyPost: Boolean = true,
+    val showMenuCopyAllComments: Boolean = true,
+    val showMenuExportPdf: Boolean = true,
+    val showMenuExportPng: Boolean = true,
+    val showMenuPrint: Boolean = true,
 )
 
 /** F-110: density of Discover topic cards, todo rows and topic timeline rows. */
@@ -318,6 +324,11 @@ object UiStyleCodec {
     private const val DETAIL_COMMENT_HEADER = "pd.comment_header"
     private const val DETAIL_REMIND_POSITION = "pd.remind_position"
     private const val DETAIL_MENU_POSITION = "pd.menu_position"
+    private const val DETAIL_MENU_COPY_POST = "pd.menu_copy_post"
+    private const val DETAIL_MENU_COPY_ALL_COMMENTS = "pd.menu_copy_all_comments"
+    private const val DETAIL_MENU_EXPORT_PDF = "pd.menu_export_pdf"
+    private const val DETAIL_MENU_EXPORT_PNG = "pd.menu_export_png"
+    private const val DETAIL_MENU_PRINT = "pd.menu_print"
 
     // F-132: shared style keys (additive; absent keys keep defaults).
     private const val ANONYMOUS_POSTING = "sh.anonymous"
@@ -380,6 +391,11 @@ object UiStyleCodec {
             "$DETAIL_COMMENT_HEADER=${style.postDetail.commentHeaderStyle.storageValue}",
             "$DETAIL_REMIND_POSITION=${style.postDetail.remindActionPosition.storageValue}",
             "$DETAIL_MENU_POSITION=${style.postDetail.menuPosition.storageValue}",
+            bool(DETAIL_MENU_COPY_POST, style.postDetail.showMenuCopyPost),
+            bool(DETAIL_MENU_COPY_ALL_COMMENTS, style.postDetail.showMenuCopyAllComments),
+            bool(DETAIL_MENU_EXPORT_PDF, style.postDetail.showMenuExportPdf),
+            bool(DETAIL_MENU_EXPORT_PNG, style.postDetail.showMenuExportPng),
+            bool(DETAIL_MENU_PRINT, style.postDetail.showMenuPrint),
             bool(ANONYMOUS_POSTING, style.useAnonymousIdentity),
             "$DISCOVER_DENSITY=${style.discover.density.storageValue}",
             bool(DISCOVER_TOPIC_META, style.discover.showTopicMeta),
@@ -471,6 +487,14 @@ object UiStyleCodec {
                     ?: detailDefaults.commentHeaderStyle,
                 remindActionPosition = RemindActionPosition.fromStorage(values[DETAIL_REMIND_POSITION]),
                 menuPosition = PostDetailMenuPosition.fromStorage(values[DETAIL_MENU_POSITION]),
+                showMenuCopyPost = values.bool(DETAIL_MENU_COPY_POST, detailDefaults.showMenuCopyPost),
+                showMenuCopyAllComments = values.bool(
+                    DETAIL_MENU_COPY_ALL_COMMENTS,
+                    detailDefaults.showMenuCopyAllComments
+                ),
+                showMenuExportPdf = values.bool(DETAIL_MENU_EXPORT_PDF, detailDefaults.showMenuExportPdf),
+                showMenuExportPng = values.bool(DETAIL_MENU_EXPORT_PNG, detailDefaults.showMenuExportPng),
+                showMenuPrint = values.bool(DETAIL_MENU_PRINT, detailDefaults.showMenuPrint),
             ),
             discover = DiscoverStyle(
                 density = DiscoverDensity.fromStorage(values[DISCOVER_DENSITY]),

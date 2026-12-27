@@ -340,6 +340,7 @@ private fun PostMoreMenu(
     onTogglePin: () -> Unit,
 ) {
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val detailStyle = PocketTheme.style.postDetail
     val moreCd = stringResource(R.string.post_detail_more_cd)
     val compactMenu = menuStyle == IconTextMode.ICON_ONLY
     Box {
@@ -362,16 +363,18 @@ private fun PostMoreMenu(
             maxWidth = if (compactMenu) 360.dp else 280.dp,
             horizontal = compactMenu,
         ) {
-            PocketMenuItem(
-                iconTextMode = menuStyle,
-                text = stringResource(R.string.post_detail_menu_copy),
-                icon = Icons.Default.ContentCopy,
-                onClick = {
-                    onExpandedChange(false)
-                    onCopyPost()
-                }
-            )
-            if (commentCount > 0) {
+            if (detailStyle.showMenuCopyPost) {
+                PocketMenuItem(
+                    iconTextMode = menuStyle,
+                    text = stringResource(R.string.post_detail_menu_copy),
+                    icon = Icons.Default.ContentCopy,
+                    onClick = {
+                        onExpandedChange(false)
+                        onCopyPost()
+                    }
+                )
+            }
+            if (detailStyle.showMenuCopyAllComments && commentCount > 0) {
                 PocketMenuItem(
                     iconTextMode = menuStyle,
                     text = stringResource(R.string.post_detail_menu_copy_post_comments),
@@ -382,33 +385,39 @@ private fun PostMoreMenu(
                     }
                 )
             }
-            PocketMenuItem(
-                iconTextMode = menuStyle,
-                text = stringResource(R.string.post_detail_menu_export_pdf),
-                icon = Icons.Default.PictureAsPdf,
-                onClick = {
-                    onExpandedChange(false)
-                    onExportPdf()
-                }
-            )
-            PocketMenuItem(
-                iconTextMode = menuStyle,
-                text = stringResource(R.string.post_detail_menu_export_png),
-                icon = Icons.Default.Image,
-                onClick = {
-                    onExpandedChange(false)
-                    onExportPng()
-                }
-            )
-            PocketMenuItem(
-                iconTextMode = menuStyle,
-                text = stringResource(R.string.post_detail_menu_print),
-                icon = Icons.Default.Print,
-                onClick = {
-                    onExpandedChange(false)
-                    onPrint()
-                }
-            )
+            if (detailStyle.showMenuExportPdf) {
+                PocketMenuItem(
+                    iconTextMode = menuStyle,
+                    text = stringResource(R.string.post_detail_menu_export_pdf),
+                    icon = Icons.Default.PictureAsPdf,
+                    onClick = {
+                        onExpandedChange(false)
+                        onExportPdf()
+                    }
+                )
+            }
+            if (detailStyle.showMenuExportPng) {
+                PocketMenuItem(
+                    iconTextMode = menuStyle,
+                    text = stringResource(R.string.post_detail_menu_export_png),
+                    icon = Icons.Default.Image,
+                    onClick = {
+                        onExpandedChange(false)
+                        onExportPng()
+                    }
+                )
+            }
+            if (detailStyle.showMenuPrint) {
+                PocketMenuItem(
+                    iconTextMode = menuStyle,
+                    text = stringResource(R.string.post_detail_menu_print),
+                    icon = Icons.Default.Print,
+                    onClick = {
+                        onExpandedChange(false)
+                        onPrint()
+                    }
+                )
+            }
             PocketMenuDivider(vertical = compactMenu)
             PocketMenuItem(
                 iconTextMode = menuStyle,
