@@ -365,6 +365,7 @@
     <string name="post_audio_play">播放</string>
     <string name="post_audio_pause">暫停</string>
     <string name="post_audio_speed_cd">播放速度 %1$s，點選切換</string>
+    <string name="post_audio_seek_cd">播放進度，點選或拖曳跳轉</string>
 
     <string name="discover_trending_identities">熱門身分</string>
     <string name="discover_trending_posts">熱門微博</string>

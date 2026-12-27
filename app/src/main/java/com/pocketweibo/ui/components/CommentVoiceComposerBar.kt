@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -66,7 +65,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -175,10 +173,8 @@ fun CommentVoiceComposerBar(
                         .weight(1f)
                         .focusRequester(focusRequester),
                     textStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, color = primaryText),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(
-                        onSend = { if (sendEnabled) onSend() }
-                    ),
+                    // Enter inserts a new paragraph; comments are sent with the Send button.
+                    keyboardOptions = KeyboardOptions.Default,
                     interactionSource = interactionSource,
                     cursorBrush = SolidColor(WeiboOrange),
                     maxLines = textMaxLines,
