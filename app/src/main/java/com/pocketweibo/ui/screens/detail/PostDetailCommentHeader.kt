@@ -60,25 +60,62 @@ internal fun CommentsSectionDivider() {
     }
 }
 
+internal data class CommentHeaderCounts(
+    val visible: Int,
+    val hidden: Int
+) {
+    val total: Int get() = visible + hidden
+    val hasComments: Boolean get() = total > 0
+    val hasHidden: Boolean get() = hidden > 0
+}
+
+internal fun commentHeaderCounts(visibleCount: Int, hiddenCount: Int): CommentHeaderCounts =
+    CommentHeaderCounts(
+        visible = visibleCount.coerceAtLeast(0),
+        hidden = hiddenCount.coerceAtLeast(0)
+    )
+
 /**
  * F-131: the comment section header. Symbol-only by default: a flat glyph + count label aligned
  * with the comment cards, with no underline (the short rule under the bubble read as a stray
  * artifact). Title modes keep the "Comments" label and a soft count pill. A zero count is never
  * rendered in any presentation mode.
+ * Hidden comments (F-069 fold): when any comment is hidden, the count separates visible and
+ * hidden totals, and the accessibility label spells out shown, hidden and total counts.
  */
 @Composable
-internal fun CommentsHeader(commentCount: Int) {
+internal fun CommentsHeader(visibleCommentCount: Int, hiddenCommentCount: Int = 0) {
     val context = LocalContext.current
     val colors = PocketTheme.colors
     val headerMode = PocketTheme.style.postDetail.commentHeaderStyle
     val header = stringResource(R.string.comments_header)
     val showTitle = headerMode != IconTextMode.ICON_ONLY
     val showIcon = headerMode != IconTextMode.TEXT_ONLY
-    val hasComments = commentCount > 0
-    val description = if (hasComments) {
-        context.getString(R.string.comments_header_count_cd, header, commentCount)
+    val counts = commentHeaderCounts(visibleCommentCount, hiddenCommentCount)
+    val hasComments = counts.hasComments
+    val countText = if (counts.hasHidden) {
+        context.getString(
+            R.string.comments_header_count_split,
+            counts.visible,
+            counts.hidden
+        )
     } else {
-        header
+        counts.total.toString()
+    }
+    val description = when {
+        counts.hasHidden -> context.getString(
+            R.string.comments_header_count_hidden_cd,
+            header,
+            counts.visible,
+            counts.hidden,
+            counts.total
+        )
+        hasComments -> context.getString(
+            R.string.comments_header_count_cd,
+            header,
+            counts.total
+        )
+        else -> header
     }
     val iconTint = if (hasComments) colors.accent else colors.textTertiary
 
@@ -107,7 +144,7 @@ internal fun CommentsHeader(commentCount: Int) {
             if (hasComments) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = commentCount.toString(),
+                    text = countText,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = iconTint
@@ -137,7 +174,7 @@ internal fun CommentsHeader(commentCount: Int) {
                         color = colors.accentSoft
                     ) {
                         Text(
-                            text = commentCount.toString(),
+                            text = countText,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.accent,
