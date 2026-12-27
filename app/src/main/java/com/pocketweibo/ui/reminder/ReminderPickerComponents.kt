@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,7 +28,6 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -100,67 +101,108 @@ internal fun ReminderPresetChip(
 }
 
 /**
- * Compact single-row repeat selector. Tapping opens a clean radio dialog with all rules in one
- * fixed list instead of expanding/collapsing chip rows.
+ * Single-row repeat selector. Once and Daily are one-tap segments right on the row (Once stays the
+ * default); any other rule stays reachable through the trailing "More" segment, which opens the
+ * full radio dialog and shows the active non-primary rule when one is selected.
  */
 @Composable
 internal fun RepeatSelectorRow(
     selectedRule: String,
-    onClick: () -> Unit,
+    onSelectRule: (String) -> Unit,
+    onMoreClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(14.dp)
-    val selectedLabel = stringResource(repeatLabelRes(selectedRule))
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .clickable(onClick = onClick),
-        shape = shape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-        )
+    val usesOtherRule = selectedRule !in ReminderRepeatRule.QUICK_RULES
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Text(
+            text = stringResource(R.string.post_detail_remind_repeat_label),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(end = 10.dp)
+        )
+        Surface(
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            )
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(3.dp)
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ReminderRepeatRule.QUICK_RULES.forEach { rule ->
+                    RepeatQuickSegment(
+                        text = stringResource(repeatLabelRes(rule)),
+                        selected = selectedRule == rule,
+                        onClick = { onSelectRule(rule) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                RepeatQuickSegment(
+                    text = if (usesOtherRule) {
+                        stringResource(repeatLabelRes(selectedRule))
+                    } else {
+                        stringResource(R.string.reminder_repeat_more)
+                    },
+                    selected = usesOtherRule,
+                    onClick = onMoreClick,
+                    showMoreIcon = true,
+                    modifier = Modifier.weight(1.3f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RepeatQuickSegment(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showMoreIcon: Boolean = false
+) {
+    val shape = RoundedCornerShape(11.dp)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) WeiboOrange else Color.Transparent)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        if (showMoreIcon) {
+            Spacer(modifier = Modifier.size(2.dp))
             Icon(
-                imageVector = Icons.Default.Refresh,
+                imageVector = Icons.Default.ExpandMore,
                 contentDescription = null,
-                tint = WeiboOrange,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.size(10.dp))
-            Text(
-                text = stringResource(R.string.post_detail_remind_repeat_label),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = selectedLabel,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (selectedRule == ReminderRepeatRule.NONE) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    WeiboOrange
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.size(4.dp))
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.size(20.dp)
+                tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
             )
         }
     }

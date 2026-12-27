@@ -41,6 +41,17 @@ class ReminderRepeatRuleTest {
     }
 
     @Test
+    fun quickRules_exposeOnceAsDefaultAndDailyAsOneTapAlternative() {
+        assertEquals(
+            listOf(ReminderRepeatRule.NONE, ReminderRepeatRule.DAILY),
+            ReminderRepeatRule.QUICK_RULES
+        )
+        assertEquals(ReminderRepeatRule.NONE, ReminderRepeatRule.QUICK_RULES.first())
+        assertEquals(7, ReminderRepeatRule.SELECTABLE_RULES.size)
+        assertTrue(ReminderRepeatRule.SELECTABLE_RULES.containsAll(ReminderRepeatRule.QUICK_RULES))
+    }
+
+    @Test
     fun computeNext_noneReturnsNull() {
         assertNull(ReminderRepeatRule.computeNextFireAfter(System.currentTimeMillis(), ReminderRepeatRule.NONE))
     }

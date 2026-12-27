@@ -506,6 +506,7 @@
     <string name="reminder_repeat_monthly">Monthly</string>
     <string name="reminder_repeat_yearly">Yearly</string>
     <string name="reminder_repeat_lunar_yearly">Lunar yearly</string>
+    <string name="reminder_repeat_more">More</string>
     <string name="reminder_repeat_short_yearly">yearly</string>
     <string name="reminder_repeat_short_lunar_yearly">lunar yearly</string>
     <string name="reminder_repeat_short_daily">daily</string>

@@ -292,7 +292,8 @@ fun ReminderPickerDialog(
             Spacer(modifier = Modifier.size(14.dp))
             RepeatSelectorRow(
                 selectedRule = repeatRule,
-                onClick = { showRepeatDialog = true }
+                onSelectRule = { repeatRule = it },
+                onMoreClick = { showRepeatDialog = true }
             )
 
             Spacer(modifier = Modifier.size(10.dp))

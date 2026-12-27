@@ -30,6 +30,9 @@ object ReminderRepeatRule {
         NONE, DAILY, WORKDAYS, WEEKLY, MONTHLY, YEARLY, LUNAR_YEARLY
     )
 
+    /** One-tap choices exposed directly in the single-row repeat selector; the rest use the dialog. */
+    val QUICK_RULES: List<String> = listOf(NONE, DAILY)
+
     fun isRepeating(rule: String): Boolean = rule in REPEATING_RULES
 
     /** Maps a stored or incoming rule to a selectable picker rule; unknown values fall back to NONE. */
