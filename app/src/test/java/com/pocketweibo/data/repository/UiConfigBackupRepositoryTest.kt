@@ -29,6 +29,7 @@ import com.pocketweibo.data.prefs.UiConfigBackupCodec
 import com.pocketweibo.data.prefs.UiConfigSnapshot
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.data.prefs.UiStyle
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -124,6 +125,7 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.setComposeBackAction(ctx, UiPreferences.COMPOSE_BACK_ASK)
         UiPreferences.setComposeReminderAutoPublish(ctx, false)
         UiPreferences.setComposeRecentTopicsEnabled(ctx, true)
+        UiPreferences.setComposeTodoShortcutEnabled(ctx, false)
         UiPreferences.setShakeReminderEvening(ctx, 21, 30)
         UiPreferences.setShakeReminderMorning(ctx, 7, 15)
         UiPreferences.setUiStyle(ctx, customStyle)
@@ -144,6 +146,7 @@ class UiConfigBackupRepositoryTest {
         assertEquals("dark", prefsJson.getString("appearanceMode"))
         assertFalse(prefsJson.getBoolean("composeReminderAutoPublish"))
         assertTrue(prefsJson.getBoolean("composeRecentTopicsEnabled"))
+        assertFalse(prefsJson.getBoolean("composeTodoShortcutEnabled"))
         assertFalse(prefsJson.has("reminderQuickTimes"))
         assertEquals(21, prefsJson.getJSONObject("shakeReminder").getInt("eveningHour"))
         assertEquals("label", prefsJson.getJSONObject("uiStyle").getJSONObject("chrome")
@@ -189,6 +192,15 @@ class UiConfigBackupRepositoryTest {
         UiPreferences.setComposeRecentTopicsEnabled(ctx, true)
         assertTrue(UiPreferences.isComposeRecentTopicsEnabled(ctx))
         assertTrue(UiPreferences.readUiConfig(ctx).composeRecentTopicsEnabled)
+    }
+
+    @Test
+    fun composeTodoShortcutDefaultsOnAndToggles() = runBlocking {
+        assertTrue(UiConfigSnapshot.Default.composeTodoShortcutEnabled)
+        assertTrue(UiPreferences.readUiConfig(ctx).composeTodoShortcutEnabled)
+        UiPreferences.setComposeTodoShortcutEnabled(ctx, false)
+        assertFalse(UiPreferences.composeTodoShortcutEnabledFlow(ctx).first())
+        assertFalse(UiPreferences.readUiConfig(ctx).composeTodoShortcutEnabled)
     }
 
     @Test

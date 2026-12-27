@@ -143,6 +143,7 @@ internal fun ComposeEditorCard(
     onToggleIdentityPicker: () -> Unit,
     onSelectIdentity: (Long) -> Unit,
     onInsertTodo: () -> Unit,
+    showTodoShortcut: Boolean,
     content: TextFieldValue,
     onContentChange: (TextFieldValue) -> Unit,
     contentFocusRequester: FocusRequester,
@@ -213,8 +214,10 @@ Surface(
                     )
                 }
             }
-            Spacer(modifier = Modifier.size(8.dp))
-            TodoShortcutChip(active = todoActive, onClick = onInsertTodo)
+            if (showTodoShortcut) {
+                Spacer(modifier = Modifier.size(8.dp))
+                TodoShortcutChip(active = todoActive, onClick = onInsertTodo)
+            }
         }
 
         if (identitySelectionEnabled && showIdentityPicker && identities.isNotEmpty()) {

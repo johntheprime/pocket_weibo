@@ -25,6 +25,7 @@ class UiConfigBackupCodecTest {
         composeBackAction = UiPreferences.COMPOSE_BACK_SAVE_DRAFT,
         composeReminderAutoPublish = false,
         composeRecentTopicsEnabled = true,
+        composeTodoShortcutEnabled = false,
         shakeEveningHour = 21,
         shakeEveningMinute = 30,
         shakeMorningHour = 7,
@@ -169,6 +170,7 @@ class UiConfigBackupCodecTest {
             decoded.composeReminderAutoPublish
         )
         assertEquals(current.composeRecentTopicsEnabled, decoded.composeRecentTopicsEnabled)
+        assertEquals(current.composeTodoShortcutEnabled, decoded.composeTodoShortcutEnabled)
         assertEquals(current.shakeEveningHour, decoded.shakeEveningHour)
         // Present style fields overlay while missing nested fields keep current values.
         assertEquals(TabBarItemStyle.LABEL_ONLY, decoded.uiStyle.chrome.tabBarItemStyle)
@@ -238,6 +240,7 @@ class UiConfigBackupCodecTest {
         assertEquals(UiPreferences.COMPOSE_BACK_DISCARD, decoded.composeBackAction)
         assertTrue(decoded.composeReminderAutoPublish)
         assertFalse(decoded.composeRecentTopicsEnabled)
+        assertTrue(decoded.composeTodoShortcutEnabled)
         assertFalse(UiConfigBackupCodec.encode(decoded).has("reminderQuickTimes"))
         assertEquals(23, decoded.shakeEveningHour)
         assertEquals(0, decoded.shakeEveningMinute)
@@ -284,6 +287,7 @@ class UiConfigBackupCodecTest {
             decoded.composeReminderAutoPublish
         )
         assertEquals(current.composeRecentTopicsEnabled, decoded.composeRecentTopicsEnabled)
+        assertEquals(current.composeTodoShortcutEnabled, decoded.composeTodoShortcutEnabled)
         assertEquals(current.shakeMorningHour, decoded.shakeMorningHour)
         assertEquals(current.calendarSyncEnabled, decoded.calendarSyncEnabled)
         assertEquals(current.lunarCalendarEnabled, decoded.lunarCalendarEnabled)

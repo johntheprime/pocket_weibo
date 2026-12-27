@@ -59,6 +59,8 @@
     <string name="settings_calendar_sync_hint">日历事件会在提醒时刻立即提示；取消提醒、删除微博或清空数据时，会同步删除本应用创建的日历事件。</string>
     <string name="settings_lunar_calendar_toggle_title">提醒日历显示农历</string>
     <string name="settings_lunar_calendar_toggle_summary">选择提醒日期时，在公历日期下方显示农历（每月初一显示农历月份名），中文界面默认开启。</string>
+    <string name="settings_compose_todo_shortcut_toggle_title">发微博显示 TODO 快捷按钮</string>
+    <string name="settings_compose_todo_shortcut_toggle_summary">开启后，编辑卡片作者行右侧显示 TODO 胶囊，点按在正文开头插入「TODO: 」；默认开启。</string>
     <string name="settings_compose_recent_topics_toggle_title">发微博显示最近话题</string>
     <string name="settings_compose_recent_topics_toggle_summary">开启后，写微博页底部显示最近话题快捷胶囊，点按即可插入 #话题；默认关闭。</string>
     <string name="settings_calendar_sync_enabled_toast">已开启日历同步，现有提醒已写入系统日历</string>
@@ -121,8 +123,8 @@
     <string name="settings_reminder_calendar_title">提醒日历</string>
     <string name="settings_reminder_calendar_summary">公历日期下方是否显示农历</string>
     <string name="settings_compose_settings_title">发微博</string>
-    <string name="settings_compose_settings_summary">返回行为、提醒与最近话题</string>
-    <string name="settings_compose_settings_page_desc">集中管理发微博页的返回行为、提醒方式与最近话题快捷插入。</string>
+    <string name="settings_compose_settings_summary">返回行为、提醒、TODO 快捷与最近话题</string>
+    <string name="settings_compose_settings_page_desc">集中管理发微博页的返回行为、提醒方式、TODO 快捷按钮与最近话题快捷插入。</string>
     <string name="settings_compose_back_section_title">返回时</string>
     <string name="settings_compose_options_section_title">编辑选项</string>
     <string name="settings_reminder_calendar_reset_done">已恢复提醒日历默认设置</string>

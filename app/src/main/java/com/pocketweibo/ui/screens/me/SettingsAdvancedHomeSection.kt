@@ -56,6 +56,8 @@ internal fun AdvancedHomeSection(
         .collectAsStateWithLifecycle(initialValue = UiStyle.Default)
     val composeRecentTopicsEnabled by UiPreferences.composeRecentTopicsEnabledFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
+    val composeTodoShortcutEnabled by UiPreferences.composeTodoShortcutEnabledFlow(appCtx)
+        .collectAsStateWithLifecycle(initialValue = true)
     val composeBack by UiPreferences.composeBackActionFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = UiPreferences.COMPOSE_BACK_DISCARD)
     val composeReminderAutoPublish by UiPreferences.composeReminderAutoPublishFlow(appCtx)
@@ -74,6 +76,7 @@ internal fun AdvancedHomeSection(
         composeBack != UiPreferences.COMPOSE_BACK_DISCARD ||
         !composeReminderAutoPublish ||
         composeRecentTopicsEnabled ||
+        !composeTodoShortcutEnabled ||
         lunarCalendarEnabled != defaultLunarCalendarEnabled
 
     SettingsSectionLabel(
@@ -197,6 +200,7 @@ internal fun AdvancedHomeSection(
                             )
                             UiPreferences.setComposeReminderAutoPublish(appCtx, true)
                             UiPreferences.setComposeRecentTopicsEnabled(appCtx, false)
+                            UiPreferences.setComposeTodoShortcutEnabled(appCtx, true)
                             UiPreferences.setLunarCalendarEnabled(
                                 appCtx,
                                 UiPreferences.defaultLunarCalendarEnabled(appCtx)

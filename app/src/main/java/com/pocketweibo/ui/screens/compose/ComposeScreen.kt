@@ -86,6 +86,9 @@ fun ComposeScreen(
     val composeRecentTopicsEnabled by
         com.pocketweibo.data.prefs.UiPreferences.composeRecentTopicsEnabledFlow(app)
             .collectAsStateWithLifecycle(initialValue = false)
+    val composeTodoShortcutEnabled by
+        com.pocketweibo.data.prefs.UiPreferences.composeTodoShortcutEnabledFlow(app)
+            .collectAsStateWithLifecycle(initialValue = true)
     val allPosts by app.repository.allPosts.collectAsStateWithLifecycle(initialValue = emptyList())
     val topicAliasRows by app.repository.topicAliases.collectAsStateWithLifecycle(initialValue = emptyList())
     val recentTopics = remember(allPosts, topicAliasRows, composeRecentTopicsEnabled) {
@@ -475,6 +478,7 @@ fun ComposeScreen(
             }
             runCatching { contentFocusRequester.requestFocus() }
         },
+        showTodoShortcut = composeTodoShortcutEnabled,
         content = content,
         onContentChange = { newValue ->
             // Never reject an edit (e.g. a large clipboard paste) outright:

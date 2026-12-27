@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,8 +89,10 @@ internal fun ComposeAdvancedSettingsPage(onBack: () -> Unit) {
         .collectAsStateWithLifecycle(initialValue = true)
     val composeRecentTopicsEnabled by UiPreferences.composeRecentTopicsEnabledFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
+    val composeTodoShortcutEnabled by UiPreferences.composeTodoShortcutEnabledFlow(appCtx)
+        .collectAsStateWithLifecycle(initialValue = true)
     val hasReset = composeBack != UiPreferences.COMPOSE_BACK_DISCARD ||
-        !composeReminderAutoPublish || composeRecentTopicsEnabled
+        !composeReminderAutoPublish || composeRecentTopicsEnabled || !composeTodoShortcutEnabled
 
     SettingsSubpage(
         title = stringResource(R.string.settings_compose_settings_title),
@@ -146,6 +149,16 @@ internal fun ComposeAdvancedSettingsPage(onBack: () -> Unit) {
                     }
                 ),
                 SettingsItem.Toggle(
+                    key = "compose_todo_shortcut",
+                    title = stringResource(R.string.settings_compose_todo_shortcut_toggle_title),
+                    summary = stringResource(R.string.settings_compose_todo_shortcut_toggle_summary),
+                    icon = Icons.Default.TaskAlt,
+                    checked = composeTodoShortcutEnabled,
+                    onCheckedChange = { newValue ->
+                        scope.launch { UiPreferences.setComposeTodoShortcutEnabled(appCtx, newValue) }
+                    }
+                ),
+                SettingsItem.Toggle(
                     key = "compose_recent_topics",
                     title = stringResource(R.string.settings_compose_recent_topics_toggle_title),
                     summary = stringResource(R.string.settings_compose_recent_topics_toggle_summary),
@@ -165,6 +178,7 @@ internal fun ComposeAdvancedSettingsPage(onBack: () -> Unit) {
                     UiPreferences.setComposeBackAction(appCtx, UiPreferences.COMPOSE_BACK_DISCARD)
                     UiPreferences.setComposeReminderAutoPublish(appCtx, true)
                     UiPreferences.setComposeRecentTopicsEnabled(appCtx, false)
+                    UiPreferences.setComposeTodoShortcutEnabled(appCtx, true)
                     Toast.makeText(
                         context,
                         context.getString(R.string.settings_style_reset_done),

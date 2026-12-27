@@ -24,6 +24,8 @@ data class UiConfigSnapshot(
     val composeReminderAutoPublish: Boolean = true,
     // F-138: optional recent-hashtag quick-insert strip in the composer (default off).
     val composeRecentTopicsEnabled: Boolean = false,
+    // F-151: quick TODO pill in the composer author row (default on).
+    val composeTodoShortcutEnabled: Boolean = true,
     val shakeEveningHour: Int = 20,
     val shakeEveningMinute: Int = 0,
     val shakeMorningHour: Int = 9,
@@ -64,6 +66,7 @@ object UiConfigBackupCodec {
         put("composeBackAction", UiPreferences.normalizeComposeBackAction(snapshot.composeBackAction))
         put("composeReminderAutoPublish", snapshot.composeReminderAutoPublish)
         put("composeRecentTopicsEnabled", snapshot.composeRecentTopicsEnabled)
+        put("composeTodoShortcutEnabled", snapshot.composeTodoShortcutEnabled)
         put(
             "shakeReminder",
             JSONObject().apply {
@@ -126,6 +129,10 @@ object UiConfigBackupCodec {
             composeRecentTopicsEnabled = json.boolOr(
                 "composeRecentTopicsEnabled",
                 current.composeRecentTopicsEnabled
+            ),
+            composeTodoShortcutEnabled = json.boolOr(
+                "composeTodoShortcutEnabled",
+                current.composeTodoShortcutEnabled
             ),
             shakeEveningHour = (shake?.intOr("eveningHour", current.shakeEveningHour)
                 ?: current.shakeEveningHour).coerceIn(0, 23),

@@ -59,6 +59,8 @@
     <string name="settings_calendar_sync_hint">Calendar events alert at the reminder time. Cancelling a reminder, deleting a post, or clearing data also removes the calendar events created by this app.</string>
     <string name="settings_lunar_calendar_toggle_title">Show lunar date in reminder calendar</string>
     <string name="settings_lunar_calendar_toggle_summary">Show lunar dates below solar days in the reminder date picker (month name on each lunar month\'s first day). Defaults on for Chinese UI.</string>
+    <string name="settings_compose_todo_shortcut_toggle_title">Show TODO shortcut when composing</string>
+    <string name="settings_compose_todo_shortcut_toggle_summary">When on, a TODO pill appears at the right of the editor author row and inserts “TODO: ” at the start of the post. On by default.</string>
     <string name="settings_compose_recent_topics_toggle_title">Show recent topics when composing</string>
     <string name="settings_compose_recent_topics_toggle_summary">When on, a strip of recently used hashtags appears above the compose bar for one-tap insertion. Off by default.</string>
     <string name="settings_calendar_sync_enabled_toast">Calendar sync enabled; existing reminders were added to the system calendar</string>
@@ -121,8 +123,8 @@
     <string name="settings_reminder_calendar_title">Reminder calendar</string>
     <string name="settings_reminder_calendar_summary">Show lunar dates below solar dates</string>
     <string name="settings_compose_settings_title">Composing</string>
-    <string name="settings_compose_settings_summary">Back behavior, reminder and recent topics</string>
-    <string name="settings_compose_settings_page_desc">Manage the compose page back behavior, reminder publishing and recent-topic quick insert.</string>
+    <string name="settings_compose_settings_summary">Back behavior, reminder, TODO shortcut and recent topics</string>
+    <string name="settings_compose_settings_page_desc">Manage the compose page back behavior, reminder publishing, TODO shortcut and recent-topic quick insert.</string>
     <string name="settings_compose_back_section_title">Going back</string>
     <string name="settings_compose_options_section_title">Editing options</string>
     <string name="settings_reminder_calendar_reset_done">Reminder calendar reset</string>

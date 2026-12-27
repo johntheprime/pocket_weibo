@@ -59,6 +59,8 @@
     <string name="settings_calendar_sync_hint">日曆事件會在提醒時刻立即提示；取消提醒、刪除微博或清除資料時，會同步刪除本應用程式建立的日曆事件。</string>
     <string name="settings_lunar_calendar_toggle_title">提醒日曆顯示農曆</string>
     <string name="settings_lunar_calendar_toggle_summary">選擇提醒日期時，在公曆日期下方顯示農曆（每月初一顯示農曆月份名），中文介面預設開啟。</string>
+    <string name="settings_compose_todo_shortcut_toggle_title">發微博顯示 TODO 快捷按鈕</string>
+    <string name="settings_compose_todo_shortcut_toggle_summary">開啟後，編輯卡片作者行右側顯示 TODO 膠囊，點按在正文開頭插入「TODO: 」；預設開啟。</string>
     <string name="settings_compose_recent_topics_toggle_title">發微博顯示最近話題</string>
     <string name="settings_compose_recent_topics_toggle_summary">開啟後，寫微博頁底部顯示最近話題快捷膠囊，點按即可插入 #話題；預設關閉。</string>
     <string name="settings_calendar_sync_enabled_toast">已開啟日曆同步，現有提醒已寫入系統日曆</string>
@@ -121,8 +123,8 @@
     <string name="settings_reminder_calendar_title">提醒日曆</string>
     <string name="settings_reminder_calendar_summary">公曆日期下方是否顯示農曆</string>
     <string name="settings_compose_settings_title">發微博</string>
-    <string name="settings_compose_settings_summary">返回行為、提醒與最近話題</string>
-    <string name="settings_compose_settings_page_desc">集中管理發微博頁的返回行為、提醒方式與最近話題快捷插入。</string>
+    <string name="settings_compose_settings_summary">返回行為、提醒、TODO 快捷與最近話題</string>
+    <string name="settings_compose_settings_page_desc">集中管理發微博頁的返回行為、提醒方式、TODO 快捷按鈕與最近話題快捷插入。</string>
     <string name="settings_compose_back_section_title">返回時</string>
     <string name="settings_compose_options_section_title">編輯選項</string>
     <string name="settings_reminder_calendar_reset_done">已恢復提醒日曆預設設定</string>
