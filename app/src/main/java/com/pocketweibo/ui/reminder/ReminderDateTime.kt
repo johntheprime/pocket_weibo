@@ -164,6 +164,22 @@ internal fun formatReminderClock(context: Context, hour: Int, minute: Int): Stri
     return DateFormat.getTimeFormat(context).format(calendar.time)
 }
 
+/**
+ * Target date when jumping the calendar to [year]-[month]: keeps the selected day-of-month
+ * (clamped to the target month's length) and never lands before [today].
+ */
+internal fun reminderMonthJumpTargetDate(
+    selectedDate: LocalDate,
+    today: LocalDate,
+    year: Int,
+    month: Int
+): LocalDate {
+    val ym = YearMonth.of(year, month)
+    val day = selectedDate.dayOfMonth.coerceAtMost(ym.lengthOfMonth())
+    val candidate = ym.atDay(day)
+    return if (candidate.isBefore(today)) today else candidate
+}
+
 /** Localized short weekday headers ordered from the locale's first day of week. */
 internal fun reminderWeekdayHeaders(
     context: Context,

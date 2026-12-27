@@ -65,7 +65,7 @@ import java.time.temporal.WeekFields
 
 /**
  * Unified custom reminder date & time picker: month calendar (with month/year jump), quick day
- * chips below the calendar, an inline hour/minute stepper at the bottom and one confirm action.
+ * chips below the calendar, inline snap-wheel time wheels at the bottom and one confirm action.
  */
 @Composable
 internal fun ReminderDateTimePickerDialog(
@@ -208,7 +208,7 @@ internal fun ReminderDateTimePickerDialog(
                         }
                     }
 
-                    // Inline time stepper at the bottom (no secondary popup).
+                    // Inline time wheels at the bottom (no secondary popup).
                     ReminderInlineTimeSelector(
                         hour = hour,
                         minute = minute,
@@ -289,13 +289,12 @@ internal fun ReminderDateTimePickerDialog(
             onDismiss = { showMonthYearPicker = false },
             onSelect = { year, month ->
                 displayedMonthIndex = year * 12 + month - 1
-                // Jumping to the current month keeps today; remote months start on day 1.
-                val targetDate = if (year == today.year && month == today.monthValue) {
-                    today
-                } else {
-                    LocalDate.of(year, month, 1)
-                }
-                selectedEpochDay = targetDate.toEpochDay()
+                selectedEpochDay = reminderMonthJumpTargetDate(
+                    selectedDate = selectedDate,
+                    today = today,
+                    year = year,
+                    month = month
+                ).toEpochDay()
                 showMonthYearPicker = false
             }
         )

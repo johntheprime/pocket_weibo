@@ -136,6 +136,35 @@ class ReminderDateTimeTest {
     }
 
     @Test
+    fun monthJumpPreservesDayClampsMonthLengthAndNeverBeforeToday() {
+        val today = LocalDate.of(2026, 12, 27)
+        // Remote month preserves the selected day-of-month.
+        assertEquals(
+            LocalDate.of(2028, 5, 15),
+            reminderMonthJumpTargetDate(LocalDate.of(2027, 3, 15), today, 2028, 5)
+        )
+        // Jan 31 -> Feb clamps to 28 in non-leap year and 29 in leap year.
+        assertEquals(
+            LocalDate.of(2027, 2, 28),
+            reminderMonthJumpTargetDate(LocalDate.of(2027, 1, 31), today, 2027, 2)
+        )
+        assertEquals(
+            LocalDate.of(2028, 2, 29),
+            reminderMonthJumpTargetDate(LocalDate.of(2028, 1, 31), today, 2028, 2)
+        )
+        // Jumping to current month on an already-past day falls back to today.
+        assertEquals(
+            today,
+            reminderMonthJumpTargetDate(LocalDate.of(2026, 12, 20), today, 2026, 12)
+        )
+        // Future day in current month is preserved.
+        assertEquals(
+            LocalDate.of(2026, 12, 30),
+            reminderMonthJumpTargetDate(LocalDate.of(2026, 11, 30), today, 2026, 12)
+        )
+    }
+
+    @Test
     fun localDateExtractionMatchesZone() {
         val fireAt = ZonedDateTime.of(2026, 12, 20, 0, 15, 0, 0, utc).toInstant().toEpochMilli()
         assertEquals(LocalDate.of(2026, 12, 20), reminderLocalDate(fireAt, utc))

@@ -530,7 +530,6 @@
     <string name="reminder_sheet_help_toggle">提醒說明</string>
     <string name="reminder_datetime_title">選擇日期與時間</string>
     <string name="reminder_datetime_time_label">時間</string>
-    <string name="reminder_datetime_time_cd">時間 %1$s，點選修改</string>
     <string name="reminder_datetime_quick_today">今天</string>
     <string name="reminder_datetime_quick_tomorrow">明天</string>
     <string name="reminder_datetime_quick_week">一週後</string>
@@ -543,14 +542,7 @@
     <string name="reminder_quick_chip_tomorrow">明天 %1$s</string>
     <string name="reminder_quick_chip_last">上次 %1$s</string>
     <string name="reminder_datetime_month_title_cd">選擇年月</string>
-    <string name="reminder_datetime_year_prev_cd">上一年</string>
-    <string name="reminder_datetime_year_next_cd">下一年</string>
     <string name="reminder_datetime_year_label">%1$d年</string>
-    <string name="reminder_datetime_year_jump">+%1$d年</string>
-    <string name="reminder_datetime_hour_decrease_cd">減少一小時</string>
-    <string name="reminder_datetime_hour_increase_cd">增加一小時</string>
-    <string name="reminder_datetime_minute_decrease_cd">減少一分鐘</string>
-    <string name="reminder_datetime_minute_increase_cd">增加一分鐘</string>
     <string name="reminder_datetime_hour_unit">時</string>
     <string name="reminder_datetime_minute_unit">分</string>
     <string name="reminder_permission_denied_toast">未授予通知許可權，無法顯示到時提醒</string>
