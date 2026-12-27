@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Tune
@@ -28,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketweibo.R
 import com.pocketweibo.data.prefs.ActionButtonStyle
-import com.pocketweibo.data.prefs.ShakeReminderSettings
 import com.pocketweibo.data.prefs.UiPreferences
 import com.pocketweibo.data.prefs.UiStyle
 import com.pocketweibo.ui.settings.SettingsGroupCard
@@ -48,7 +46,6 @@ internal fun AdvancedHomeSection(
     onOpenSurface: () -> Unit,
     onOpenPresets: () -> Unit,
     onOpenComposeAdvanced: () -> Unit,
-    onOpenReminderQuickTimes: () -> Unit,
     onOpenReminderCalendar: () -> Unit,
     onOpenDiagnostic: () -> Unit,
 ) {
@@ -63,8 +60,6 @@ internal fun AdvancedHomeSection(
         .collectAsStateWithLifecycle(initialValue = UiPreferences.COMPOSE_BACK_DISCARD)
     val composeReminderAutoPublish by UiPreferences.composeReminderAutoPublishFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = true)
-    val shakeReminder by UiPreferences.shakeReminderSettingsFlow(appCtx)
-        .collectAsStateWithLifecycle(initialValue = ShakeReminderSettings.Default)
     val diagnosticOn by UiPreferences.diagnosticLogCaptureFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
     val defaultLunarCalendarEnabled = remember(context) {
@@ -161,15 +156,6 @@ internal fun AdvancedHomeSection(
                     summary = stringResource(R.string.settings_compose_settings_summary),
                     icon = Icons.Default.Edit,
                     onClick = onOpenComposeAdvanced
-                ),
-                SettingsItem.Nav(
-                    key = "reminder_quick_times",
-                    title = stringResource(R.string.settings_reminder_quick_times_title),
-                    summary = stringResource(R.string.settings_reminder_quick_times_summary),
-                    icon = Icons.Default.Schedule,
-                    value = "${formatLocalTime(context, shakeReminder.eveningHour, shakeReminder.eveningMinute)} · " +
-                        formatLocalTime(context, shakeReminder.morningHour, shakeReminder.morningMinute),
-                    onClick = onOpenReminderQuickTimes
                 ),
                 SettingsItem.Nav(
                     key = "reminder_calendar",

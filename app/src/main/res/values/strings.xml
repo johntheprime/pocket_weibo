@@ -124,8 +124,6 @@
     <string name="settings_section_data_backup">数据与备份</string>
     <string name="settings_section_advanced">高级</string>
     <string name="settings_advanced_compose_group">发微博</string>
-    <string name="settings_reminder_quick_times_title">快捷提醒时间</string>
-    <string name="settings_reminder_quick_times_summary">快捷胶囊与摇一摇提醒共用晚间与早晨时间</string>
     <string name="settings_reminder_calendar_title">提醒日历</string>
     <string name="settings_reminder_calendar_summary">公历日期下方是否显示农历</string>
     <string name="settings_compose_settings_title">发微博</string>

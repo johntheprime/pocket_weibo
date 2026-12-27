@@ -15,6 +15,15 @@ class CommentSheetLayoutTest {
     }
 
     @Test
+    fun jumpToPostIsHiddenWhileImeIsVisible() {
+        val noop: () -> Unit = {}
+        assertFalse(commentSheetJumpToPostAction(imeVisible = true, onJumpToPost = noop) != null)
+        assertFalse(commentSheetJumpToPostAction(imeVisible = true, onJumpToPost = null) != null)
+        assertEquals(noop, commentSheetJumpToPostAction(imeVisible = false, onJumpToPost = noop))
+        assertEquals(null, commentSheetJumpToPostAction(imeVisible = false, onJumpToPost = null))
+    }
+
+    @Test
     fun deleteWindowAllowsRecentCommentsAndRejectsOlderOnes() {
         val now = System.currentTimeMillis()
         val fortyEightHoursMs = 48L * 60L * 60L * 1000L

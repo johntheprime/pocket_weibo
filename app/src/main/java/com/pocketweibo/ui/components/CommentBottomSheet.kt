@@ -57,6 +57,12 @@ private const val COMMENT_SHEET_IME_MAX_HEIGHT_FRACTION = 0.92f
 internal fun commentSheetHeightFraction(imeVisible: Boolean): Float =
     if (imeVisible) COMMENT_SHEET_IME_MAX_HEIGHT_FRACTION else COMMENT_SHEET_MAX_HEIGHT_FRACTION
 
+/** Hides the header's jump-to-post action while the IME covers the commented post. */
+internal fun commentSheetJumpToPostAction(
+    imeVisible: Boolean,
+    onJumpToPost: (() -> Unit)?
+): (() -> Unit)? = if (imeVisible) null else onJumpToPost
+
 /** Uses device clock; same rule as UI copy in [CommentSheetItem]. */
 fun isCommentWithinDeleteWindow(createdAt: Long): Boolean =
     System.currentTimeMillis() - createdAt <= COMMENT_DELETE_WINDOW_MS
@@ -153,7 +159,10 @@ fun CommentBottomSheet(
             CommentSheetHeader(
                 commentCount = comments?.size,
                 onDismiss = onDismiss,
-                onJumpToPost = onJumpToPost
+                onJumpToPost = commentSheetJumpToPostAction(
+                    imeVisible = WindowInsets.isImeVisible,
+                    onJumpToPost = onJumpToPost
+                )
             )
             Divider(thickness = 0.5.dp, color = commentSheetHairlineColor())
 

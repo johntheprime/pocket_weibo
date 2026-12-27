@@ -124,8 +124,6 @@
     <string name="settings_section_data_backup">Data &amp; backup</string>
     <string name="settings_section_advanced">Advanced</string>
     <string name="settings_advanced_compose_group">Composing</string>
-    <string name="settings_reminder_quick_times_title">Quick reminder times</string>
-    <string name="settings_reminder_quick_times_summary">Shared evening and morning times with shake to remind</string>
     <string name="settings_reminder_calendar_title">Reminder calendar</string>
     <string name="settings_reminder_calendar_summary">Show lunar dates below solar dates</string>
     <string name="settings_compose_settings_title">Composing</string>
