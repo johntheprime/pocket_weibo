@@ -62,7 +62,6 @@ class UiConfigBackupCodecTest {
                 commentHeaderStyle = IconTextMode.ICON_AND_TEXT,
                 remindActionPosition = RemindActionPosition.TRAILING,
                 menuPosition = PostDetailMenuPosition.BOTTOM_RIGHT,
-                showMenuCopyPost = false,
                 showMenuCopyAllComments = false,
                 showMenuExportPdf = false,
                 showMenuExportPng = false,
@@ -131,7 +130,6 @@ class UiConfigBackupCodecTest {
             legacy
         ).uiStyle.postDetail
         assertFalse(detail.showAvatar)
-        assertTrue(detail.showMenuCopyPost)
         assertTrue(detail.showMenuCopyAllComments)
         assertTrue(detail.showMenuExportPdf)
         assertTrue(detail.showMenuExportPng)

@@ -8,7 +8,6 @@ import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Comment
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -179,13 +178,6 @@ internal fun PostDetailSettingsPage(onBack: () -> Unit) {
         SettingsSectionLabel(stringResource(R.string.settings_detail_menu_items_section))
         SettingsGroupCard(
             items = listOf(
-                SettingsItem.Toggle(
-                    key = "detail_menu_copy_post",
-                    title = stringResource(R.string.post_detail_menu_copy),
-                    icon = Icons.Default.ContentCopy,
-                    checked = detail.showMenuCopyPost,
-                    onCheckedChange = { value -> update { it.copy(showMenuCopyPost = value) } }
-                ),
                 SettingsItem.Toggle(
                     key = "detail_menu_copy_all_comments",
                     title = stringResource(R.string.post_detail_menu_copy_post_comments),

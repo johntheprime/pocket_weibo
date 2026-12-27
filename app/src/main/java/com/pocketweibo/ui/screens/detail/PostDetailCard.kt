@@ -363,17 +363,17 @@ private fun PostMoreMenu(
             maxWidth = if (compactMenu) 360.dp else 280.dp,
             horizontal = compactMenu,
         ) {
-            if (detailStyle.showMenuCopyPost) {
-                PocketMenuItem(
-                    iconTextMode = menuStyle,
-                    text = stringResource(R.string.post_detail_menu_copy),
-                    icon = Icons.Default.ContentCopy,
-                    onClick = {
-                        onExpandedChange(false)
-                        onCopyPost()
-                    }
-                )
-            }
+            // Copy full text always stays in the menu so the section above the first divider
+            // is never empty (which would leave a stray separator line at the top).
+            PocketMenuItem(
+                iconTextMode = menuStyle,
+                text = stringResource(R.string.post_detail_menu_copy),
+                icon = Icons.Default.ContentCopy,
+                onClick = {
+                    onExpandedChange(false)
+                    onCopyPost()
+                }
+            )
             if (detailStyle.showMenuCopyAllComments && commentCount > 0) {
                 PocketMenuItem(
                     iconTextMode = menuStyle,

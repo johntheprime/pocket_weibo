@@ -168,8 +168,7 @@ data class PostDetailStyle(
     val remindActionPosition: RemindActionPosition = RemindActionPosition.LEADING,
     /** F-132: zen keeps the post body first and docks the overflow menu at the bottom right. */
     val menuPosition: PostDetailMenuPosition = PostDetailMenuPosition.TOP_RIGHT,
-    /** F-148: optional dropdown menu items, all shown by default. */
-    val showMenuCopyPost: Boolean = true,
+    /** F-148: optional dropdown menu items (copy full text is always shown). Defaults on. */
     val showMenuCopyAllComments: Boolean = true,
     val showMenuExportPdf: Boolean = true,
     val showMenuExportPng: Boolean = true,
@@ -324,7 +323,6 @@ object UiStyleCodec {
     private const val DETAIL_COMMENT_HEADER = "pd.comment_header"
     private const val DETAIL_REMIND_POSITION = "pd.remind_position"
     private const val DETAIL_MENU_POSITION = "pd.menu_position"
-    private const val DETAIL_MENU_COPY_POST = "pd.menu_copy_post"
     private const val DETAIL_MENU_COPY_ALL_COMMENTS = "pd.menu_copy_all_comments"
     private const val DETAIL_MENU_EXPORT_PDF = "pd.menu_export_pdf"
     private const val DETAIL_MENU_EXPORT_PNG = "pd.menu_export_png"
@@ -391,7 +389,6 @@ object UiStyleCodec {
             "$DETAIL_COMMENT_HEADER=${style.postDetail.commentHeaderStyle.storageValue}",
             "$DETAIL_REMIND_POSITION=${style.postDetail.remindActionPosition.storageValue}",
             "$DETAIL_MENU_POSITION=${style.postDetail.menuPosition.storageValue}",
-            bool(DETAIL_MENU_COPY_POST, style.postDetail.showMenuCopyPost),
             bool(DETAIL_MENU_COPY_ALL_COMMENTS, style.postDetail.showMenuCopyAllComments),
             bool(DETAIL_MENU_EXPORT_PDF, style.postDetail.showMenuExportPdf),
             bool(DETAIL_MENU_EXPORT_PNG, style.postDetail.showMenuExportPng),
@@ -487,7 +484,6 @@ object UiStyleCodec {
                     ?: detailDefaults.commentHeaderStyle,
                 remindActionPosition = RemindActionPosition.fromStorage(values[DETAIL_REMIND_POSITION]),
                 menuPosition = PostDetailMenuPosition.fromStorage(values[DETAIL_MENU_POSITION]),
-                showMenuCopyPost = values.bool(DETAIL_MENU_COPY_POST, detailDefaults.showMenuCopyPost),
                 showMenuCopyAllComments = values.bool(
                     DETAIL_MENU_COPY_ALL_COMMENTS,
                     detailDefaults.showMenuCopyAllComments

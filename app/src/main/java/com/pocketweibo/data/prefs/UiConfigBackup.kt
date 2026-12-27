@@ -228,7 +228,6 @@ object UiConfigBackupCodec {
                 put("commentHeaderStyle", detail.commentHeaderStyle.storageValue)
                 put("remindActionPosition", detail.remindActionPosition.storageValue)
                 put("menuPosition", detail.menuPosition.storageValue)
-                put("showMenuCopyPost", detail.showMenuCopyPost)
                 put("showMenuCopyAllComments", detail.showMenuCopyAllComments)
                 put("showMenuExportPdf", detail.showMenuExportPdf)
                 put("showMenuExportPng", detail.showMenuExportPng)
@@ -385,10 +384,6 @@ object UiConfigBackupCodec {
                 } else {
                     detailCur.menuPosition
                 },
-                showMenuCopyPost = detailJson.boolOr(
-                    "showMenuCopyPost",
-                    detailCur.showMenuCopyPost
-                ),
                 showMenuCopyAllComments = detailJson.boolOr(
                     "showMenuCopyAllComments",
                     detailCur.showMenuCopyAllComments
