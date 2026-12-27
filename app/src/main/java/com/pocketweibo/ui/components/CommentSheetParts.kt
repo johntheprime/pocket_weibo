@@ -219,7 +219,9 @@ internal fun CommentSheetComposerDock(
     onCancelRecording: () -> Unit,
     onMicClick: () -> Unit,
     sendEnabled: Boolean,
-    onSend: () -> Unit
+    onSend: () -> Unit,
+    replyTargetName: String? = null,
+    onCancelReply: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -284,6 +286,8 @@ internal fun CommentSheetComposerDock(
                     .padding(top = 6.dp, bottom = 2.dp),
                 textFieldShape = RoundedCornerShape(22.dp),
                 textMaxLines = 6,
+                replyTargetName = replyTargetName,
+                onCancelReply = onCancelReply,
             )
         }
     }
@@ -295,7 +299,8 @@ internal fun CommentSheetItem(
     comment: CommentWithIdentity,
     isOwnComment: Boolean,
     canDeleteComment: Boolean,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onReplyClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val clipLabel = stringResource(R.string.clipboard_label_comment)
@@ -353,6 +358,11 @@ internal fun CommentSheetItem(
                         color = secondaryText
                     )
                 }
+                CommentReplyHintLine(
+                    comment = comment,
+                    color = WeiboOrange,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Text(
                     text = bodyDisplay,
                     style = postTextStyle(
@@ -371,7 +381,7 @@ internal fun CommentSheetItem(
                         compact = true,
                     )
                 }
-                if (isOwnComment && canDeleteComment) {
+                if (onReplyClick != null || (isOwnComment && canDeleteComment)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -379,22 +389,30 @@ internal fun CommentSheetItem(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(
-                            onClick = onDelete,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = null,
-                                tint = WeiboOrange,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = stringResource(R.string.delete),
-                                fontSize = 12.sp,
+                        if (onReplyClick != null) {
+                            CommentReplyButton(
+                                onClick = onReplyClick,
                                 color = WeiboOrange
                             )
+                        }
+                        if (isOwnComment && canDeleteComment) {
+                            TextButton(
+                                onClick = onDelete,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = null,
+                                    tint = WeiboOrange,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text(
+                                    text = stringResource(R.string.delete),
+                                    fontSize = 12.sp,
+                                    color = WeiboOrange
+                                )
+                            }
                         }
                     }
                 }

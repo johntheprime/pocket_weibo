@@ -39,6 +39,7 @@ import com.pocketweibo.R
 import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.data.media.VoiceRecordingController
+import com.pocketweibo.ui.util.identityDisplayName
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -75,7 +76,7 @@ fun CommentBottomSheet(
     comments: List<CommentWithIdentity>?,
     activeIdentity: IdentityEntity?,
     onDismiss: () -> Unit,
-    onSendComment: (String, File?) -> Unit,
+    onSendComment: (String, File?, Long?) -> Unit,
     onDeleteComment: (Long) -> Unit,
     /** Optional action to bring the commented post to the top without dismissing the sheet. */
     onJumpToPost: (() -> Unit)? = null,
@@ -112,8 +113,21 @@ fun CommentBottomSheet(
     }
 
     var commentText by remember { mutableStateOf("") }
+    /** Flat reply target; replies of any depth stay in this same comment list. */
+    var replyTargetId by remember { mutableStateOf<Long?>(null) }
+    var replyTargetName by remember { mutableStateOf<String?>(null) }
+    val clearReplyTarget: () -> Unit = {
+        replyTargetId = null
+        replyTargetName = null
+    }
     val commentListState = rememberLazyListState()
     var scrollToNewestAfterSend by remember { mutableStateOf(false) }
+    LaunchedEffect(comments, replyTargetId) {
+        val targetId = replyTargetId
+        if (targetId != null && comments?.none { it.id == targetId } == true) {
+            clearReplyTarget()
+        }
+    }
 
     LaunchedEffect(comments?.size, comments?.firstOrNull()?.id) {
         if (scrollToNewestAfterSend && !comments.isNullOrEmpty()) {
@@ -203,7 +217,11 @@ fun CommentBottomSheet(
                                 comment = comment,
                                 isOwnComment = activeIdentity != null && comment.identityId == activeIdentity.id,
                                 canDeleteComment = isCommentWithinDeleteWindow(comment.createdAt),
-                                onDelete = { onDeleteComment(comment.id) }
+                                onDelete = { onDeleteComment(comment.id) },
+                                onReplyClick = {
+                                    replyTargetId = comment.id
+                                    replyTargetName = context.identityDisplayName(comment.identityName)
+                                }
                             )
                         }
                     }
@@ -258,10 +276,13 @@ fun CommentBottomSheet(
                 onSend = {
                     if (!canSend) return@CommentSheetComposerDock
                     scrollToNewestAfterSend = true
-                    onSendComment(commentText, preparedVoiceFile)
+                    onSendComment(commentText, preparedVoiceFile, replyTargetId)
+                    clearReplyTarget()
                     commentText = ""
                     preparedVoiceFile = null
-                }
+                },
+                replyTargetName = replyTargetName,
+                onCancelReply = clearReplyTarget
             )
         }
     }

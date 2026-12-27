@@ -58,7 +58,12 @@ class HomeViewModel(private val repository: WeiboRepository) : ViewModel() {
         _comments.value = null
     }
     
-    fun addComment(postId: Long, content: String, preparedVoice: File? = null) {
+    fun addComment(
+        postId: Long,
+        content: String,
+        preparedVoice: File? = null,
+        replyingToCommentId: Long? = null
+    ) {
         viewModelScope.launch {
             val identity = repository.activeOrAnonymousIdentity() ?: return@launch
             repository.insertCommentWithOptionalVoice(
@@ -66,6 +71,7 @@ class HomeViewModel(private val repository: WeiboRepository) : ViewModel() {
                 identityId = identity.id,
                 text = content,
                 preparedVoice = preparedVoice,
+                replyingToCommentId = replyingToCommentId,
             )
         }
     }

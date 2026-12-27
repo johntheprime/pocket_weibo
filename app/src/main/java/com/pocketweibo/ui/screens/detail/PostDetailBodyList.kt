@@ -48,6 +48,7 @@ internal fun PostDetailBodyList(
     onOpenPendingReminders: (Long?) -> Unit,
     onCancelReminder: (Long) -> Unit,
     onWriteFirstComment: () -> Unit,
+    onReplyComment: (CommentWithIdentity) -> Unit,
     onHideComment: (CommentWithIdentity) -> Unit,
     onToggleHiddenExpanded: () -> Unit,
     onRestoreComment: (Long) -> Unit
@@ -119,7 +120,8 @@ internal fun PostDetailBodyList(
                         items(visibleComments, key = { "comment_${it.id}" }) { comment ->
                             CommentCard(
                                 comment = comment,
-                                onHideClick = { onHideComment(comment) }
+                                onHideClick = { onHideComment(comment) },
+                                onReplyClick = { onReplyComment(comment) }
                             )
                         }
                         if (hiddenComments.isNotEmpty()) {

@@ -113,7 +113,11 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
         }
     }
     
-    fun addComment(content: String, preparedVoice: File? = null) {
+    fun addComment(
+        content: String,
+        preparedVoice: File? = null,
+        replyingToCommentId: Long? = null
+    ) {
         val currentPost = _post.value ?: return
         viewModelScope.launch {
             val identity = repository.activeOrAnonymousIdentity() ?: return@launch
@@ -122,6 +126,7 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
                 identityId = identity.id,
                 text = content,
                 preparedVoice = preparedVoice,
+                replyingToCommentId = replyingToCommentId,
             )
         }
     }

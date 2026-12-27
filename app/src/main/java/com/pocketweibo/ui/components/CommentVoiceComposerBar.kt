@@ -113,6 +113,9 @@ fun CommentVoiceComposerBar(
     requestFocusSignal: Int = 0,
     textFieldShape: RoundedCornerShape = RoundedCornerShape(22.dp),
     textMaxLines: Int = 6,
+    /** Display name of the comment being replied to; replies stay flat in the comment list. */
+    replyTargetName: String? = null,
+    onCancelReply: () -> Unit = {},
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -149,6 +152,10 @@ fun CommentVoiceComposerBar(
     }
 
     Column(modifier = modifier) {
+        if (replyTargetName != null) {
+            ReplyTargetChip(targetName = replyTargetName, onCancel = onCancelReply)
+            Spacer(modifier = Modifier.height(6.dp))
+        }
         if (isRecording) {
             CommentRecordingPanel(
                 elapsedSeconds = elapsedSeconds,

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Reply
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -46,6 +47,8 @@ import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
 import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.ui.components.Avatar
+import com.pocketweibo.ui.components.CommentReplyButton
+import com.pocketweibo.ui.components.CommentReplyHintLine
 import com.pocketweibo.ui.components.PostAudioPlayerBar
 import com.pocketweibo.ui.components.RelativeTimeText
 import com.pocketweibo.ui.theme.PocketTheme
@@ -62,7 +65,8 @@ import com.pocketweibo.ui.util.postOrCommentBodyForDisplay
 internal fun CommentCard(
     comment: CommentWithIdentity,
     onHideClick: (() -> Unit)? = null,
-    onRestoreClick: (() -> Unit)? = null
+    onRestoreClick: (() -> Unit)? = null,
+    onReplyClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val colors = PocketTheme.colors
@@ -70,6 +74,7 @@ internal fun CommentCard(
     val copiedToast = stringResource(R.string.toast_comment_copied)
     val copyActionLabel = stringResource(R.string.comment_action_copy)
     val hideActionLabel = stringResource(R.string.comment_action_hide)
+    val replyActionLabel = stringResource(R.string.comment_action_reply)
     val displayName = identityDisplayName(comment.identityName)
     val voiceOnlyLabel = stringResource(R.string.comment_body_voice_only)
     val bodyDisplay = postOrCommentBodyForDisplay(comment.content, comment.audioPath, voiceOnlyLabel)
@@ -126,6 +131,11 @@ internal fun CommentCard(
                         color = secondaryText
                     )
                 }
+                CommentReplyHintLine(
+                    comment = comment,
+                    color = colors.accent,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Text(
                     text = bodyDisplay,
                     style = postTextStyle(
@@ -142,6 +152,13 @@ internal fun CommentCard(
                         relativeAudioPath = comment.audioPath,
                         modifier = Modifier.padding(top = 8.dp),
                         compact = true,
+                    )
+                }
+                if (onReplyClick != null) {
+                    CommentReplyButton(
+                        onClick = onReplyClick,
+                        color = colors.accent,
+                        modifier = Modifier.padding(top = 2.dp)
                     )
                 }
                 if (onRestoreClick != null) {
@@ -165,6 +182,23 @@ internal fun CommentCard(
             onDismissRequest = { showActionsSheet = false },
             containerColor = colors.surface
         ) {
+            if (onReplyClick != null) {
+                CommentActionRow(
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Reply,
+                            contentDescription = null,
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    },
+                    label = replyActionLabel,
+                    onClick = {
+                        showActionsSheet = false
+                        onReplyClick()
+                    }
+                )
+            }
             CommentActionRow(
                 icon = {
                     Icon(

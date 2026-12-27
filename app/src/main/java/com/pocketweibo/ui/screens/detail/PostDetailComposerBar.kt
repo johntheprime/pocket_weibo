@@ -29,7 +29,9 @@ internal fun PostDetailComposerBar(
     onMicClick: () -> Unit,
     onCancelRecording: () -> Unit,
     onSend: () -> Unit,
-    requestFocusSignal: Int
+    requestFocusSignal: Int,
+    replyTargetName: String? = null,
+    onCancelReply: () -> Unit = {}
 ) {
     Surface(
         color = detailChromeColor(),
@@ -60,6 +62,8 @@ internal fun PostDetailComposerBar(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                 textFieldShape = RoundedCornerShape(24.dp),
                 textMaxLines = 6,
+                replyTargetName = replyTargetName,
+                onCancelReply = onCancelReply,
             )
         }
     }

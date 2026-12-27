@@ -381,8 +381,8 @@ fun HomeScreen(
                 comments = comments,
                 activeIdentity = commentAuthorIdentity,
                 onDismiss = { viewModel.closeComments() },
-                onSendComment = { content, voiceFile ->
-                    viewModel.addComment(selectedPostId!!, content, voiceFile)
+                onSendComment = { content, voiceFile, replyingToCommentId ->
+                    viewModel.addComment(selectedPostId!!, content, voiceFile, replyingToCommentId)
                 },
                 onDeleteComment = { commentId ->
                     viewModel.deleteComment(commentId)

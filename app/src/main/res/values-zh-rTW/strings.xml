@@ -572,6 +572,11 @@
     <!-- F-069 hidden comments (detail page) -->
     <string name="comment_action_copy">複製評論</string>
     <string name="comment_action_hide">隱藏該評論</string>
+    <string name="comment_action_reply">回覆</string>
+    <string name="comment_reply_hint">回覆 %1$s</string>
+    <string name="comment_reply_hint_deleted">回覆已刪除的評論</string>
+    <string name="comment_replying_to">正在回覆 %1$s</string>
+    <string name="comment_reply_cancel_cd">取消回覆</string>
     <string name="toast_comment_hidden">已隱藏該評論</string>
     <string name="comments_hidden_collapsed">已隱藏 %1$d 條評論 · 點選展開</string>
     <string name="comments_hidden_expanded">已隱藏 %1$d 條評論 · 點選收起</string>

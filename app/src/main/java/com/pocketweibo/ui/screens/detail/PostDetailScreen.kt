@@ -203,6 +203,19 @@ fun PostDetailScreen(
     val reminders by viewModel.reminders.collectAsStateWithLifecycle()
     val todoLastFiredAt by viewModel.todoLastFiredAt.collectAsStateWithLifecycle()
     var commentText by remember { mutableStateOf("") }
+    /** Flat reply target: any comment (including a reply) can be replied to without nesting. */
+    var replyTargetId by rememberSaveable(postId) { mutableStateOf<Long?>(null) }
+    var replyTargetName by rememberSaveable(postId) { mutableStateOf<String?>(null) }
+    val clearReplyTarget: () -> Unit = {
+        replyTargetId = null
+        replyTargetName = null
+    }
+    LaunchedEffect(loadedComments, replyTargetId) {
+        val targetId = replyTargetId
+        if (targetId != null && loadedComments?.none { it.id == targetId } == true) {
+            clearReplyTarget()
+        }
+    }
     /** With no comments the docked composer stays hidden until the empty-state CTA asks for it. */
     var composerRequested by rememberSaveable(postId) { mutableStateOf(false) }
     var composerFocusSignal by remember(postId) { mutableIntStateOf(0) }
@@ -350,12 +363,15 @@ fun PostDetailScreen(
                     onSend = {
                         if (commentText.isNotBlank() || preparedVoiceFile != null) {
                             scrollToNewestCommentAfterSend = true
-                            viewModel.addComment(commentText, preparedVoiceFile)
+                            viewModel.addComment(commentText, preparedVoiceFile, replyTargetId)
+                            clearReplyTarget()
                             commentText = ""
                             preparedVoiceFile = null
                         }
                     },
-                    requestFocusSignal = composerFocusSignal
+                    requestFocusSignal = composerFocusSignal,
+                    replyTargetName = replyTargetName,
+                    onCancelReply = clearReplyTarget
                 )
             }
         }
@@ -420,6 +436,12 @@ fun PostDetailScreen(
                 ).show()
             },
             onWriteFirstComment = {
+                composerRequested = true
+                composerFocusSignal += 1
+            },
+            onReplyComment = { comment ->
+                replyTargetId = comment.id
+                replyTargetName = context.identityDisplayName(comment.identityName)
                 composerRequested = true
                 composerFocusSignal += 1
             },
