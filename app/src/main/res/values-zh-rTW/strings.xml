@@ -511,8 +511,6 @@
     <string name="reminder_repeat_lunar_yearly">每年（農曆）</string>
     <string name="reminder_repeat_short_yearly">每年</string>
     <string name="reminder_repeat_short_lunar_yearly">每年（農曆）</string>
-    <string name="reminder_repeat_more">更多重複</string>
-    <string name="reminder_repeat_less">收起</string>
     <string name="reminder_repeat_short_daily">每天</string>
     <string name="reminder_repeat_short_workdays">工作日</string>
     <string name="reminder_repeat_short_weekly">每週</string>

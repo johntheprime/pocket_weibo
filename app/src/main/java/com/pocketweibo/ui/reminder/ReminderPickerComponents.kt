@@ -27,15 +27,16 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,40 +99,137 @@ internal fun ReminderPresetChip(
     }
 }
 
+/**
+ * Compact single-row repeat selector. Tapping opens a clean radio dialog with all rules in one
+ * fixed list instead of expanding/collapsing chip rows.
+ */
 @Composable
-internal fun RepeatChoiceChip(
-    text: String,
-    selected: Boolean,
+internal fun RepeatSelectorRow(
+    selectedRule: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(12.dp)
-    Box(
+    val shape = RoundedCornerShape(14.dp)
+    val selectedLabel = stringResource(repeatLabelRes(selectedRule))
+    Surface(
         modifier = modifier
+            .fillMaxWidth()
             .clip(shape)
-            .background(
-                if (selected) WeiboOrange.copy(alpha = 0.14f)
-                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
-            )
-            .border(
-                width = 1.dp,
-                color = if (selected) WeiboOrange
-                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-                shape = shape
-            )
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 9.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) WeiboOrange else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
         )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Refresh,
+                contentDescription = null,
+                tint = WeiboOrange,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.size(10.dp))
+            Text(
+                text = stringResource(R.string.post_detail_remind_repeat_label),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = selectedLabel,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (selectedRule == ReminderRepeatRule.NONE) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    WeiboOrange
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.size(4.dp))
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
+}
+
+@Composable
+internal fun RepeatRulePickerDialog(
+    selectedRule: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Text(
+                text = stringResource(R.string.post_detail_remind_repeat_label),
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ReminderRepeatRule.SELECTABLE_RULES.forEach { rule ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .selectable(
+                                selected = rule == selectedRule,
+                                role = Role.RadioButton,
+                                onClick = {
+                                    onSelect(rule)
+                                    onDismiss()
+                                }
+                            )
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = rule == selectedRule,
+                            onClick = null,
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = WeiboOrange,
+                                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(
+                            text = stringResource(repeatLabelRes(rule)),
+                            fontSize = 15.sp,
+                            fontWeight = if (rule == selectedRule) FontWeight.SemiBold
+                            else FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = stringResource(R.string.cancel),
+                    color = WeiboOrange
+                )
+            }
+        }
+    )
 }
 
 @Composable

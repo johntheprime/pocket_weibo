@@ -511,8 +511,6 @@
     <string name="reminder_repeat_lunar_yearly">Lunar yearly</string>
     <string name="reminder_repeat_short_yearly">yearly</string>
     <string name="reminder_repeat_short_lunar_yearly">lunar yearly</string>
-    <string name="reminder_repeat_more">More repeat</string>
-    <string name="reminder_repeat_less">Less</string>
     <string name="reminder_repeat_short_daily">daily</string>
     <string name="reminder_repeat_short_workdays">weekdays</string>
     <string name="reminder_repeat_short_weekly">weekly</string>

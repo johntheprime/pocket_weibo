@@ -25,7 +25,16 @@ object ReminderRepeatRule {
 
     private val REPEATING_RULES = setOf(DAILY, WEEKLY, MONTHLY, WORKDAYS, YEARLY, LUNAR_YEARLY)
 
+    /** All options offered by the reminder picker, in display order. */
+    val SELECTABLE_RULES: List<String> = listOf(
+        NONE, DAILY, WORKDAYS, WEEKLY, MONTHLY, YEARLY, LUNAR_YEARLY
+    )
+
     fun isRepeating(rule: String): Boolean = rule in REPEATING_RULES
+
+    /** Maps a stored or incoming rule to a selectable picker rule; unknown values fall back to NONE. */
+    fun normalizeSelectable(rule: String): String =
+        if (rule in SELECTABLE_RULES) rule else NONE
 
     /**
      * RFC 5545 RRULE for a system calendar event, or `null` for a one-shot reminder.

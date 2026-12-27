@@ -1,8 +1,6 @@
 package com.pocketweibo.ui.reminder
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,13 +11,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,10 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -68,9 +60,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Shared reminder scheduling sheet used from the home feed, post detail and composer.
- * Quick presets are compact chips; the two absolute quick times come from Advanced settings;
- * repeat shows Once/Daily first and hides the rest behind "More repeat"; custom date & time opens
- * the full-screen calendar picker with inline time controls.
+ * Quick presets are compact chips; the two absolute quick times share the shake reminder settings;
+ * repeat is a single selector row opening a radio list dialog; custom date & time opens the
+ * calendar picker with inline time controls.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,23 +88,10 @@ fun ReminderPickerDialog(
     val lastBeyondTodayFireAt by ReminderQuickPresetStats.lastBeyondTodayFireAtFlow(appContext)
         .collectAsStateWithLifecycle(initialValue = null)
 
-    val hiddenRepeatRules = remember {
-        listOf(
-            ReminderRepeatRule.WORKDAYS,
-            ReminderRepeatRule.WEEKLY,
-            ReminderRepeatRule.MONTHLY,
-            ReminderRepeatRule.YEARLY,
-            ReminderRepeatRule.LUNAR_YEARLY
-        )
-    }
     var repeatRule by rememberSaveable {
-        mutableStateOf(
-            initialRepeatRule.takeIf {
-                it == ReminderRepeatRule.NONE || ReminderRepeatRule.isRepeating(it)
-            } ?: ReminderRepeatRule.NONE
-        )
+        mutableStateOf(ReminderRepeatRule.normalizeSelectable(initialRepeatRule))
     }
-    var repeatExpanded by rememberSaveable { mutableStateOf(false) }
+    var showRepeatDialog by rememberSaveable { mutableStateOf(false) }
     var showDateTimePicker by rememberSaveable { mutableStateOf(false) }
     var customPickerInitialFireAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var showHelp by rememberSaveable { mutableStateOf(false) }
@@ -310,73 +289,11 @@ fun ReminderPickerDialog(
                 )
             }
 
-            Spacer(modifier = Modifier.size(18.dp))
-            SheetSectionLabel(stringResource(R.string.post_detail_remind_repeat_label))
-            Spacer(modifier = Modifier.size(8.dp))
-            val visibleRules = if (repeatExpanded) {
-                listOf(ReminderRepeatRule.NONE, ReminderRepeatRule.DAILY) + hiddenRepeatRules
-            } else {
-                listOf(ReminderRepeatRule.NONE, ReminderRepeatRule.DAILY) +
-                    hiddenRepeatRules.filter { it == repeatRule }
-            }
-            visibleRules.chunked(3).forEachIndexed { index, rowRules ->
-                if (index > 0) Spacer(modifier = Modifier.size(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    rowRules.forEach { rule ->
-                        RepeatChoiceChip(
-                            text = stringResource(repeatLabelRes(rule)),
-                            selected = repeatRule == rule,
-                            onClick = { repeatRule = rule },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    repeat(3 - rowRules.size) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-            if (repeatExpanded || repeatRule in hiddenRepeatRules) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (repeatExpanded) R.string.reminder_repeat_less
-                            else R.string.reminder_repeat_more
-                        ),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = WeiboOrange,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(role = Role.Button) { repeatExpanded = !repeatExpanded }
-                            .padding(horizontal = 6.dp, vertical = 6.dp)
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Start
-                ) {
-                    Text(
-                        text = stringResource(R.string.reminder_repeat_more),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = WeiboOrange,
-                        modifier = Modifier
-                            .padding(top = 4.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(role = Role.Button) { repeatExpanded = true }
-                            .padding(horizontal = 6.dp, vertical = 6.dp)
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.size(14.dp))
+            RepeatSelectorRow(
+                selectedRule = repeatRule,
+                onClick = { showRepeatDialog = true }
+            )
 
             Spacer(modifier = Modifier.size(10.dp))
             CustomDateTimeCard(
@@ -406,6 +323,14 @@ fun ReminderPickerDialog(
                 calendarSyncOn = calendarSyncOn
             )
         }
+    }
+
+    if (showRepeatDialog) {
+        RepeatRulePickerDialog(
+            selectedRule = repeatRule,
+            onSelect = { repeatRule = it },
+            onDismiss = { showRepeatDialog = false }
+        )
     }
 
     if (showDateTimePicker) {

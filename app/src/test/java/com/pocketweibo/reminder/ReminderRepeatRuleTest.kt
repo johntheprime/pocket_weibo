@@ -22,6 +22,25 @@ class ReminderRepeatRuleTest {
     }
 
     @Test
+    fun selectableRules_coverEverySupportedRuleOnceInPickerOrder() {
+        assertEquals(
+            listOf("NONE", "DAILY", "WORKDAYS", "WEEKLY", "MONTHLY", "YEARLY", "LUNAR_YEARLY"),
+            ReminderRepeatRule.SELECTABLE_RULES
+        )
+        assertEquals(ReminderRepeatRule.SELECTABLE_RULES.distinct().size, ReminderRepeatRule.SELECTABLE_RULES.size)
+        for (rule in ReminderRepeatRule.SELECTABLE_RULES) {
+            assertEquals(rule, ReminderRepeatRule.normalizeSelectable(rule))
+            if (rule == ReminderRepeatRule.NONE) {
+                assertFalse(ReminderRepeatRule.isRepeating(rule))
+            } else {
+                assertTrue(ReminderRepeatRule.isRepeating(rule))
+            }
+        }
+        assertEquals(ReminderRepeatRule.NONE, ReminderRepeatRule.normalizeSelectable("BOGUS"))
+        assertEquals(ReminderRepeatRule.NONE, ReminderRepeatRule.normalizeSelectable(""))
+    }
+
+    @Test
     fun computeNext_noneReturnsNull() {
         assertNull(ReminderRepeatRule.computeNextFireAfter(System.currentTimeMillis(), ReminderRepeatRule.NONE))
     }
