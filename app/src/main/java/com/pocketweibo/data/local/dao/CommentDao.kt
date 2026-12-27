@@ -88,6 +88,9 @@ interface CommentDao {
     @Query("SELECT id FROM comments WHERE postId = :postId")
     suspend fun listCommentIdsForPost(postId: Long): List<Long>
 
+    @Query("SELECT * FROM comments WHERE postId = :postId")
+    suspend fun listEntitiesForPost(postId: Long): List<CommentEntity>
+
     @Delete
     suspend fun delete(comment: CommentEntity)
 

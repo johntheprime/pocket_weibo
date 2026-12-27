@@ -381,12 +381,29 @@ class WeiboRepository(
         commentDao.updateCommentContent(comment.id, comment.content)
     }
 
-    /** F-069: hide/unhide a comment; hidden comments fold to the bottom of the detail list until restored. */
+    /**
+     * F-069: hide/unhide a comment; hidden comments fold to the bottom of the detail list until
+     * restored. Hiding or restoring a comment also applies to all of its replies and sub-replies.
+     */
     suspend fun setCommentHidden(commentId: Long, hidden: Boolean) {
-        commentDao.setCommentHiddenAt(
-            commentId,
-            if (hidden) System.currentTimeMillis() else 0L
-        )
+        val target = commentDao.getEntityById(commentId) ?: return
+        val postComments = commentDao.listEntitiesForPost(target.postId)
+        val childrenByParent = postComments.groupBy { it.replyingToCommentId }
+        val pending = ArrayDeque<Long>()
+        val subtreeIds = mutableListOf<Long>()
+        val visited = mutableSetOf(target.id)
+        pending.add(target.id)
+        while (pending.isNotEmpty()) {
+            val id = pending.removeFirst()
+            subtreeIds.add(id)
+            childrenByParent[id].orEmpty().forEach { child ->
+                if (visited.add(child.id)) pending.add(child.id)
+            }
+        }
+        val hiddenAt = if (hidden) System.currentTimeMillis() else 0L
+        database.withTransaction {
+            subtreeIds.forEach { commentDao.setCommentHiddenAt(it, hiddenAt) }
+        }
     }
 
     fun getPostsByIdentity(identityId: Long): Flow<List<PostWithIdentity>> =
