@@ -1,10 +1,7 @@
 package com.pocketweibo.ui.screens.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.MoreVert
@@ -18,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -48,34 +44,22 @@ internal fun HomeTopBar(
 
     val searchIcon: @Composable (() -> Unit)? = if (chrome.showHomeSearch) {
         {
-            Box {
-                IconButton(onClick = {
-                    onSearchChange(
-                        if (search.open) search.close()
-                        else search.copy(open = true).cursorAtEnd()
-                    )
-                }) {
-                    Icon(
-                        imageVector = if (search.isActive) {
-                            Icons.Filled.PersonSearch
-                        } else {
-                            Icons.Outlined.PersonSearch
-                        },
-                        contentDescription = stringResource(R.string.home_search_cd),
-                        tint = WeiboOrange,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                // A hidden bar still filters the feed; keep that state visible.
-                if (search.isActive && !search.open) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 8.dp, end = 8.dp)
-                            .size(6.dp)
-                            .background(WeiboOrange, CircleShape)
-                    )
-                }
+            IconButton(onClick = {
+                onSearchChange(
+                    if (search.open) search.close()
+                    else search.copy(open = true).cursorAtEnd()
+                )
+            }) {
+                Icon(
+                    imageVector = if (search.isActive) {
+                        Icons.Filled.PersonSearch
+                    } else {
+                        Icons.Outlined.PersonSearch
+                    },
+                    contentDescription = stringResource(R.string.home_search_cd),
+                    tint = WeiboOrange,
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
     } else {
