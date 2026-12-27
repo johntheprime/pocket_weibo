@@ -546,6 +546,7 @@
     <string name="reminder_notification_title">定时提醒</string>
     <string name="reminder_notification_body_fallback">你设置的提醒时间到了</string>
     <string name="reminder_fire_at_pattern">M月d日 HH:mm</string>
+    <string name="reminder_fire_at_pattern_with_year">yyyy年M月d日 HH:mm</string>
     <string name="reminder_due_soon">即将响铃</string>
     <string name="reminder_in_under_minute">不到 1 分钟</string>
     <string name="reminder_in_mixed_future">%1$d 时 %2$d 分钟后</string>
@@ -557,7 +558,7 @@
     <string name="post_detail_reminder_cancel_cd">取消这条提醒</string>
     <string name="post_detail_reminder_cancelled">已取消提醒</string>
     <string name="post_detail_reminder_row_repeat">下次 %1$s · %2$s</string>
-    <string name="post_detail_reminder_row_upcoming">接下来：%1$s · %2$s</string>
+    <string name="post_detail_reminder_row_upcoming">接下来：%1$s · %2$s …</string>
     <string name="comments_header">评论</string>
     <string name="post_detail_menu_copy_post_comments">复制全文和评论</string>
     <string name="clipboard_label_post_and_comments">微博全文和评论</string>

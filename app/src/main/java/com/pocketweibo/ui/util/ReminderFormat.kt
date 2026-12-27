@@ -4,14 +4,35 @@ import android.content.res.Resources
 import com.pocketweibo.R
 import com.pocketweibo.reminder.ReminderRepeatRule
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 
 private fun Resources.appLocale(): Locale = configuration.locales[0] ?: Locale.getDefault()
 
-fun Resources.formatReminderFireAt(fireAtMillis: Long): String {
-    val fmt = SimpleDateFormat(getString(R.string.reminder_fire_at_pattern), appLocale())
+fun Resources.formatReminderFireAt(fireAtMillis: Long, includeYear: Boolean = false): String {
+    val patternRes = if (includeYear) {
+        R.string.reminder_fire_at_pattern_with_year
+    } else {
+        R.string.reminder_fire_at_pattern
+    }
+    val fmt = SimpleDateFormat(getString(patternRes), appLocale())
     return fmt.format(Date(fireAtMillis))
+}
+
+/**
+ * True when any of [upcomingOccurrences] falls outside the calendar year of [nowMillis].
+ * In that case every upcoming time includes its year so dates across a year boundary stay
+ * unambiguous.
+ */
+internal fun reminderUpcomingNeedsYear(
+    upcomingOccurrences: List<Long>,
+    nowMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault()
+): Boolean {
+    val currentYear = Instant.ofEpochMilli(nowMillis).atZone(zone).year
+    return upcomingOccurrences.any { Instant.ofEpochMilli(it).atZone(zone).year != currentYear }
 }
 
 /** Short repeat label ("daily", "weekdays", …) or `null` for a one-shot reminder. */

@@ -546,6 +546,7 @@
     <string name="reminder_notification_title">Reminder</string>
     <string name="reminder_notification_body_fallback">Your reminder time is up</string>
     <string name="reminder_fire_at_pattern">MMM d, HH:mm</string>
+    <string name="reminder_fire_at_pattern_with_year">MMM d, yyyy · HH:mm</string>
     <string name="reminder_due_soon">Due now</string>
     <string name="reminder_in_under_minute">Under 1 minute</string>
     <string name="reminder_in_mixed_future">%1$dh %2$dm left</string>
@@ -557,7 +558,7 @@
     <string name="post_detail_reminder_cancel_cd">Cancel this reminder</string>
     <string name="post_detail_reminder_cancelled">Reminder cancelled</string>
     <string name="post_detail_reminder_row_repeat">Next %1$s · %2$s</string>
-    <string name="post_detail_reminder_row_upcoming">Upcoming: %1$s · %2$s</string>
+    <string name="post_detail_reminder_row_upcoming">Upcoming: %1$s · %2$s …</string>
     <string name="comments_header">Comments</string>
     <string name="post_detail_menu_copy_post_comments">Copy post &amp; comments</string>
     <string name="clipboard_label_post_and_comments">Post and comments</string>

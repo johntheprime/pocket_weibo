@@ -44,6 +44,7 @@ import com.pocketweibo.data.prefs.IconTextMode
 import com.pocketweibo.data.local.entity.PostReminderEntity
 import com.pocketweibo.reminder.ReminderRepeatRule
 import com.pocketweibo.ui.util.formatReminderFireAt
+import com.pocketweibo.ui.util.reminderUpcomingNeedsYear
 import com.pocketweibo.ui.util.reminderRepeatShortLabel
 import com.pocketweibo.ui.theme.GrayMiddle
 import com.pocketweibo.ui.theme.TodoDone
@@ -201,10 +202,14 @@ internal fun ReminderDetailsSection(
                         count = 2
                     )
                     if (upcoming.size == 2) {
+                        val includeYear = reminderUpcomingNeedsYear(
+                            upcoming,
+                            System.currentTimeMillis()
+                        )
                         stringResource(
                             R.string.post_detail_reminder_row_upcoming,
-                            res.formatReminderFireAt(upcoming[0]),
-                            res.formatReminderFireAt(upcoming[1])
+                            res.formatReminderFireAt(upcoming[0], includeYear),
+                            res.formatReminderFireAt(upcoming[1], includeYear)
                         )
                     } else {
                         null

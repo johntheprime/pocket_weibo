@@ -3,7 +3,10 @@ package com.pocketweibo.ui.reminder
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.pocketweibo.R
+import com.pocketweibo.ui.util.formatReminderFireAt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +48,31 @@ class ReminderDateTimeFormattingTest {
         assertEquals(7, sundayFirst.size)
         assertTrue(mondayFirst.all { it.isNotBlank() })
         assertEquals(mondayFirst, sundayFirst.drop(1) + sundayFirst.first())
+    }
+
+    @Test
+    fun reminderFireAtIncludesYearOnlyWhenRequested() {
+        val millis = LocalDate.of(2027, 1, 5)
+            .atTime(9, 30)
+            .atZone(ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
+        val withoutYear = context.resources.formatReminderFireAt(millis, includeYear = false)
+        val withYear = context.resources.formatReminderFireAt(millis, includeYear = true)
+        assertFalse("default reminder time should omit the year: $withoutYear", withoutYear.contains("2027"))
+        assertTrue("year-qualified reminder time should include 2027: $withYear", withYear.contains("2027"))
+    }
+
+    @Test
+    fun upcomingOccurrencesStringEndsWithContinuationEllipsis() {
+        val text = context.getString(
+            R.string.post_detail_reminder_row_upcoming,
+            "Dec 28, 09:00",
+            "Dec 29, 09:00"
+        )
+        assertTrue(text.contains("Dec 28, 09:00"))
+        assertTrue(text.contains("Dec 29, 09:00"))
+        assertTrue("upcoming occurrences should signal infinite continuation: $text", text.trimEnd().endsWith("…"))
     }
 
     @Test
