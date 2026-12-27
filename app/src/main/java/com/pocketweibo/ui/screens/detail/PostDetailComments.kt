@@ -47,9 +47,13 @@ import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
 import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.ui.components.Avatar
-import com.pocketweibo.ui.components.CommentReplyButton
-import com.pocketweibo.ui.components.CommentReplyHintLine
+import com.pocketweibo.ui.components.COMMENT_CARD_SHAPE
+import com.pocketweibo.ui.components.CommentActionRow
 import com.pocketweibo.ui.components.PostAudioPlayerBar
+import com.pocketweibo.ui.components.commentBodyWithInlineMention
+import com.pocketweibo.ui.components.commentCardStartPadding
+import com.pocketweibo.ui.components.inlineReplyMention
+import com.pocketweibo.ui.components.rememberInlineReplyLabels
 import com.pocketweibo.ui.components.RelativeTimeText
 import com.pocketweibo.ui.theme.PocketTheme
 import com.pocketweibo.ui.theme.SurfaceRole
@@ -64,6 +68,7 @@ import com.pocketweibo.ui.util.postOrCommentBodyForDisplay
 @Composable
 internal fun CommentCard(
     comment: CommentWithIdentity,
+    replyCommentIds: Set<Long>,
     onHideClick: (() -> Unit)? = null,
     onRestoreClick: (() -> Unit)? = null,
     onReplyClick: (() -> Unit)? = null
@@ -78,6 +83,9 @@ internal fun CommentCard(
     val displayName = identityDisplayName(comment.identityName)
     val voiceOnlyLabel = stringResource(R.string.comment_body_voice_only)
     val bodyDisplay = postOrCommentBodyForDisplay(comment.content, comment.audioPath, voiceOnlyLabel)
+    val (deletedParentLabel, anonymousLabel) = rememberInlineReplyLabels()
+    val mention = inlineReplyMention(comment, replyCommentIds, deletedParentLabel, anonymousLabel)
+    val annotatedBody = commentBodyWithInlineMention(bodyDisplay, mention, colors.accent)
     var showActionsSheet by remember { mutableStateOf(false) }
     val copyComment: () -> Unit = {
         context.copyPlainToClipboard(clipLabel, bodyDisplay, toast = copiedToast)
@@ -87,12 +95,17 @@ internal fun CommentCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .detailCard(RoundedCornerShape(16.dp), role = SurfaceRole.COMMENT)
+            .padding(
+                start = commentCardStartPadding(12.dp, comment.replyingToCommentId),
+                end = 12.dp,
+                top = 2.dp,
+                bottom = 2.dp
+            )
+            .detailCard(COMMENT_CARD_SHAPE, role = SurfaceRole.COMMENT)
             .combinedClickable(
                 onClick = {},
                 onLongClick = {
-                    // F-069: long press opens the action sheet (copy / hide) instead of copying directly.
+                    // F-069 / F-147: long press opens the action sheet (reply / copy / hide).
                     if (onHideClick != null) showActionsSheet = true else copyComment()
                 }
             )
@@ -100,7 +113,7 @@ internal fun CommentCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .padding(12.dp)
                 .alpha(if (onRestoreClick != null) 0.62f else 1f),
             verticalAlignment = Alignment.Top
         ) {
@@ -131,13 +144,8 @@ internal fun CommentCard(
                         color = secondaryText
                     )
                 }
-                CommentReplyHintLine(
-                    comment = comment,
-                    color = colors.accent,
-                    modifier = Modifier.fillMaxWidth()
-                )
                 Text(
-                    text = bodyDisplay,
+                    text = annotatedBody,
                     style = postTextStyle(
                         TextStyle(
                             fontSize = 14.5.sp,
@@ -145,20 +153,13 @@ internal fun CommentCard(
                             lineHeight = 22.sp
                         )
                     ),
-                    modifier = Modifier.padding(top = 5.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
                 if (comment.audioPath.isNotBlank()) {
                     PostAudioPlayerBar(
                         relativeAudioPath = comment.audioPath,
                         modifier = Modifier.padding(top = 8.dp),
                         compact = true,
-                    )
-                }
-                if (onReplyClick != null) {
-                    CommentReplyButton(
-                        onClick = onReplyClick,
-                        color = colors.accent,
-                        modifier = Modifier.padding(top = 2.dp)
                     )
                 }
                 if (onRestoreClick != null) {
@@ -233,30 +234,6 @@ internal fun CommentCard(
     }
 }
 
-/** One full-width row in the comment long-press action sheet (F-069). */
-@Composable
-private fun CommentActionRow(
-    icon: @Composable () -> Unit,
-    label: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        icon()
-        Text(
-            text = label,
-            fontSize = 16.sp,
-            color = PocketTheme.colors.textPrimary,
-            modifier = Modifier.padding(start = 16.dp)
-        )
-    }
-}
-
 /**
  * F-069: collapsed bar at the bottom of the comment list counting hidden comments.
  * Tapping expands the hidden comments inline; each offers a restore action.
@@ -264,6 +241,7 @@ private fun CommentActionRow(
 @Composable
 internal fun HiddenCommentsFold(
     hiddenComments: List<CommentWithIdentity>,
+    replyCommentIds: Set<Long>,
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
     onRestore: (Long) -> Unit
@@ -314,6 +292,7 @@ internal fun HiddenCommentsFold(
             hiddenComments.forEach { comment ->
                 CommentCard(
                     comment = comment,
+                    replyCommentIds = replyCommentIds,
                     onRestoreClick = { onRestore(comment.id) }
                 )
             }

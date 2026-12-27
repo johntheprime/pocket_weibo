@@ -5,7 +5,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,16 +22,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Reply
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material3.Divider
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -293,10 +299,11 @@ internal fun CommentSheetComposerDock(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun CommentSheetItem(
     comment: CommentWithIdentity,
+    replyCommentIds: Set<Long>,
     isOwnComment: Boolean,
     canDeleteComment: Boolean,
     onDelete: () -> Unit,
@@ -305,31 +312,43 @@ internal fun CommentSheetItem(
     val context = LocalContext.current
     val clipLabel = stringResource(R.string.clipboard_label_comment)
     val copiedToast = stringResource(R.string.toast_comment_copied)
+    val copyActionLabel = stringResource(R.string.comment_action_copy)
+    val replyActionLabel = stringResource(R.string.comment_action_reply)
+    val deleteActionLabel = stringResource(R.string.delete)
     val displayName = identityDisplayName(comment.identityName)
     val voiceOnlyLabel = stringResource(R.string.comment_body_voice_only)
     val bodyDisplay = postOrCommentBodyForDisplay(comment.content, comment.audioPath, voiceOnlyLabel)
+    val (deletedParentLabel, anonymousLabel) = rememberInlineReplyLabels()
+    val mention = inlineReplyMention(comment, replyCommentIds, deletedParentLabel, anonymousLabel)
+    val annotatedBody = commentBodyWithInlineMention(bodyDisplay, mention, WeiboOrange)
     val primaryText = MaterialTheme.colorScheme.onSurface
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    var showActionsSheet by remember { mutableStateOf(false) }
+    val copyComment: () -> Unit = {
+        context.copyPlainToClipboard(clipLabel, bodyDisplay, toast = copiedToast)
+    }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(
+                start = commentCardStartPadding(12.dp, comment.replyingToCommentId),
+                end = 12.dp,
+                top = 2.dp,
+                bottom = 2.dp
+            )
             .combinedClickable(
                 onClick = {},
-                onLongClick = {
-                    // F-069: long press copies the comment body, matching detail and feeds.
-                    context.copyPlainToClipboard(clipLabel, bodyDisplay, toast = copiedToast)
-                }
+                onLongClick = { showActionsSheet = true }
             ),
-        shape = RoundedCornerShape(16.dp),
+        shape = COMMENT_CARD_SHAPE,
         color = commentSheetCardColor(),
         border = BorderStroke(1.dp, commentSheetHairlineColor())
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(11.dp)
         ) {
             Avatar(
                 name = displayName,
@@ -358,13 +377,8 @@ internal fun CommentSheetItem(
                         color = secondaryText
                     )
                 }
-                CommentReplyHintLine(
-                    comment = comment,
-                    color = WeiboOrange,
-                    modifier = Modifier.fillMaxWidth()
-                )
                 Text(
-                    text = bodyDisplay,
+                    text = annotatedBody,
                     style = postTextStyle(
                         TextStyle(
                             fontSize = 14.sp,
@@ -372,7 +386,7 @@ internal fun CommentSheetItem(
                             color = primaryText
                         )
                     ),
-                    modifier = Modifier.padding(top = 5.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
                 if (comment.audioPath.isNotBlank()) {
                     PostAudioPlayerBar(
@@ -381,41 +395,62 @@ internal fun CommentSheetItem(
                         compact = true,
                     )
                 }
-                if (onReplyClick != null || (isOwnComment && canDeleteComment)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (onReplyClick != null) {
-                            CommentReplyButton(
-                                onClick = onReplyClick,
-                                color = WeiboOrange
-                            )
-                        }
-                        if (isOwnComment && canDeleteComment) {
-                            TextButton(
-                                onClick = onDelete,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = null,
-                                    tint = WeiboOrange,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = stringResource(R.string.delete),
-                                    fontSize = 12.sp,
-                                    color = WeiboOrange
-                                )
-                            }
-                        }
+            }
+        }
+    }
+    if (showActionsSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showActionsSheet = false },
+            containerColor = PocketTheme.colors.surface
+        ) {
+            if (onReplyClick != null) {
+                CommentActionRow(
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Reply,
+                            contentDescription = null,
+                            tint = PocketTheme.colors.textPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    },
+                    label = replyActionLabel,
+                    onClick = {
+                        showActionsSheet = false
+                        onReplyClick()
                     }
+                )
+            }
+            CommentActionRow(
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.ContentCopy,
+                        contentDescription = null,
+                        tint = PocketTheme.colors.textPrimary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                },
+                label = copyActionLabel,
+                onClick = {
+                    showActionsSheet = false
+                    copyComment()
                 }
+            )
+            if (isOwnComment && canDeleteComment) {
+                CommentActionRow(
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = null,
+                            tint = PocketTheme.colors.textPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    },
+                    label = deleteActionLabel,
+                    onClick = {
+                        showActionsSheet = false
+                        onDelete()
+                    }
+                )
             }
         }
     }

@@ -11,12 +11,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.data.local.dao.PostWithIdentity
 import com.pocketweibo.data.local.entity.PostReminderEntity
 import com.pocketweibo.data.prefs.CommentCtaStyle
+import com.pocketweibo.ui.components.commentReplyIds
 import com.pocketweibo.ui.theme.PocketTheme
 
 @Composable
@@ -55,6 +57,7 @@ internal fun PostDetailBodyList(
 ) {
     val hideEmptyCommentsSection =
         PocketTheme.style.postDetail.commentCtaStyle == CommentCtaStyle.HIDDEN
+    val replyCommentIds = remember(comments) { commentReplyIds(comments.orEmpty()) }
     LazyColumn(
         state = detailListState,
         modifier = Modifier
@@ -120,6 +123,7 @@ internal fun PostDetailBodyList(
                         items(visibleComments, key = { "comment_${it.id}" }) { comment ->
                             CommentCard(
                                 comment = comment,
+                                replyCommentIds = replyCommentIds,
                                 onHideClick = { onHideComment(comment) },
                                 onReplyClick = { onReplyComment(comment) }
                             )
@@ -128,6 +132,7 @@ internal fun PostDetailBodyList(
                             item(key = "hidden_comments_fold") {
                                 HiddenCommentsFold(
                                     hiddenComments = hiddenComments,
+                                    replyCommentIds = replyCommentIds,
                                     expanded = hiddenCommentsExpanded,
                                     onToggleExpanded = onToggleHiddenExpanded,
                                     onRestore = onRestoreComment

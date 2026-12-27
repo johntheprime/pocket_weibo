@@ -573,8 +573,7 @@
     <string name="comment_action_copy">Copy comment</string>
     <string name="comment_action_hide">Hide this comment</string>
     <string name="comment_action_reply">Reply</string>
-    <string name="comment_reply_hint">Reply to %1$s</string>
-    <string name="comment_reply_hint_deleted">Reply to deleted comment</string>
+    <string name="comment_reply_mention_deleted">Deleted comment</string>
     <string name="comment_replying_to">Replying to %1$s</string>
     <string name="comment_reply_cancel_cd">Cancel reply</string>
     <string name="toast_comment_hidden">Comment hidden</string>

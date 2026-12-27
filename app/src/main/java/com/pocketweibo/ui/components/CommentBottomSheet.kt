@@ -120,6 +120,7 @@ fun CommentBottomSheet(
         replyTargetId = null
         replyTargetName = null
     }
+    val replyCommentIds = remember(comments) { commentReplyIds(comments.orEmpty()) }
     val commentListState = rememberLazyListState()
     var scrollToNewestAfterSend by remember { mutableStateOf(false) }
     LaunchedEffect(comments, replyTargetId) {
@@ -215,6 +216,7 @@ fun CommentBottomSheet(
                         items(comments, key = { it.id }) { comment ->
                             CommentSheetItem(
                                 comment = comment,
+                                replyCommentIds = replyCommentIds,
                                 isOwnComment = activeIdentity != null && comment.identityId == activeIdentity.id,
                                 canDeleteComment = isCommentWithinDeleteWindow(comment.createdAt),
                                 onDelete = { onDeleteComment(comment.id) },
