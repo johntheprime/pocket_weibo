@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pocketweibo.data.local.dao.CommentWithIdentity
 import com.pocketweibo.data.repository.WeiboRepository
+import com.pocketweibo.ui.util.orderCommentsAsThread
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +44,7 @@ class HomeViewModel(private val repository: WeiboRepository) : ViewModel() {
                 if (_selectedPostId.value == postId) {
                     // The post-card comment sheet has no hidden-comment fold/restore affordance,
                     // unlike the detail screen, so hidden rows must never reach it.
-                    _comments.value = commentList.filter { it.hiddenAt == 0L }
+                    _comments.value = orderCommentsAsThread(commentList.filter { it.hiddenAt == 0L })
                 }
             }
         }

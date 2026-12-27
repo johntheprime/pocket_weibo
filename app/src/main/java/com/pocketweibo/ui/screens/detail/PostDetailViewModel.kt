@@ -10,6 +10,7 @@ import com.pocketweibo.data.local.entity.PostReminderEntity
 import com.pocketweibo.data.repository.WeiboRepository
 import com.pocketweibo.diagnostic.DiagnosticLog
 import com.pocketweibo.reminder.ReminderRepeatRule
+import com.pocketweibo.ui.util.orderCommentsAsThread
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -100,7 +101,7 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
         commentsJob = viewModelScope.launch {
             repository.getCommentsByPost(postId).collect { commentList ->
                 if (activePostId == postId) {
-                    _commentsState.value = PostCommentsState(postId, commentList)
+                    _commentsState.value = PostCommentsState(postId, orderCommentsAsThread(commentList))
                 }
             }
         }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -395,6 +397,34 @@ internal fun CommentSheetItem(
                         compact = true,
                     )
                 }
+                // F-012 / F-101 / F-148: own comments within 48 h delete on a single tap.
+                if (isOwnComment && canDeleteComment) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = onDelete,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = null,
+                                tint = WeiboOrange,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = deleteActionLabel,
+                                fontSize = 12.sp,
+                                color = WeiboOrange
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -435,23 +465,6 @@ internal fun CommentSheetItem(
                     copyComment()
                 }
             )
-            if (isOwnComment && canDeleteComment) {
-                CommentActionRow(
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = null,
-                            tint = PocketTheme.colors.textPrimary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    },
-                    label = deleteActionLabel,
-                    onClick = {
-                        showActionsSheet = false
-                        onDelete()
-                    }
-                )
-            }
         }
     }
 }
