@@ -19,6 +19,8 @@ import com.pocketweibo.reminder.IdentityScheduleNextFire
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal class RepositoryIdentityDelegate(
@@ -27,6 +29,8 @@ internal class RepositoryIdentityDelegate(
     private val identityScheduleDao: IdentityScheduleDao,
     private val context: Context,
 ) {
+    /** Serializes startup/compose bootstrap so concurrent callers never insert two sentinels. */
+    private val anonymousBootstrapMutex = Mutex()
     suspend fun getIdentityById(id: Long): IdentityEntity? = identityDao.getIdentityById(id)
 
     suspend fun insertIdentity(identity: IdentityEntity): Long = withContext(Dispatchers.IO) {
@@ -38,10 +42,12 @@ internal class RepositoryIdentityDelegate(
         }
     }
 
-    /** F-132: idempotent bootstrap for the constant zen posting account. */
-    suspend fun ensureAnonymousIdentity(): Long = withContext(Dispatchers.IO) {
-        identityDao.findByName(AnonymousIdentity.NAME_KEY)?.id
-            ?: identityDao.insert(AnonymousIdentity.entity())
+    /** F-132: idempotent bootstrap for the constant anonymous posting account. */
+    suspend fun ensureAnonymousIdentity(): Long = anonymousBootstrapMutex.withLock {
+        withContext(Dispatchers.IO) {
+            identityDao.findByName(AnonymousIdentity.NAME_KEY)?.id
+                ?: identityDao.insert(AnonymousIdentity.entity())
+        }
     }
 
     suspend fun updateIdentity(identity: IdentityEntity) = identityDao.update(identity)

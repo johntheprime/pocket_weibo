@@ -127,6 +127,9 @@ class WeiboRepository(
     suspend fun getIdentityById(id: Long): IdentityEntity? = identityDelegate.getIdentityById(id)
     suspend fun insertIdentity(identity: IdentityEntity): Long = identityDelegate.insertIdentity(identity)
     suspend fun ensureAnonymousIdentity(): Long = identityDelegate.ensureAnonymousIdentity()
+    /** Author for posts/comments: active user identity, or the default anonymous account. */
+    suspend fun activeOrAnonymousIdentity(): IdentityEntity? =
+        activeIdentity.first() ?: getIdentityById(ensureAnonymousIdentity())
     suspend fun ensureHealthyActiveIdentity() = identityDelegate.ensureHealthyActiveIdentity()
     suspend fun updateIdentity(identity: IdentityEntity) = identityDelegate.updateIdentity(identity)
     suspend fun clearCustomAvatar(identityId: Long) = identityDelegate.clearCustomAvatar(identityId)

@@ -20,7 +20,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
@@ -39,7 +38,6 @@ import com.pocketweibo.ui.components.SwipeBackHandler
 import com.pocketweibo.ui.reminder.ReminderPickerDialog
 import com.pocketweibo.ui.reminder.isReminderFireTimeValid
 import com.pocketweibo.ui.theme.Background
-import com.pocketweibo.ui.theme.GrayMiddle
 import com.pocketweibo.ui.theme.WeiboOrange
 import com.pocketweibo.ui.util.TopicTag
 import java.io.File
@@ -177,21 +175,6 @@ internal fun ComposeScreenLayout(
                 onCameraClick = onCameraClick,
                 onRemindClick = onRemindClick
             )
-
-            if (identities.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.compose_no_identity_hint),
-                        fontSize = 14.sp,
-                        color = GrayMiddle
-                    )
-                }
-            }
         }
 
         if (showRemindPicker) {

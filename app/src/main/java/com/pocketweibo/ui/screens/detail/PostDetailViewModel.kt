@@ -116,7 +116,7 @@ class PostDetailViewModel(private val repository: WeiboRepository) : ViewModel()
     fun addComment(content: String, preparedVoice: File? = null) {
         val currentPost = _post.value ?: return
         viewModelScope.launch {
-            val identity = repository.activeIdentity.first() ?: return@launch
+            val identity = repository.activeOrAnonymousIdentity() ?: return@launch
             repository.insertCommentWithOptionalVoice(
                 postId = currentPost.id,
                 identityId = identity.id,

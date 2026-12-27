@@ -111,6 +111,8 @@ fun HomeScreen(
     val showCommentSheet by viewModel.showCommentSheet.collectAsStateWithLifecycle()
     val selectedPostId by viewModel.selectedPostId.collectAsStateWithLifecycle()
     val activeIdentity by app.repository.activeIdentity.collectAsStateWithLifecycle(initialValue = null)
+    val commentAuthorIdentity = activeIdentity
+        ?: identities.firstOrNull { AnonymousIdentity.isAnonymous(it.name) }
 
     val commentSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val titleQuickAccessSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -377,7 +379,7 @@ fun HomeScreen(
             CommentBottomSheet(
                 sheetState = commentSheetState,
                 comments = comments,
-                activeIdentity = activeIdentity,
+                activeIdentity = commentAuthorIdentity,
                 onDismiss = { viewModel.closeComments() },
                 onSendComment = { content, voiceFile ->
                     viewModel.addComment(selectedPostId!!, content, voiceFile)

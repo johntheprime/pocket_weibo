@@ -115,6 +115,27 @@ class IdentityActiveStateTest {
     }
 
     @Test
+    fun activeOrAnonymousIdentityFallsBackToSentinelWithoutDuplicates() = runBlocking {
+        val first = repo.activeOrAnonymousIdentity()
+        val second = repo.activeOrAnonymousIdentity()
+        assertEquals(first?.id, second?.id)
+        assertEquals(AnonymousIdentity.NAME_KEY, first?.name)
+        assertFalse(first!!.isActive)
+        assertNull(repo.activeIdentity.first())
+        assertEquals(
+            1,
+            db.identityDao().getAllIdentities().first()
+                .count { AnonymousIdentity.isAnonymous(it.name) }
+        )
+    }
+
+    @Test
+    fun activeOrAnonymousIdentityPrefersActiveUserIdentity() = runBlocking {
+        val (alice, _, _) = seedThreeIdentities()
+        assertEquals(alice, repo.activeOrAnonymousIdentity()?.id)
+    }
+
+    @Test
     fun importBackupNeverActivatesSentinel() = runBlocking {
         val (alice, _, anon) = seedThreeIdentities()
         val json = """

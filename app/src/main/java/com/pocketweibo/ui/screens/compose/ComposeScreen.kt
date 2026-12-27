@@ -106,12 +106,16 @@ fun ComposeScreen(
     var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
 
     var selectedIdentityId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val selectedIdentity = identities.find { it.id == selectedIdentityId }
     // F-132: zen posts through one constant account, regardless of the active identity.
     val zenAnonymous = PocketTheme.style.useAnonymousIdentity
-    val anonymousIdentity = identities.firstOrNull { AnonymousIdentity.isAnonymous(it.name) }
-    val effectiveIdentity = if (zenAnonymous) anonymousIdentity
-    else selectedIdentity?.takeIf { !AnonymousIdentity.isAnonymous(it.name) }
+    // When no user identity is selected or active, fall back to the anonymous account so
+    // composing is always possible.
+    val effectiveIdentity = resolveComposeAuthorIdentity(
+        identities = identities,
+        zenAnonymous = zenAnonymous,
+        selectedIdentityId = selectedIdentityId,
+        activeIdentity = activeIdentity,
+    )
     var content by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     var showIdentityPicker by rememberSaveable { mutableStateOf(false) }
     var preparedImagePaths by rememberSaveable { mutableStateOf(listOf<String>()) }
