@@ -20,10 +20,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketweibo.R
 import com.pocketweibo.data.prefs.UiPreferences
+import com.pocketweibo.ui.settings.SettingsChoice
 import com.pocketweibo.ui.settings.SettingsGroupCard
 import com.pocketweibo.ui.settings.SettingsItem
 import com.pocketweibo.ui.settings.SettingsNote
 import com.pocketweibo.ui.settings.SettingsResetButton
+import com.pocketweibo.ui.settings.SettingsSectionLabel
 import com.pocketweibo.ui.settings.SettingsSubpage
 import kotlinx.coroutines.launch
 
@@ -74,13 +76,9 @@ internal fun ReminderCalendarSettingsPage(onBack: () -> Unit) {
     }
 }
 
-/** F-139/F-140: grouped compose settings opened from an arrow row in Advanced. */
+/** Grouped compose settings opened from an arrow row in Advanced; controls are inline in grouped cards. */
 @Composable
-internal fun ComposeAdvancedSettingsPage(
-    onBack: () -> Unit,
-    onOpenComposeBack: () -> Unit,
-    onOpenComposeReminder: () -> Unit
-) {
+internal fun ComposeAdvancedSettingsPage(onBack: () -> Unit) {
     val context = LocalContext.current
     val appCtx = context.applicationContext
     val scope = rememberCoroutineScope()
@@ -90,13 +88,6 @@ internal fun ComposeAdvancedSettingsPage(
         .collectAsStateWithLifecycle(initialValue = true)
     val composeRecentTopicsEnabled by UiPreferences.composeRecentTopicsEnabledFlow(appCtx)
         .collectAsStateWithLifecycle(initialValue = false)
-    val composeBackLabel = stringResource(
-        when (composeBack) {
-            UiPreferences.COMPOSE_BACK_ASK -> R.string.settings_compose_back_ask
-            UiPreferences.COMPOSE_BACK_SAVE_DRAFT -> R.string.settings_compose_back_save_draft
-            else -> R.string.settings_compose_back_discard
-        }
-    )
     val hasReset = composeBack != UiPreferences.COMPOSE_BACK_DISCARD ||
         !composeReminderAutoPublish || composeRecentTopicsEnabled
 
@@ -105,26 +96,54 @@ internal fun ComposeAdvancedSettingsPage(
         onBack = onBack
     ) {
         SettingsNote(stringResource(R.string.settings_compose_settings_page_desc))
+
+        SettingsSectionLabel(stringResource(R.string.settings_compose_back_section_title))
         SettingsGroupCard(
             items = listOf(
-                SettingsItem.Nav(
-                    key = "compose_back",
-                    title = stringResource(R.string.settings_compose_section_title),
+                SettingsItem.Choice(
+                    key = "compose_back_action",
+                    title = stringResource(R.string.settings_compose_back_choice_title),
                     summary = stringResource(R.string.settings_compose_back_desc),
                     icon = Icons.Default.Edit,
-                    value = composeBackLabel,
-                    onClick = onOpenComposeBack
-                ),
-                SettingsItem.Nav(
-                    key = "compose_reminder",
-                    title = stringResource(R.string.settings_compose_reminder_section_title),
-                    summary = stringResource(R.string.settings_compose_reminder_summary),
-                    icon = Icons.Default.Alarm,
-                    value = stringResource(
-                        if (composeReminderAutoPublish) R.string.settings_compose_reminder_value_auto
-                        else R.string.settings_compose_reminder_value_manual
+                    options = listOf(
+                        SettingsChoice(
+                            UiPreferences.COMPOSE_BACK_DISCARD,
+                            stringResource(R.string.settings_compose_back_discard)
+                        ),
+                        SettingsChoice(
+                            UiPreferences.COMPOSE_BACK_ASK,
+                            stringResource(R.string.settings_compose_back_ask)
+                        ),
+                        SettingsChoice(
+                            UiPreferences.COMPOSE_BACK_SAVE_DRAFT,
+                            stringResource(R.string.settings_compose_back_save_draft)
+                        ),
                     ),
-                    onClick = onOpenComposeReminder
+                    selected = composeBack,
+                    columns = 0,
+                    onSelect = { value ->
+                        scope.launch { UiPreferences.setComposeBackAction(appCtx, value) }
+                    }
+                )
+            ),
+            modifier = Modifier.padding(top = 16.dp)
+        )
+
+        SettingsSectionLabel(stringResource(R.string.settings_compose_options_section_title))
+        SettingsGroupCard(
+            items = listOf(
+                SettingsItem.Toggle(
+                    key = "compose_reminder_auto_publish",
+                    title = stringResource(R.string.settings_compose_reminder_auto_title),
+                    summary = stringResource(
+                        if (composeReminderAutoPublish) R.string.settings_compose_reminder_auto_desc_on
+                        else R.string.settings_compose_reminder_auto_desc_off
+                    ),
+                    icon = Icons.Default.Alarm,
+                    checked = composeReminderAutoPublish,
+                    onCheckedChange = { newValue ->
+                        scope.launch { UiPreferences.setComposeReminderAutoPublish(appCtx, newValue) }
+                    }
                 ),
                 SettingsItem.Toggle(
                     key = "compose_recent_topics",
@@ -136,8 +155,7 @@ internal fun ComposeAdvancedSettingsPage(
                         scope.launch { UiPreferences.setComposeRecentTopicsEnabled(appCtx, newValue) }
                     }
                 )
-            ),
-            modifier = Modifier.padding(top = 16.dp)
+            )
         )
         SettingsResetButton(
             label = stringResource(R.string.settings_reset_group),
@@ -155,5 +173,6 @@ internal fun ComposeAdvancedSettingsPage(
                 }
             }
         )
+        SettingsNote(stringResource(R.string.settings_backup_generic_note))
     }
 }

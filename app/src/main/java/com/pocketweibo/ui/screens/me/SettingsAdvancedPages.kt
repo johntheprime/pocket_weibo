@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -203,65 +202,6 @@ internal fun PostCardStyleSettingsPage(onBack: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 18.dp)
         )
         SettingsNote(stringResource(R.string.settings_style_actions_note))
-    }
-}
-
-@Composable
-internal fun ComposeBackSettingsPage(onBack: () -> Unit) {
-    val context = LocalContext.current
-    val appCtx = context.applicationContext
-    val scope = rememberCoroutineScope()
-    val selected by UiPreferences.composeBackActionFlow(appCtx)
-        .collectAsStateWithLifecycle(initialValue = UiPreferences.COMPOSE_BACK_DISCARD)
-
-    SettingsSubpage(
-        title = stringResource(R.string.settings_compose_section_title),
-        onBack = onBack
-    ) {
-        SettingsNote(stringResource(R.string.settings_compose_back_desc))
-        SettingsGroupCard(
-            items = listOf(
-                SettingsItem.Choice(
-                    key = "compose_back_action",
-                    title = stringResource(R.string.settings_compose_back_choice_title),
-                    icon = Icons.Default.Edit,
-                    options = listOf(
-                        SettingsChoice(
-                            UiPreferences.COMPOSE_BACK_DISCARD,
-                            stringResource(R.string.settings_compose_back_discard)
-                        ),
-                        SettingsChoice(
-                            UiPreferences.COMPOSE_BACK_ASK,
-                            stringResource(R.string.settings_compose_back_ask)
-                        ),
-                        SettingsChoice(
-                            UiPreferences.COMPOSE_BACK_SAVE_DRAFT,
-                            stringResource(R.string.settings_compose_back_save_draft)
-                        ),
-                    ),
-                    selected = selected,
-                    columns = 0,
-                    onSelect = { value ->
-                        scope.launch { UiPreferences.setComposeBackAction(appCtx, value) }
-                    }
-                )
-            ),
-            modifier = Modifier.padding(top = 16.dp)
-        )
-        SettingsResetButton(
-            label = stringResource(R.string.settings_reset_group),
-            enabled = selected != UiPreferences.COMPOSE_BACK_DISCARD,
-            onClick = {
-                scope.launch {
-                    UiPreferences.setComposeBackAction(appCtx, UiPreferences.COMPOSE_BACK_DISCARD)
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.settings_style_reset_done),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        )
     }
 }
 

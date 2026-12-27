@@ -110,13 +110,7 @@ fun MeSettingsScreen(
             PAGE_DISCOVER -> DiscoverSettingsPage(onBack = { page = null })
             PAGE_SURFACE -> SurfaceColorSettingsPage(onBack = { page = null })
             PAGE_PRESETS -> StylePresetsSettingsPage(onBack = { page = null })
-            PAGE_COMPOSE_BACK -> ComposeBackSettingsPage(onBack = { page = null })
-            PAGE_COMPOSE_REMINDER -> ComposeReminderSettingsPage(onBack = { page = null })
-            PAGE_COMPOSE_ADVANCED -> ComposeAdvancedSettingsPage(
-                onBack = { page = null },
-                onOpenComposeBack = { page = PAGE_COMPOSE_BACK },
-                onOpenComposeReminder = { page = PAGE_COMPOSE_REMINDER }
-            )
+            PAGE_COMPOSE_ADVANCED -> ComposeAdvancedSettingsPage(onBack = { page = null })
             PAGE_REMINDER_CALENDAR -> ReminderCalendarSettingsPage(onBack = { page = null })
             PAGE_DIAGNOSTIC -> DiagnosticLogSettingsPage(onBack = { page = null })
             else -> SettingsHomeScreen(
