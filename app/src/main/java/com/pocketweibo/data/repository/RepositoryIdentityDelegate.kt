@@ -148,7 +148,9 @@ internal class RepositoryIdentityDelegate(
             identityDao.delete(identity)
             if (wasActive) {
                 identityDao.deactivateAll()
-                identityDao.getFirstIdentityByCreatedAt()?.let { identityDao.activate(it.id) }
+                identityDao.firstUserIdentityId(AnonymousIdentity.NAME_KEY)?.let {
+                    identityDao.activate(it, AnonymousIdentity.NAME_KEY)
+                }
             }
         }
         IdentityAvatarStorage.deleteForIdentity(context, identity.id)
@@ -157,8 +159,26 @@ internal class RepositoryIdentityDelegate(
     suspend fun setActiveIdentity(id: Long) {
         // REVIEW-3 §2.1: never observable with zero active identities.
         database.withTransaction {
+            val target = identityDao.getIdentityById(id)
+            if (target == null || AnonymousIdentity.isAnonymous(target.name)) return@withTransaction
             identityDao.deactivateAll()
-            identityDao.activate(id)
+            identityDao.activate(id, AnonymousIdentity.NAME_KEY)
+        }
+    }
+
+    /**
+     * Heals an existing install or restored backup where only the zen sentinel remained active:
+     * re-activates the last identity used for a post (else the newest user-managed identity),
+     * and clears the sentinel's active flag.
+     */
+    suspend fun ensureHealthyActiveIdentity() = withContext(Dispatchers.IO) {
+        val anon = AnonymousIdentity.NAME_KEY
+        database.withTransaction {
+            if (identityDao.getActiveIdentity(anon).first() != null) return@withTransaction
+            identityDao.deactivateAll()
+            val restored = identityDao.mostRecentlyUsedUserIdentityId(anon)
+                ?: identityDao.firstUserIdentityId(anon)
+            if (restored != null) identityDao.activate(restored, anon)
         }
     }
 

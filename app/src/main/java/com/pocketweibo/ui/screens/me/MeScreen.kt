@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocketweibo.R
 import com.pocketweibo.PocketWeiboApp
+import com.pocketweibo.data.AnonymousIdentity
 import com.pocketweibo.reminder.ReminderRepeatRule
 import com.pocketweibo.ui.components.Avatar
 import com.pocketweibo.ui.components.WeiboTitleBar
@@ -84,7 +85,10 @@ fun MeScreen(
     val context = LocalContext.current
     val app = context.applicationContext as PocketWeiboApp
     val scope = rememberCoroutineScope()
-    val identities by app.repository.allIdentities.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allIdentities by app.repository.allIdentities.collectAsStateWithLifecycle(initialValue = emptyList())
+    val identities = remember(allIdentities) {
+        AnonymousIdentity.visibleUserIdentities(allIdentities)
+    }
     val activeIdentity by app.repository.activeIdentity.collectAsStateWithLifecycle(initialValue = null)
     val posts by app.repository.allPosts.collectAsStateWithLifecycle(initialValue = emptyList())
     val comments by app.repository.allCommentsForSearch.collectAsStateWithLifecycle(initialValue = emptyList())

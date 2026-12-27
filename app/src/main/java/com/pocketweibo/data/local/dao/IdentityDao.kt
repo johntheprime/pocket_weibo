@@ -9,8 +9,9 @@ interface IdentityDao {
     @Query("SELECT * FROM identities ORDER BY createdAt DESC")
     fun getAllIdentities(): Flow<List<IdentityEntity>>
 
-    @Query("SELECT * FROM identities WHERE isActive = 1 LIMIT 1")
-    fun getActiveIdentity(): Flow<IdentityEntity?>
+    /** Excludes the zen posting sentinel so it can never be observed as the user's active identity. */
+    @Query("SELECT * FROM identities WHERE isActive = 1 AND name != :excludedName LIMIT 1")
+    fun getActiveIdentity(excludedName: String): Flow<IdentityEntity?>
 
     @Query("SELECT * FROM identities WHERE id = :id")
     suspend fun getIdentityById(id: Long): IdentityEntity?
@@ -34,8 +35,17 @@ interface IdentityDao {
     @Query("UPDATE identities SET isActive = 0")
     suspend fun deactivateAll()
 
-    @Query("UPDATE identities SET isActive = 1 WHERE id = :id")
-    suspend fun activate(id: Long)
+    @Query("UPDATE identities SET isActive = 1 WHERE id = :id AND name != :excludedName")
+    suspend fun activate(id: Long, excludedName: String)
+
+    @Query("""SELECT i.id FROM identities i
+        INNER JOIN posts p ON p.identityId = i.id
+        WHERE i.name != :excludedName
+        ORDER BY p.createdAt DESC LIMIT 1""")
+    suspend fun mostRecentlyUsedUserIdentityId(excludedName: String): Long?
+
+    @Query("SELECT id FROM identities WHERE name != :excludedName ORDER BY createdAt DESC LIMIT 1")
+    suspend fun firstUserIdentityId(excludedName: String): Long?
 
     @Query("UPDATE identities SET customAvatarUri = NULL WHERE id = :id")
     suspend fun clearCustomAvatar(id: Long)

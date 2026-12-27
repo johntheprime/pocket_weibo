@@ -3,6 +3,7 @@ package com.pocketweibo.data.repository
 import android.content.Context
 import androidx.room.withTransaction
 import com.pocketweibo.data.local.AppDatabase
+import com.pocketweibo.data.AnonymousIdentity
 import com.pocketweibo.data.backup.ZipSafety
 import kotlinx.coroutines.flow.flatMapLatest
 import android.net.Uri
@@ -126,6 +127,7 @@ class WeiboRepository(
     suspend fun getIdentityById(id: Long): IdentityEntity? = identityDelegate.getIdentityById(id)
     suspend fun insertIdentity(identity: IdentityEntity): Long = identityDelegate.insertIdentity(identity)
     suspend fun ensureAnonymousIdentity(): Long = identityDelegate.ensureAnonymousIdentity()
+    suspend fun ensureHealthyActiveIdentity() = identityDelegate.ensureHealthyActiveIdentity()
     suspend fun updateIdentity(identity: IdentityEntity) = identityDelegate.updateIdentity(identity)
     suspend fun clearCustomAvatar(identityId: Long) = identityDelegate.clearCustomAvatar(identityId)
     suspend fun saveIdentityWithAvatarOptions(
@@ -180,7 +182,8 @@ class WeiboRepository(
     suspend fun clearAllData() = backupImporter.clearAllData()
 
     val allIdentities: Flow<List<IdentityEntity>> = identityDao.getAllIdentities()
-    val activeIdentity: Flow<IdentityEntity?> = identityDao.getActiveIdentity()
+    val activeIdentity: Flow<IdentityEntity?> =
+        identityDao.getActiveIdentity(AnonymousIdentity.NAME_KEY)
     val allPosts: Flow<List<PostWithIdentity>> = postDao.getAllPosts()
     val allCommentsForSearch: Flow<List<CommentSearchRow>> = commentDao.observeAllCommentsForSearch()
     val topicAliases: Flow<List<TopicAliasEntity>> = topicDao.observeAliases()

@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.pocketweibo.PocketWeiboApp
+import com.pocketweibo.data.AnonymousIdentity
 import com.pocketweibo.diagnostic.DiagnosticLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,8 +28,10 @@ class IdentityScheduleReceiver : BroadcastReceiver() {
                 val row = dao.getById(scheduleId) ?: return@launch
                 if (!row.enabled) return@launch
 
+                val target = app.database.identityDao().getIdentityById(row.identityId)
+                if (target == null || AnonymousIdentity.isAnonymous(target.name)) return@launch
                 app.database.identityDao().deactivateAll()
-                app.database.identityDao().activate(row.identityId)
+                app.database.identityDao().activate(row.identityId, AnonymousIdentity.NAME_KEY)
                 DiagnosticLog.d(
                     "PW_IdSchedule",
                     "switched to identity ${row.identityId} by schedule $scheduleId"

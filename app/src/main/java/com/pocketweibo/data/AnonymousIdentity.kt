@@ -17,4 +17,8 @@ object AnonymousIdentity {
     )
 
     fun isAnonymous(name: String?): Boolean = name == NAME_KEY
+
+    /** User-managed identities only; the zen posting sentinel is never a selectable profile. */
+    fun visibleUserIdentities(all: List<IdentityEntity>): List<IdentityEntity> =
+        all.filterNot { isAnonymous(it.name) }
 }

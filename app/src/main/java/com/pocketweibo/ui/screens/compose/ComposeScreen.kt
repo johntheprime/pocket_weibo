@@ -453,7 +453,7 @@ fun ComposeScreen(
         onBack = { handleBack() },
         canQuickSend = canQuickSend,
         onQuickSend = { performSend() },
-        identities = identities,
+        identities = AnonymousIdentity.visibleUserIdentities(identities),
         selectedIdentity = effectiveIdentity,
         identitySelectionEnabled = !zenAnonymous,
         showIdentityPicker = showIdentityPicker && !zenAnonymous,

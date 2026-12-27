@@ -48,6 +48,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pocketweibo.R
 import com.pocketweibo.PocketWeiboApp
+import com.pocketweibo.data.AnonymousIdentity
 import com.pocketweibo.data.local.dao.PostWithIdentity
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.ui.components.COMMENT_SHEET_MAX_HEIGHT_FRACTION
@@ -202,7 +203,7 @@ fun HomeScreen(
     }
     val sortedIdentitiesForSheet = remember(identities, activeIdentity?.id) {
         val aid = activeIdentity?.id
-        identities.sortedWith(
+        AnonymousIdentity.visibleUserIdentities(identities).sortedWith(
             compareBy<IdentityEntity> { e ->
                 if (aid != null && e.id == aid) 0 else 1
             }.thenBy { it.name }

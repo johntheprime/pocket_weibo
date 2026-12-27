@@ -80,6 +80,7 @@ class PocketWeiboApp : Application() {
             DataSeeder.seedIfFirstRun(this@PocketWeiboApp, repository)
             // F-132: after seeding so the constant account never suppresses first-run samples.
             runCatching { repository.ensureAnonymousIdentity() }
+            runCatching { repository.ensureHealthyActiveIdentity() }
             AutoDailyBackup.runIfDue(this@PocketWeiboApp, repository)
         }
     }

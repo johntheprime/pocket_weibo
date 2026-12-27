@@ -75,6 +75,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketweibo.PocketWeiboApp
 import com.pocketweibo.R
+import com.pocketweibo.data.AnonymousIdentity
 import com.pocketweibo.data.local.dao.IdentityScheduleWithIdentityName
 import com.pocketweibo.data.local.entity.IdentityEntity
 import com.pocketweibo.data.local.entity.IdentityScheduleEntity
@@ -232,7 +233,7 @@ fun IdentityScheduleScreen(
 
     if (editorOpen) {
         IdentityScheduleEditorDialog(
-            identities = allIdentities,
+            identities = AnonymousIdentity.visibleUserIdentities(allIdentities),
             activeIdentityId = activeIdentity?.id,
             editingSchedule = editingSchedule,
             onDismiss = { editorKey = NO_SCHEDULE_EDITOR },

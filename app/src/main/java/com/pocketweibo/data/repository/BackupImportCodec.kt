@@ -1,6 +1,7 @@
 package com.pocketweibo.data.repository
 
 import android.content.Context
+import com.pocketweibo.data.AnonymousIdentity
 import com.pocketweibo.data.backup.AvatarCatalog
 import com.pocketweibo.data.local.dao.IdentityScheduleDao
 import com.pocketweibo.data.local.dao.CommentDao
@@ -47,9 +48,10 @@ internal class BackupImportCodec(
             !identityJson.has("deathYear") || identityJson.isNull("deathYear") -> null
             else -> identityJson.optInt("deathYear")
         }
+        val name = identityJson.getString("name")
         return IdentityEntity(
             id = id,
-            name = identityJson.getString("name"),
+            name = name,
             avatarResName = AvatarCatalog.normalizeResName(
                 identityJson.optString("avatarResName", AvatarCatalog.DEFAULT_AVATAR_RES)
             ),
@@ -66,7 +68,8 @@ internal class BackupImportCodec(
             motto = identityJson.optString("motto", ""),
             famousWork = identityJson.optString("famousWork", ""),
             bio = identityJson.optString("bio", ""),
-            isActive = identityJson.optBoolean("isActive", false)
+            isActive = !AnonymousIdentity.isAnonymous(name) &&
+                identityJson.optBoolean("isActive", false)
         )
     }
 

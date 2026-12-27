@@ -275,7 +275,8 @@ internal fun HomeTitleQuickAccessSheet(
             Spacer(modifier = Modifier.height(8.dp))
         }
         items(sortedIdentities, key = { it.id }) { identity ->
-            val identityRowCd = stringResource(R.string.home_title_sheet_identity_row_cd, identity.name)
+            val displayName = identityDisplayName(identity.name)
+            val identityRowCd = stringResource(R.string.home_title_sheet_identity_row_cd, displayName)
             val filteredToThis = filterIdentityId != null && filterIdentityId == identity.id
             val list = postsByIdentity[identity.id].orEmpty()
             val top = list.take(3)
@@ -318,7 +319,7 @@ internal fun HomeTitleQuickAccessSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = identity.name,
+                            text = displayName,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             color = GrayDark,
