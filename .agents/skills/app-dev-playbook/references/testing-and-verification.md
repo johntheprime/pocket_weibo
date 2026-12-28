@@ -19,6 +19,9 @@ The project profile (`AGENTS.md`) owns the exact commands. The matrix below guid
 Test hygiene:
 
 - Tests must be deterministic and assert behaviour, not re-implement the code under test (avoid tautological format tests).
+- Never depend on real wall-clock time or unseeded randomness: inject/pin `nowMillis`, use fixed dates away from midnight/minute rollovers, and control IDs/seeds so tests pass at any time of day.
+- For async ViewModel/flow tests, explicitly await every state you assert (independent flows may emit in any order) and accept valid synchronous completion; never assert that state is still pending immediately after an action if synchronous delivery is legal. Assert the actual invariant (for example, no rows from the previous item) instead of a specific scheduling order.
+- When pairing an unconfined test dispatcher with background database/flow executors, give each test a dedicated executor that is cancelled/drained in teardown before resetting the main dispatcher, so background continuations cannot race teardown or mutate state after the test ends.
 - Prefer a few high-value tests around the risk without bloating runtime.
 - Never delete or weaken a meaningful test to go green unless the behaviour was intentionally removed; then update the coverage accordingly and note it.
 - Keep new lint warnings out of changed files; avoid expanding a baseline to hide real issues.
@@ -43,7 +46,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ```
 
 - Build caching: Gradle tasks can report `UP-TO-DATE` immediately after edits; if the compile result looks stale, rerun the task with `--rerun-tasks`.
-- CI (this repo): `./gradlew test lint assembleDebug` on pull requests and pushes to `main`. A green local full gate is required even if CI is configured differently.
+- CI (this repo): `./gradlew test lint assembleDebug` on pull requests and pushes to `main`. A green local full gate is required even if CI is configured differently. When changing async tests or CI stability, also rerun the full test task with `--rerun-tasks` several times (at least 3) to catch scheduling flakes that a single pass hides.
 - For workflow-file changes run `actionlint` (when available) plus the build if release behavior changed.
 - Fix failures before committing. Report the exact command and outcome; do not claim a pass without observed output.
 - Release/signing notes live in `docs/FIX.md` (keystore secrets, local release script, CI signing).
