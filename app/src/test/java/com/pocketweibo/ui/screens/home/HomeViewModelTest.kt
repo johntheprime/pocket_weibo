@@ -29,6 +29,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Home comment sheet regression coverage: comments use a null "not loaded yet" sentinel so
@@ -44,13 +47,18 @@ class HomeViewModelTest {
     private lateinit var db: AppDatabase
     private lateinit var repo: WeiboRepository
     private lateinit var store: ViewModelStore
+    private lateinit var queryExecutor: ExecutorService
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         ctx = ApplicationProvider.getApplicationContext()
+        // Use a per-test query executor we can drain in tearDown, so Room flow continuations
+        // never resume on a background thread while Dispatchers.Main is being reset.
+        queryExecutor = Executors.newSingleThreadExecutor()
         db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java)
             .allowMainThreadQueries()
+            .setQueryExecutor(queryExecutor)
             .build()
         repo = WeiboRepository(
             db, db.identityDao(), db.identityScheduleDao(), db.postDao(), db.commentDao(),
@@ -63,6 +71,8 @@ class HomeViewModelTest {
     fun tearDown() {
         store.clear()
         db.close()
+        queryExecutor.shutdown()
+        queryExecutor.awaitTermination(5, TimeUnit.SECONDS)
         Dispatchers.resetMain()
     }
 
@@ -115,7 +125,10 @@ class HomeViewModelTest {
         assertEquals(listOf("old comment"), first.map { it.content })
 
         vm.openComments(postB)
-        assertNull(vm.comments.value)
+        // On an unconfined test dispatcher Room may already have delivered post B's rows before
+        // this line; pending (null) or post B's real rows are fine, post A's rows are not.
+        val during = vm.comments.value
+        assertTrue(during == null || during.map { it.content } == listOf("new comment"))
 
         val second = withTimeout(5_000) { vm.comments.filterNotNull().first() }
         assertEquals(listOf("new comment"), second.map { it.content })

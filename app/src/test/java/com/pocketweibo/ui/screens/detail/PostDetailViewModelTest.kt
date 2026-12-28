@@ -9,6 +9,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pocketweibo.data.local.AppDatabase
 import com.pocketweibo.data.local.dao.CommentWithIdentity
+import com.pocketweibo.data.local.dao.PostWithIdentity
 import com.pocketweibo.data.local.entity.CommentEntity
 import com.pocketweibo.data.local.entity.PostEntity
 import com.pocketweibo.data.repository.WeiboRepository
@@ -24,7 +25,6 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
@@ -33,6 +33,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * F-122 regression coverage: comments use a null "not loaded yet" sentinel so opening the detail
@@ -48,13 +51,18 @@ class PostDetailViewModelTest {
     private lateinit var db: AppDatabase
     private lateinit var repo: WeiboRepository
     private lateinit var store: ViewModelStore
+    private lateinit var queryExecutor: ExecutorService
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         ctx = ApplicationProvider.getApplicationContext()
+        // Use a per-test query executor we can drain in tearDown, so Room flow continuations
+        // never resume on a background thread while Dispatchers.Main is being reset.
+        queryExecutor = Executors.newSingleThreadExecutor()
         db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java)
             .allowMainThreadQueries()
+            .setQueryExecutor(queryExecutor)
             .build()
         repo = WeiboRepository(
             db, db.identityDao(), db.identityScheduleDao(), db.postDao(), db.commentDao(),
@@ -67,6 +75,8 @@ class PostDetailViewModelTest {
     fun tearDown() {
         store.clear()
         db.close()
+        queryExecutor.shutdown()
+        queryExecutor.awaitTermination(5, TimeUnit.SECONDS)
         Dispatchers.resetMain()
     }
 
@@ -88,6 +98,11 @@ class PostDetailViewModelTest {
             .comments!!
     }
 
+    private suspend fun PostDetailViewModel.awaitPost(postId: Long): PostWithIdentity =
+        withTimeout(5_000) {
+            post.filterNotNull().first { it.id == postId }
+        }
+
     @Test
     fun commentsStartUnloadedUntilFirstRoomEmission() = runBlocking {
         val postId = repo.insertPost(PostEntity(identityId = null, content = "hello"))
@@ -102,8 +117,9 @@ class PostDetailViewModelTest {
         vm.loadPost(postId)
         val comments = vm.awaitCommentsFor(postId)
         assertEquals(listOf("first comment"), comments.map { it.content })
-        assertNotNull(vm.post.value)
-        assertEquals(postId, vm.post.value?.id)
+        // Post and comments collect from separate Room flows; await both instead of assuming
+        // comments finishing implies the post query already emitted.
+        assertEquals(postId, vm.awaitPost(postId).id)
         assertEquals(postId, vm.commentsState.value.postId)
     }
 
@@ -148,11 +164,14 @@ class PostDetailViewModelTest {
         vm.loadPost(postA)
         val first = vm.awaitCommentsFor(postA)
         assertEquals(1, first.size)
-        assertNotNull(vm.post.value)
+        assertEquals(postA, vm.awaitPost(postA).id)
 
         vm.loadPost(postB)
-        // The previous post's comments/post must not stay attached to the new request.
-        assertNull(commentsForRequestedPost(postB, vm.commentsState.value))
+        // The previous post's comments/post must not stay attached to the new request. On an
+        // unconfined test dispatcher the new post's real rows may already have loaded, so accept
+        // null (pending) or post B's own empty comments, but never post A's rows.
+        val during = commentsForRequestedPost(postB, vm.commentsState.value)
+        assertTrue(during == null || during.isEmpty())
         assertTrue(vm.post.value == null || vm.post.value?.id == postB)
 
         val second = vm.awaitCommentsFor(postB)
@@ -172,6 +191,7 @@ class PostDetailViewModelTest {
         vm.loadPost(postId)
         val loaded = vm.awaitCommentsFor(postId)
         assertEquals(listOf("kept"), loaded.map { it.content })
+        assertEquals(postId, vm.awaitPost(postId).id)
 
         vm.loadPost(postId)
         // Same post: keep the cached rows immediately instead of blanking the comments section.

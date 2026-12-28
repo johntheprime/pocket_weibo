@@ -14,23 +14,28 @@ class IdentityScheduleNextFireTest {
     @Test
     fun daily_returnsTodayIfFuture() {
         val zone = ZoneId.systemDefault()
-        val now = ZonedDateTime.now(zone)
-        val targetHour = now.hour
-        val targetMin = if (now.minute < 59) now.minute + 1 else now.minute
-        val next = IdentityScheduleNextFire.computeNext(targetHour, targetMin, "")
+        // Pin the clock so the test cannot fail at minute 59 or when the wall clock crosses a
+        // boundary between reading `now` and calling computeNext.
+        val now = ZonedDateTime.of(2026, 5, 15, 10, 15, 30, 0, zone)
+        val next = IdentityScheduleNextFire.computeNext(
+            10, 16, "", nowMillis = now.toInstant().toEpochMilli()
+        )
         val znext = ZonedDateTime.ofInstant(Instant.ofEpochMilli(next), zone)
         assertEquals(now.toLocalDate(), znext.toLocalDate())
+        assertEquals(10, znext.hour)
+        assertEquals(16, znext.minute)
         assertTrue(znext.toLocalTime().toSecondOfDay() >= now.toLocalTime().toSecondOfDay())
     }
 
     @Test
     fun daily_returnsTomorrowIfPast() {
         val zone = ZoneId.systemDefault()
-        val next = IdentityScheduleNextFire.computeNext(0, 0, "")
+        val now = ZonedDateTime.of(2026, 5, 15, 10, 15, 30, 0, zone)
+        val next = IdentityScheduleNextFire.computeNext(
+            0, 0, "", nowMillis = now.toInstant().toEpochMilli()
+        )
         val znext = ZonedDateTime.ofInstant(Instant.ofEpochMilli(next), zone)
-        val expected = ZonedDateTime.now(zone).toLocalDate()
-        val actual = znext.toLocalDate()
-        assertTrue(actual == expected || actual == expected.plusDays(1))
+        assertEquals(LocalDate.of(2026, 5, 16), znext.toLocalDate())
     }
 
     @Test
