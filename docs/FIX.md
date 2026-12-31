@@ -8,6 +8,7 @@ This file records **resolved requirements** and the **standard process** for eve
 
 | Date (UTC) | Requirement | Resolution | Verified | Commit |
 |-------------|---------------|------------|----------|--------|
+| 2026-12-31 | **尝试提交 F-Droid**：补齐 F-Droid 收录所需的应用内商店元数据与 fdroiddata 打包配方，并整理提交步骤 | 新增 `fastlane/metadata/android/{en-US,zh-CN,zh-TW}/`（`title.txt`、`short_description.txt`、`full_description.txt`、`changelogs/354.txt`，`en-US` 下 512×512 `images/icon.png`，`en-US`/`zh-CN` 各 8 张手机截图）；新增 `fdroid/com.pocketweibo.yml`（`Note` + `Writing`、MIT、`RepoType: git`、构建 3.143.1 / 354、`AutoUpdateMode: Version`、`UpdateCheckMode: Tags`）；本文件新增 “F-Droid submission” 章节。仅文档/元数据，**不 bump 版本**，无应用代码改动。 | 本地 `fdroid lint com.pocketweibo` 通过；在带本地 `v3.143.1` tag 的克隆上 `fdroid checkupdates --allow-dirty com.pocketweibo` 与 `fdroid scanner` 通过；无 `secrets/`、无 `local.properties` 的干净副本 `./gradlew assembleRelease --no-daemon` — BUILD SUCCESSFUL（未签名 APK，3.143.1 / 354，无 INTERNET 权限）。未在 F-Droid buildserver 容器内实际构建（本机 Docker 未启动）。 | PENDING |
 | 2026-12-31 | **UX 原型下拉菜单位置错误（用户反馈）**：首页右上角 ⋮ 的下拉菜单出现在按钮左侧，应右对齐到按钮 | `docs/ux-prototype.html`：根因是各菜单调用点用猜测的菜单宽度（−210/−170/−180）从按钮右缘往左推 `left`，而菜单实际宽度更小，导致整体偏左。修复：`openMenu` 新增 `rightAlign` 模式（x 为期望右缘，测量真实 `offsetWidth` 后按 `left = x − width` 计算并钳制在手机框内），首页「快速前往」、微博详情菜单（右上/右下两种位置统一）、话题操作、评论操作、身份详情菜单共 5 处调用全部改为传按钮右缘并右对齐；顺带修正 `openHomeMoreMenu`/`openDtMenu` 仍以事件对象而非按钮元素计算坐标的隐患。**不 bump 版本**。 | 仅文档变更：`node --check` 通过；jsdom 右对齐单测（stub 布局后断言菜单右缘 === 按钮右缘）通过；原 4 套冒烟测试回归全部通过 | `c07be89` |
 | 2026-12-31 | **UX 原型修正（用户反馈）**：手机框过大且无前置圆形摄像头；待办卡片勾选位置不佳；设置行标题与摘要在同一行（App 中分两行）；高级设置内许多开关/选项点击无效 | `docs/ux-prototype.html`：① 手机框缩小为 393×852（约 6.1 吋比例）并在状态栏中央加入前置圆形挖孔摄像头（`::after` 圆形开孔）；② 待办卡片勾选改为内联在卡片标题行右端（待完成＝可点按的 ✓ 按钮，已完成＝绿色静态 ✓），移除绝对定位 hack，并修复初始 `state.discover` 缺失样式默认值导致状态圆点/原因标签/页脚不显示的真实缺陷；③ `.s-title`/`.s-sum` 改为 `display:block`，设置行恢复 App 的两行结构；④ 根因修复高级设置失灵：卡片/图片页/详情/发现/界面导航的开关行发出 `data-act="组:键"` 事件但分发器无对应分支而直接返回——新增分组前缀路由（`pc:`/`ph:`/`pd:`/`dv:`/`ch:` 布尔翻转 + 隐藏标签时自动回退首页）；导出数据复选框（`exp:*`）、导出设置的页眉/页脚应用名（`exs:*`）、PNG 清晰度/时间格式/屏幕方向选择改为真实持久化（`data-set` 存入 `state`，重进页面选中态保留）；「界面语言」弹出语言说明对话框；摇一摇「恢复默认提醒时间」补上反馈；下拉菜单定位改为按实际手机尺寸钳制。**不 bump 版本**。 | 仅文档变更：`node --check` 通过；jsdom 冒烟测试四套（原两套回归 + 新增卡片/详情/图片页/导出开关、选择持久化、待办勾选内联与标记完成、语言对话框、挖孔摄像头与设置行块级布局断言）全部通过 | `7237358` |
 | 2026-12-31 | **新增 UX 交互原型文档**：要求在 `docs/` 下提供单文件 HTML 原型，按现有 App 的视觉逐像素复刻全部功能，并可交互体验 | 新增 `docs/ux-prototype.html`（零依赖单文件）：主题引擎 1:1 移植 `ui/theme/ThemeSpecs.kt` 四套主题（暖纸/墨白/松绿/海蓝）× 明暗配色与圆角 token，底色逻辑移植 `SurfaceTints.kt`（AUTO/WARM/SAGE/SKY/ROSE/LAVENDER）；全部界面文案取自 `values/strings.xml`。可交互覆盖：首页信息流（卡片样式徽标、搜索高亮、标题下拉身份筛选、快速前往菜单）、发微博（身份选择、TODO 胶囊、配图、最近话题、2000 字计数、原图开关、发布后进流）、微博详情（提醒快捷/自定义时间与重复、提醒区卡片、TODO 标记完成/重开、评论发送/回复/隐藏、更多菜单置顶删除等）、发现页（话题列表/时间线年份分组/再来一帖/待办勾选/话题管理）、图片页三种布局与全屏查看器、我页（统计、待处理提醒取消）、设置全部子页（主题、显示、风格预设、卡片/界面导航/图片页/详情/发现/配色/发微博等实时生效）、身份管理（增删改、激活）、身份切换定时（增删改、重复星期选择）。顶栏与左侧控制面板可切换主题/明暗/字号/预设/重置数据。头像与配图为原型替代图形，语音/系统级导出为界面演示。仅文档新增，**不 bump 版本**。 | 仅文档变更：提取内联脚本 `node --check` 语法通过；jsdom 无头冒烟测试两套（发布→进流、评论、设置提醒→角标与我页同步、主题/预设/配色/标签样式实时生效、待办勾选、身份激活、定时增删等约 20 项交互）全部通过 | `930e8d7` |
@@ -182,3 +183,62 @@ base64 -w0 pocket-weibo-release.keystore   # paste value into ANDROID_KEYSTORE_B
 Create **`github-keystore-secrets.local.txt`** at the repo root (gitignored) with at least **`KEYSTORE_PASSWORD`** (and optional `KEY_PASSWORD` / `KEY_ALIAS`). For **`ANDROID_KEYSTORE_BASE64`**, use any one of: a **companion file** `github-keystore-secrets.local.ANDROID_KEYSTORE_BASE64` (same prefix as the `.txt`, gitignored), or **`ANDROID_KEYSTORE_BASE64_FILE=path`** to a base64-only file under the repo, or an inline **`ANDROID_KEYSTORE_BASE64=`** single line. See **`github-keystore-secrets.local.txt.example`**.
 
 Then run **`scripts/build-pocketweibo-release.sh`**: it decodes the keystore to `ci-release.keystore`, writes `keystore.properties`, runs `./gradlew assembleRelease`, renames the APK under the repo root, then by default **`cp SOURCE DEST`** into `/storage/emulated/0/Download` and **removes the root copy** so only the copied file remains (`--no-copy` keeps the APK in the repo root only). Root `*.apk` files are gitignored.
+
+## F-Droid submission
+
+The repo contains everything F-Droid needs from the app side (no app-code changes, no version bump):
+
+- `fastlane/metadata/android/{en-US,zh-CN,zh-TW}/` — `title.txt`, `short_description.txt` (< 80 chars, no trailing dot), `full_description.txt` (< 4000 chars), `changelogs/354.txt` (< 500 chars), a 512×512 `images/icon.png` (generated from the adaptive launcher icon) and 8 `images/phoneScreenshots/*.png` in `en-US` and `zh-CN` (copied from `docs/screenshots/`). `zh-TW` has text only; F-Droid falls back to `en-US` images. F-Droid reads these from the **latest build's checkout**, so they must exist in the tagged release commit.
+- `fdroid/com.pocketweibo.yml` — canonical `fdroiddata` metadata (verified with `fdroid rewritemeta`): categories `Note` + `Writing`, `License: MIT`, `RepoType: git`, repo `https://github.com/johntheprime/pocket_weibo.git`, build `3.143.1` / `354` with `gradle: yes`, `AutoUpdateMode: Version`, `UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$`, `CurrentVersion: 3.143.1`, `CurrentVersionCode: 354`. No `Summary`/`Description`/`Name` overrides — localized fastlane files own those. No `AntiFeatures`: the app has no ads, tracking or network permission.
+
+### 1. Tag the release
+
+The current `versionName` is `3.143.1` (`versionCode` `354`), but the newest existing git tag is only `v3.126.3`. Tag and push the release that contains the fastlane files (pushing a `v*` tag also runs `.github/workflows/build-apk.yml`):
+
+```bash
+git tag v3.143.1
+git push origin v3.143.1
+```
+
+`fdroiddata` CI runs `fdroid checkupdates`; it fails while `CurrentVersionCode: 354` has no matching `v…` tag (`current version is newer`). If `versionName`/`versionCode` change before submitting, update `fdroid/com.pocketweibo.yml` (`versionName`, `versionCode`, `commit`, `CurrentVersion`, `CurrentVersionCode`) and add `fastlane/metadata/android/*/changelogs/<versionCode>.txt` (≤ 500 chars).
+
+### 2. Open the `fdroiddata` merge request (preferred)
+
+Needs a gitlab.com account. Docs: [Submitting to F-Droid Quick Start Guide](https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/), [Build Metadata Reference](https://f-droid.org/docs/Build_Metadata_Reference/), [Descriptions, Graphics and Screenshots](https://f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/), [Inclusion Policy](https://f-droid.org/docs/Inclusion_Policy/).
+
+1. Fork https://gitlab.com/fdroid/fdroiddata and create a branch from `master` named `com.pocketweibo`.
+2. Copy `fdroid/com.pocketweibo.yml` to `metadata/com.pocketweibo.yml` in the fork (do not edit it; `fdroid rewritemeta` output is already canonical).
+3. Optional local checks (same as CI; `fdroidserver` via `pip install fdroidserver` or the buildserver container):
+
+   ```bash
+   fdroid readmeta
+   fdroid lint com.pocketweibo
+   fdroid checkupdates --allow-dirty com.pocketweibo
+   fdroid build com.pocketweibo   # Linux + Docker, see the guide above for the buildserver command
+   ```
+
+4. Commit and push the branch, then open the MR at https://gitlab.com/fdroid/fdroiddata/-/merge_requests (target `master`, title e.g. `New App: PocketWeibo (com.pocketweibo)`):
+
+   ```bash
+   git add metadata/com.pocketweibo.yml
+   git commit -m "New App: com.pocketweibo"
+   git push origin com.pocketweibo
+   ```
+
+5. Answer packager questions in the MR. After merge, F-Droid's build server builds and signs the APK; it usually appears in the repository about 24–48 h later. Build status: https://monitor.f-droid.org/builds/running; app page: https://f-droid.org/en/packages/com.pocketweibo/ (after the first build).
+
+Alternative (slower): open a Request For Packaging issue at https://gitlab.com/fdroid/rfp/issues with the repo URL, license, categories and a note that `fdroid/com.pocketweibo.yml` is ready upstream. The RFP label is also required if you want contributors to pick it up.
+
+### 3. After inclusion
+
+- New release = push a `v<versionName>` tag (already enforced by the release workflow). `AutoUpdateMode: Version` generates the next build recipe from the tag automatically; keep `fastlane/.../changelogs/<versionCode>.txt` (≤ 500 chars) in that release commit for the "What's new" section.
+- Store copy changes (titles, descriptions, screenshots) go in the tagged commit; F-Droid re-reads them from the latest build's checkout.
+- Do not add `Summary`/`Description`/`Name` to `fdroid/com.pocketweibo.yml`; localized fastlane metadata takes precedence and is the single source of truth.
+
+### Caveats / risks
+
+- **Signature change:** F-Droid signs its builds with F-Droid's key, not the GitHub release keystore in `secrets/`. Users cannot upgrade between GitHub-release and F-Droid builds; switching requires uninstall + reinstall (export a backup first).
+- **Name / trademark risk:** `微博` and `Weibo` are registered marks (see `docs/BRAND_NAMING_BRIEF.md`). F-Droid's inclusion policy §3 rejects apps that infringe third-party trademarks; reviewers may question `PocketWeibo` / `我的微博`. If the app is renamed first, update the three `fastlane/.../title.txt`, `AutoName` in `fdroid/com.pocketweibo.yml`, and app labels. The application ID `com.pocketweibo` cannot be changed without losing existing installs/data; `pocketweibo.com` is unregistered (no domain collision), though F-Droid advises owning the domain matching the app ID.
+- **Assets:** `avatar_male.png` / `avatar_female.png` are CC BY 4.0 (credit in `legal/avatar_notice.txt`, Settings → About, and the store description). MIT covers code; the avatars are freely licensed and need no `NonFreeAssets` flag.
+- **Reproducible builds:** not configured (`Binaries` / `AllowedAPKSigningKeys`). Optional for inclusion; F-Droid builds from source and signs with its own key.
+- **Local build test:** a clean copy without `secrets/` or `local.properties` builds `assembleRelease` successfully unsigned (confirmed 2026-12-31, 3.143.1 / 354). This mirrors `fdroid build` but is not the buildserver container itself.

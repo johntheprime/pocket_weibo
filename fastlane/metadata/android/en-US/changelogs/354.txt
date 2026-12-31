@@ -1,0 +1,6 @@
+• Home search: full-screen date-range picker with year scrolling, lunar dates and presets
+• Comments: nested replies with inline @mentions, voice playback speed and waveform seeking
+• Reminders: next two occurrences for repeating reminders, new Once/Daily choices, lunar dates and wheel time pickers
+• Compose: quick TODO shortcut, recent topics and toggleable sidebar items
+• Post detail: customizable menu items; hidden comments now hide their replies
+• Fixes and stability improvements

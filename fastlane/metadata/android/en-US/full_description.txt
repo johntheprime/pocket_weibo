@@ -1,0 +1,19 @@
+PocketWeibo is a local-first, Weibo-style personal feed and notes app for Android. Write short posts as different identities, attach images, comment with text or voice, schedule reminders, collect topics and to-dos, and browse everything offline.
+
+Everything stays on your device. There is no account, no cloud, no network access, no ads and no tracking — the app does not even request the Internet permission.
+
+FEATURES
+
+• Multiple identities: create historical figures or original characters with avatars, bios and mottos; switch the active identity manually or on a schedule
+• Posts: up to 2,000 characters and 9 images from the gallery or camera, drafts, pinning, hashtags, and a private launcher shortcut for quick posting
+• Comments: text or voice comments, replies, hide/restore, copy and a 48-hour delete window
+• Topics & to-do: topics derived from #hashtags with merge and exclusion tools; posts starting with TODO or notified reminders become to-dos
+• Reminders: system alarm reminders with repeat rules, shake-to-remind, a pending list, and optional calendar sync
+• Search & photos: instant feed search with date ranges; photo feed with gallery, grid and immersive layouts, pinch and double-tap zoom
+• Export & backup: ZIP / JSON / Markdown export, PDF / PNG / print post export, streaming import with validation, and an encrypted automatic daily text backup
+• Make it yours: four themes with light and dark variants, Material You dynamic color, adjustable text sizes, style presets and detailed per-area customization
+• Languages: Simplified Chinese, Traditional Chinese and English
+
+PocketWeibo is an independent personal notes app. It is not a social network and is not affiliated with Sina Weibo.
+
+License: MIT. The two preset portrait avatars are adapted from "500 AI-generated avatars" by Lina (CC BY 4.0); full attribution is shown in the app under Settings → About.
