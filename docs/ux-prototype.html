@@ -787,7 +787,7 @@ function openSheet(html,onclick){
   return wrap;
 }
 function closeMenu(){const m=document.getElementById("app").querySelector(".menu-wrap");if(m)m.remove();}
-function openMenu(x,y,items){ // items: [{icon,label,danger,onClick} | {divider}]
+function openMenu(x,y,items,rightAlign){ // rightAlign: x is the desired RIGHT edge of the menu
   closeMenu();
   const app=document.getElementById("app");
   const wrap=document.createElement("div");wrap.className="menu-wrap";wrap.style.cssText="position:absolute;inset:0;z-index:45;";
@@ -806,7 +806,8 @@ function openMenu(x,y,items){ // items: [{icon,label,danger,onClick} | {divider}
   const mw=menu.offsetWidth,mh=menu.offsetHeight;
   const pw=document.getElementById("phone").clientWidth||430;
   const ph=document.getElementById("phone").clientHeight||890;
-  menu.style.left=Math.max(8,Math.min(x,pw-mw-8))+"px";
+  if(rightAlign)menu.style.left=Math.max(8,Math.min(x-mw,pw-mw-8))+"px";
+  else menu.style.left=Math.max(8,Math.min(x,pw-mw-8))+"px";
   menu.style.top=Math.max(40,Math.min(y,ph-mh-8))+"px";
   wrap.addEventListener("click",e=>{
     const mi=e.target.closest(".menu-item");
@@ -976,11 +977,11 @@ function openHomeTitleSheet(){
 }
 function openHomeMoreMenu(el){
   const r=rectOf(el),pr=rectOf(document.getElementById("phone"));
-  openMenu(r.right-pr.left-210,r.bottom-pr.top+6,[
+  openMenu(r.right-pr.left,r.bottom-pr.top+6,[
     {header:"快速前往"},
     {icon:"settings",label:"设置",onClick:()=>pushOverlay("settings")},
     {icon:"explore",label:"发现",onClick:()=>{if(state.chrome.showDiscoverTab)selectTab("discover");else toast("发现页标签已在设置中关闭");}}
-  ]);
+  ],true);
 }
 /* ---------- DISCOVER ---------- */
 function discoverHTML(){
@@ -1302,8 +1303,7 @@ function openDtMenu(el){
   items.push(it("alarm","设置提醒",null,()=>openReminderSheet(p.id)));
   items.push(it("pin",p.pinned?"取消置顶":"置顶微博",null,()=>{p.pinned=!p.pinned;render();toast(p.pinned?"已置顶":"已取消置顶");}));
   items.push(it("delete","删除微博",true,()=>confirmDeletePost(p.id)));
-  const x=st.menuPos==="top_right"?r.left-pr.left-170:r.right-pr.left-210;
-  openMenu(x,r.bottom-pr.top+4,items);
+  openMenu(r.right-pr.left,r.bottom-pr.top+4,items,true);
 }
 function confirmDeletePost(id){
   openDialog('<h3>删除这条微博？</h3><p>删除后无法恢复（评论与配图一并删除）。</p>'
@@ -2069,7 +2069,7 @@ document.getElementById("app").addEventListener("click",function(e){
     switch(act){
       case "home-search":state.homeSearch.open=true;render();const i2=document.getElementById("home-search-input");if(i2)i2.focus();break;
       case "home-title":openHomeTitleSheet();break;
-      case "home-more":openHomeMoreMenu.call(actEl,e);break;
+      case "home-more":openHomeMoreMenu(actEl);break;
       case "search-clear":state.homeSearch.q="";render();break;
       case "search-collapse":state.homeSearch.open=false;render();break;
       case "search-range":toast("日期范围筛选（近 7 天 / 近 30 天 / 自定义）");break;
@@ -2089,14 +2089,14 @@ document.getElementById("app").addEventListener("click",function(e){
       }
       case "topic-menu":{
         const r=rectOf(actEl),pr=rectOf(document.getElementById("phone"));
-        openMenu(r.left-pr.left-170,r.bottom-pr.top+4,[
+        openMenu(r.right-pr.left,r.bottom-pr.top+4,[
           {header:"话题操作"},
           {icon:"merge",label:"合并到其他话题…",onClick:()=>toast("合并功能（演示）")},
           {icon:"undo",label:"取消合并",onClick:()=>toast("取消合并（演示）")},
           {icon:"undo",label:"恢复移出的微博",onClick:()=>toast("恢复移出的微博（演示）")},
           {divider:true},
           {icon:"delete",label:"批量移出微博…",danger:true,onClick:()=>toast("批量移出（演示）")}
-        ]);
+        ],true);
         break;
       }
       case "toggle-completed":state.discover.showCompleted=!state.discover.showCompleted;render();break;
@@ -2113,7 +2113,7 @@ document.getElementById("app").addEventListener("click",function(e){
         const p=post(currentOverlay().params.postId);if(p){p.todoDone=null;render();toast("待办重新打开");}
         break;
       }
-      case "dt-menu":openDtMenu.call(actEl,actEl);break;
+      case "dt-menu":openDtMenu(actEl);break;
       case "open-pending":{
         const pid=currentOverlay()?currentOverlay().params.postId:null;
         state.stack=[];state.tab="me";state._remHl=pid;
@@ -2127,7 +2127,7 @@ document.getElementById("app").addEventListener("click",function(e){
         const cid=parseInt(actEl.getAttribute("data-cmt"),10);
         const cname=actEl.getAttribute("data-cname");
         const r=rectOf(actEl),pr=rectOf(document.getElementById("phone"));
-        openMenu(r.left-pr.left-180,r.bottom-pr.top+4,[
+        openMenu(r.right-pr.left,r.bottom-pr.top+4,[
           {icon:"chat",label:"回复",onClick:()=>{state._replyTo=cname;render();const inp=document.getElementById("cmt-input");if(inp)inp.focus();}},
           {icon:"doc",label:"复制评论",onClick:()=>toast("评论已复制")},
           {icon:"close",label:"隐藏该评论",onClick:()=>{
@@ -2135,7 +2135,7 @@ document.getElementById("app").addEventListener("click",function(e){
             const c=p.comments.find(c=>c.id===cid);if(c)c.hidden=true;
             render();toast("已隐藏该评论");
           }}
-        ]);
+        ],true);
         break;
       }
       case "toggle-hidden":state._showHidden=!state._showHidden;render();break;
@@ -2189,11 +2189,11 @@ document.getElementById("app").addEventListener("click",function(e){
       case "id-save":identitySave();break;
       case "id-detail-menu":{
         const r=rectOf(actEl),pr=rectOf(document.getElementById("phone"));
-        openMenu(r.left-pr.left-180,r.bottom-pr.top+4,[
+        openMenu(r.right-pr.left,r.bottom-pr.top+4,[
           {header:"身份操作"},
           {icon:"edit",label:"编辑",onClick:()=>state.stack.push({type:"idedit",params:{id:parseInt(actEl.getAttribute("data-id"),10)}})||render()},
           {icon:"person_f",label:"查看头像大图",onClick:()=>toast("头像大图（双指缩放，点击关闭）")}
-        ]);
+        ],true);
         break;
       }
       case "id-avatar-view":toast("头像大图（双指缩放，点击关闭）");break;
