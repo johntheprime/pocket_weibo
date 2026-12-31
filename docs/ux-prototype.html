@@ -36,16 +36,21 @@ body{
 .controls .legend .sw{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.1);}
 /* ============ phone frame ============ */
 .phone{
-  flex:0 0 430px;width:430px;height:920px;border-radius:40px;overflow:hidden;
+  flex:0 0 393px;width:393px;height:852px;border-radius:46px;overflow:hidden;
   box-shadow:0 8px 40px rgba(0,0,0,.22),0 0 0 10px #1c1c1e,0 0 0 12px #3a3a3c;
   position:relative;background:var(--bg);
 }
+.phone::after{ /* front camera punch-hole */
+  content:"";position:absolute;top:11px;left:50%;transform:translateX(-50%);
+  width:15px;height:15px;border-radius:50%;background:#0b0b0f;
+  box-shadow:inset 0 0 3px 1px #26263a,0 0 0 2px rgba(0,0,0,.55);z-index:99;pointer-events:none;
+}
 .statusbar{
-  height:30px;background:var(--bg);display:flex;align-items:flex-end;justify-content:space-between;
-  padding:0 22px 2px;font-size:12px;font-weight:600;color:var(--text1);flex:0 0 auto;
+  height:36px;background:var(--bg);display:flex;align-items:center;justify-content:space-between;
+  padding:6px 26px 0;font-size:12px;font-weight:600;color:var(--text1);flex:0 0 auto;
 }
 .statusbar .sb-icons{display:flex;gap:5px;align-items:center;}
-#app{position:absolute;top:30px;bottom:0;left:0;right:0;display:flex;flex-direction:column;overflow:hidden;}
+#app{position:absolute;top:36px;bottom:0;left:0;right:0;display:flex;flex-direction:column;overflow:hidden;}
 /* ============ theme vars (values injected by JS) ============ */
 </style>
 <style id="component-css">
@@ -135,7 +140,9 @@ body{
 .todo-dot.done{background:var(--success);}
 .todo-name{font-size:13px;font-weight:700;color:var(--text1);}
 .todo-time{margin-left:auto;font-size:11px;color:var(--text3);}
-.todo-check{position:absolute;right:14px;top:14px;color:var(--success);}
+.todo-tick{background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center;border-radius:50%;margin-left:6px;flex:0 0 auto;}
+.todo-tick:active{background:var(--press);}
+.todo-tick.static{cursor:default;}
 .todo-reason{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 8px;font-size:11px;align-self:flex-start;}
 .todo-body{font-size:13px;line-height:1.5;color:var(--text1);}
 .todo-body .todo-tag{background:var(--accent-soft);color:var(--accent);padding:0 3px;border-radius:3px;}
@@ -174,8 +181,8 @@ body{
 .srow:active{background:var(--press);}
 .s-ico{width:36px;height:36px;border-radius:var(--control-corner);background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
 .s-txt{flex:1;min-width:0;}
-.s-title{font-size:14px;color:var(--text1);font-weight:500;}
-.s-sum{font-size:11px;color:var(--text2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.s-title{font-size:14px;color:var(--text1);font-weight:500;display:block;line-height:1.4;}
+.s-sum{font-size:11px;color:var(--text2);margin-top:2px;display:block;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .s-trail{font-size:13px;color:var(--text2);flex:0 0 auto;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .s-chev{color:var(--text3);flex:0 0 auto;}
 .page-desc{font-size:11px;color:var(--text2);padding:10px 18px 4px;line-height:1.6;}
@@ -568,7 +575,7 @@ const state = {
   compose:{text:"",images:[],original:false,identityId:1,reminder:null},
   homeSearch:{open:false,q:"",range:null},
   homeFilter:null,             // identityId filter
-  discover:{section:"topics",query:"",showCompleted:false},
+  discover:{section:"topics",query:"",showCompleted:false,density:"comfortable",showTopicMeta:true,showYearHeaders:true,showTodoDot:true,showTodoReason:true,showTodoFooter:true},
   topicDetail:null,            // topic key when viewing timeline
   viewer:null,                 // fullscreen image index
   activeIdentity:1,
@@ -797,8 +804,10 @@ function openMenu(x,y,items){ // items: [{icon,label,danger,onClick} | {divider}
   wrap.appendChild(menu);
   app.appendChild(wrap);
   const mw=menu.offsetWidth,mh=menu.offsetHeight;
-  menu.style.left=Math.max(8,Math.min(x,430-mw-8))+"px";
-  menu.style.top=Math.max(40,Math.min(y,890-mh-8))+"px";
+  const pw=document.getElementById("phone").clientWidth||430;
+  const ph=document.getElementById("phone").clientHeight||890;
+  menu.style.left=Math.max(8,Math.min(x,pw-mw-8))+"px";
+  menu.style.top=Math.max(40,Math.min(y,ph-mh-8))+"px";
   wrap.addEventListener("click",e=>{
     const mi=e.target.closest(".menu-item");
     if(mi){const it=items.find(i=>i.label===mi.getAttribute("data-mi"));if(it&&it.onClick)it.onClick();}
@@ -1032,17 +1041,18 @@ function topicDetailHTML(key,density){
   return html;
 }
 function todoCardHTML(p,done,density){
-  const i=ident(p.identityId);
   return '<div class="todo-card" data-post="'+p.id+'" style="'+(density?"padding:10px 14px;gap:4px":"")+'">'
-    +(state.discover.showTodoDot?'<span class="todo-dot'+(done?" done":"")+'" style="'+(done?"":"position:absolute;left:6px;top:6px;")+'"></span>':"")
-    +'<div class="todo-top">'+(state.discover.showTodoDot?"":'<span class="todo-dot'+(done?" done":"")+'"></span>')
+    +'<div class="todo-top">'
+    +(state.discover.showTodoDot?'<span class="todo-dot'+(done?" done":"")+'"></span>':"")
     +'<span class="todo-name">'+esc(identityName(p.identityId))+'</span>'
     +'<span class="todo-time">'+relTime(p.ts)+'</span>'
-    +(done?'<span class="todo-check">'+ic("check",20,"var(--success)")+'</span>':"")+'</div>'
+    +(done
+      ?'<span class="todo-tick static">'+ic("check",22,"var(--success)")+'</span>'
+      :'<button class="todo-tick" data-act="todo-done" data-post="'+p.id+'" aria-label="标记完成">'+ic("check",22,"var(--text3)")+'</button>')
+    +'</div>'
     +(state.discover.showTodoReason&&!done?'<span class="todo-reason">'+(p.reminder?"标记待办 · 提醒已响":"标记待办")+'</span>':"")
     +'<div class="todo-body">'+topicText(p.content)+'</div>'
     +(state.discover.showTodoFooter?'<div class="todo-foot"><span>'+p.comments.length+" 评论</span>"+(p.img?"<span>"+ic("image_f",12)+" "+p.img.length+" 图</span>":"")+(done?'<span style="color:var(--text3)">完成于 '+relTime(p.todoDone)+'</span>':"")+'</div>':(done?'<div class="todo-foot"><span style="color:var(--text3)">完成于 '+relTime(p.todoDone)+'</span></div>':""))
-    +(done?"":'<button class="todo-check" data-act="todo-done" data-post="'+p.id+'" style="top:12px;right:40px">'+ic("check",20,"var(--text3)")+'</button>')
     +'</div>';
 }
 function bindDiscover(root){
@@ -1394,7 +1404,7 @@ function settingsHomeHTML(){
     +'<div class="page-content">';
   html+='<div class="sec-label">外观与语言</div><div class="group-card">'
     +settingsRow("palette","主题","跟随系统 · "+THEMES[state.theme].summary,themeName,"spage-theme")
-    +settingsRow("lang","界面语言","跟随系统（原型为简体中文）","简体中文","noop")
+    +settingsRow("lang","界面语言","跟随系统（原型为简体中文）","简体中文","lang-dialog")
     +settingsRow("font","显示与阅读","界面 "+state.uiFont+"% · 正文 "+state.postFont+"% · "+darkMode,"","spage-display")
     +'</div>';
   html+='<div class="sec-label">内容与身份</div><div class="group-card">'
@@ -1477,7 +1487,7 @@ function settingsDisplayPage(){
     +'<input type="range" class="proto" min="90" max="120" step="5" value="'+state.uiFont+'" data-slider="uiFont"></div>'
     +'<div class="slider-row" style="border-top:1px solid var(--divider)"><div class="sl-lb"><span>微博正文大小</span><span class="v">仅影响正文与评论 · '+state.postFont+'%</span></div>'
     +'<input type="range" class="proto" min="90" max="120" step="5" value="'+state.postFont+'" data-slider="postFont"></div>'
-    +choiceRow("屏幕方向",[{l:"跟随系统",v:"sys"},{l:"竖屏",v:"portrait"},{l:"横屏",v:"landscape"}],"sys","orientation")
+    +choiceRow("屏幕方向",[{l:"跟随系统",v:"sys"},{l:"竖屏",v:"portrait"},{l:"横屏",v:"landscape"}],state._orientation||"sys","orientation")
     +'</div>';
   body+='<div class="sec-label">首页显示</div><div class="group-card">'
     +toggleRow("首页显示配图缩略图","每条微博最多显示 3 张小图，关闭后只显示配图图标",!!state._zenThumbs,"toggle-thumbs")
@@ -1490,17 +1500,17 @@ function settingsShakePage(){
     +'<div class="group-card">'
     +settingsRow("schedule","晚间提醒时间","未到该时间选今天，已过则顺延到明早","20:00","noop")
     +settingsRow("schedule","次日早晨时间","晚间时间已过后使用的次日提醒时间","09:00","noop")
-    +'</div><button class="btn-outline">恢复默认提醒时间</button>';
+    +'</div><button class="btn-outline" data-act="noop-toast">恢复默认提醒时间</button>';
   return pageShell("摇一摇提醒","在微博详情摇一摇或点击提醒弹窗的快捷时间胶囊时，共用下面设定的晚间与早晨时间。",body);
 }
 function settingsExportPage(){
   let body='<div class="page-desc">自由组合要导出的内容与文件格式；设置与高级自定义会随「应用与界面设置」一并备份。</div>'
     +'<div class="sec-label">导出内容</div><div class="group-card">'
-    +toggleRow("微博","微博正文、配图路径与语音",true,"noop-disabled")
-    +toggleRow("评论","微博下的评论与回复",true,"noop-disabled")
-    +toggleRow("身份","身份资料与头像设置",true,"noop-disabled")
-    +toggleRow("提醒与日程","提醒、身份定时与触发记录",true,"noop-disabled")
-    +toggleRow("应用与界面设置","主题、显示、导出与全部高级自定义",true,"noop-disabled")
+    +toggleRow("微博","微博正文、配图路径与语音",(state._exportSel||{}).posts!==false,"exp:posts")
+    +toggleRow("评论","微博下的评论与回复",(state._exportSel||{}).comments!==false,"exp:comments")
+    +toggleRow("身份","身份资料与头像设置",(state._exportSel||{}).identities!==false,"exp:identities")
+    +toggleRow("提醒与日程","提醒、身份定时与触发记录",(state._exportSel||{}).reminders!==false,"exp:reminders")
+    +toggleRow("应用与界面设置","主题、显示、导出与全部高级自定义",(state._exportSel||{}).settings!==false,"exp:settings")
     +'</div>'
     +'<div class="sec-label">文件格式</div><div class="group-card">'
     +settingsRow("storage","ZIP 备份包","包含所选内容与图片/语音文件，可导入恢复（推荐）","","noop")
@@ -1511,14 +1521,14 @@ function settingsExportPage(){
 }
 function settingsExportSetPage(){
   let body='<div class="sec-label">PNG 图片清晰度</div><div class="group-card">'
-    +choiceRow("仅影响 PNG 长图；PDF 为矢量格式",[{l:"标准 · 1080 px",v:"1080"},{l:"高清 · 1620 px",v:"1620"},{l:"超清 · 2160 px",v:"2160"}],"2160","pngres")
+    +choiceRow("仅影响 PNG 长图；PDF 为矢量格式",[{l:"标准 · 1080 px",v:"1080"},{l:"高清 · 1620 px",v:"1620"},{l:"超清 · 2160 px",v:"2160"}],state._pngres||"2160","pngres")
     +'</div>'
     +'<div class="sec-label">应用名称</div><div class="group-card">'
-    +toggleRow("导出页眉显示应用名称","PDF / PNG 首页顶部显示应用名称",true,"noop-disabled")
-    +toggleRow("导出页脚显示应用名称","在每页 PDF 或长图底部添加一行来源说明",true,"noop-disabled")
+    +toggleRow("导出页眉显示应用名称","PDF / PNG 首页顶部显示应用名称",(state._exportSet||{}).pagehead!==false,"exs:pagehead")
+    +toggleRow("导出页脚显示应用名称","在每页 PDF 或长图底部添加一行来源说明",(state._exportSet||{}).pagefoot!==false,"exs:pagefoot")
     +'</div>'
     +'<div class="sec-label">时间格式</div><div class="group-card">'
-    +choiceRow("微博与评论的导出时间格式",[{l:"日期时间",v:"full"},{l:"仅日期",v:"date"},{l:"仅时间",v:"time"},{l:"不显示",v:"hidden"}],"full","exporttime")
+    +choiceRow("微博与评论的导出时间格式",[{l:"日期时间",v:"full"},{l:"仅日期",v:"date"},{l:"仅时间",v:"time"},{l:"不显示",v:"hidden"}],state._exporttime||"full","exporttime")
     +'</div>';
   return pageShell("微博导出设置","作者、时间格式、应用名称与 PNG 清晰度",body);
 }
@@ -1966,7 +1976,7 @@ function resetPrototype(){
   state.chrome={tabStyle:"both",showHomeSearch:true,showHomeTitle:true,showHomeQuickMenu:true,showHomeMoreMenu:true,showPhotoTab:true,showDiscoverTab:true};
   state.photo={layout:"gallery",showAuthor:true,showTime:true,showCaption:true,showCount:true};
   state.postDetail={showAvatar:true,showAuthor:true,showTimestamp:true,showRemindAction:true,actionStyle:"both",menuStyle:"both",commentHeader:"icon",commentCta:"prominent",remindPos:"leading",menuPos:"top_right"};
-  state.discover={section:"topics",query:"",showCompleted:false};state.topicDetail=null;
+  state.discover={section:"topics",query:"",showCompleted:false,density:"comfortable",showTopicMeta:true,showYearHeaders:true,showTodoDot:true,showTodoReason:true,showTodoFooter:true};state.topicDetail=null;
   state.identities=JSON.parse(JSON.stringify(SEED_IDENTITIES));
   state.posts=seedPosts();
   state.schedules=[
@@ -2010,6 +2020,29 @@ document.getElementById("app").addEventListener("click",function(e){
   }
   if(act){
     e.stopPropagation();
+    /* style-group toggle rows emit data-act="group:key" (pc/ph/pd/dv/ch) — flip the boolean */
+    if(/^(pc|ph|pd|dv|ch):/.test(act)){
+      const seg=act.split(":"),grp=seg[0],k=seg[1];
+      const grpMap={pc:"postCard",ph:"photo",pd:"postDetail",dv:"discover",ch:"chrome"};
+      const obj=state[grpMap[grp]];
+      if(obj&&typeof obj[k]==="boolean"){
+        obj[k]=!obj[k];
+        if(grp==="ch"&&k==="showPhotoTab"&&!state.chrome.showPhotoTab&&state.tab==="photo")state.tab="home";
+        if(grp==="ch"&&k==="showDiscoverTab"&&!state.chrome.showDiscoverTab&&state.tab==="discover")state.tab="home";
+        applyTheme();render();return;
+      }
+    }
+    if(/^(exp|exs):/.test(act)){
+      const seg=act.split(":");
+      if(seg[0]==="exp"){
+        state._exportSel=state._exportSel||{posts:true,comments:true,identities:true,reminders:true,settings:true};
+        state._exportSel[seg[1]]=!state._exportSel[seg[1]];
+      }else{
+        state._exportSet=state._exportSet||{pagehead:true,pagefoot:true};
+        state._exportSet[seg[1]]=!state._exportSet[seg[1]];
+      }
+      render();return;
+    }
     switch(act){
       case "back":popOverlay();break;
       case "compose":pushOverlay("compose");break;
@@ -2218,6 +2251,18 @@ document.getElementById("app").addEventListener("click",function(e){
       case "noop-disabled":break;
       case "noop-toast":toast("操作成功（演示）");break;
       case "noop":break;
+      case "lang-dialog":{
+        openDialog('<h3>界面语言</h3><p>App 支持简体中文、English 与繁體中文；此原型文件仅内置简体中文文案。</p>'
+          +'<div class="choice-row" style="padding:12px 0 0">'
+          +'<button class="choice sel">简体中文</button>'
+          +'<button class="choice" data-dlang="en">English</button>'
+          +'<button class="choice" data-dlang="tw">繁體中文</button></div>'
+          +'<div class="dlg-actions"><button class="dlg-btn" data-d="ok">好</button></div>',e2=>{
+          if(e2.target.getAttribute&&e2.target.getAttribute("data-d")==="ok")closeDialog();
+          else if(e2.target.closest&&e2.target.closest("[data-dlang]"))toast("原型仅内置简体中文文案");
+        });
+        break;
+      }
       case "apply-preset":applyPreset(actEl.getAttribute("data-preset"));break;
       case "reset-styles":{
         state.surface={list:"auto",detail:"auto",comment:"auto"};
@@ -2272,7 +2317,9 @@ document.getElementById("app").addEventListener("click",function(e){
       render();
     }
     else if(key==="composeBack"){state._composeBack=v;render();}
-    else if(key==="pngres"||key==="exporttime"||key==="orientation"){render();}
+    else if(key==="pngres"){state._pngres=v;render();}
+    else if(key==="exporttime"){state._exporttime=v;render();}
+    else if(key==="orientation"){state._orientation=v;render();}
     return;
   }
 });
