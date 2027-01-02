@@ -1,0 +1,2 @@
+• Chinese display name updated to 我的微博笔记 (Traditional Chinese: 我的微博筆記); English name remains PocketWeibo
+• Updated About page, store listings and F-Droid metadata to match

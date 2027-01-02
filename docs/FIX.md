@@ -188,19 +188,19 @@ Then run **`scripts/build-pocketweibo-release.sh`**: it decodes the keystore to 
 
 The repo contains everything F-Droid needs from the app side (no app-code changes, no version bump):
 
-- `fastlane/metadata/android/{en-US,zh-CN,zh-TW}/` — `title.txt`, `short_description.txt` (< 80 chars, no trailing dot), `full_description.txt` (< 4000 chars), `changelogs/354.txt` (< 500 chars), a 512×512 `images/icon.png` (generated from the adaptive launcher icon) and 8 `images/phoneScreenshots/*.png` in `en-US` and `zh-CN` (copied from `docs/screenshots/`). `zh-TW` has text only; F-Droid falls back to `en-US` images. F-Droid reads these from the **latest build's checkout**, so they must exist in the tagged release commit.
-- `fdroid/com.pocketweibo.yml` — canonical `fdroiddata` metadata (verified with `fdroid rewritemeta`): categories `Note` + `Writing`, `License: MIT`, `RepoType: git`, repo `https://github.com/johntheprime/pocket_weibo.git`, build `3.143.1` / `354` with `gradle: yes`, `AutoUpdateMode: Version`, `UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$`, `CurrentVersion: 3.143.1`, `CurrentVersionCode: 354`. No `Summary`/`Description`/`Name` overrides — localized fastlane files own those. No `AntiFeatures`: the app has no ads, tracking or network permission.
+- `fastlane/metadata/android/{en-US,zh-CN,zh-TW}/` — `title.txt`, `short_description.txt` (< 80 chars, no trailing dot), `full_description.txt` (< 4000 chars), `changelogs/355.txt` (< 500 chars), a 512×512 `images/icon.png` (generated from the adaptive launcher icon) and 8 `images/phoneScreenshots/*.png` in `en-US` and `zh-CN` (copied from `docs/screenshots/`). `zh-TW` has text only; F-Droid falls back to `en-US` images. F-Droid reads these from the **latest build's checkout**, so they must exist in the tagged release commit.
+- `fdroid/com.pocketweibo.yml` — canonical `fdroiddata` metadata (verified with `fdroid rewritemeta`): categories `Note` + `Writing`, `License: MIT`, `RepoType: git`, repo `https://github.com/johntheprime/pocket_weibo.git`, build `3.144.0` / `355` with `gradle: yes`, `AutoUpdateMode: Version`, `UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$`, `CurrentVersion: 3.144.0`, `CurrentVersionCode: 355`. No `Summary`/`Description`/`Name` overrides — localized fastlane files own those. No `AntiFeatures`: the app has no ads, tracking or network permission.
 
 ### 1. Tag the release
 
-The current `versionName` is `3.143.1` (`versionCode` `354`), but the newest existing git tag is only `v3.126.3`. Tag and push the release that contains the fastlane files (pushing a `v*` tag also runs `.github/workflows/build-apk.yml`):
+The current `versionName` is `3.144.0` (`versionCode` `355`), but the newest existing git tag is only `v3.126.3`. Tag and push the release that contains the fastlane files (pushing a `v*` tag also runs `.github/workflows/build-apk.yml`):
 
 ```bash
-git tag v3.143.1
-git push origin v3.143.1
+git tag v3.144.0
+git push origin v3.144.0
 ```
 
-`fdroiddata` CI runs `fdroid checkupdates`; it fails while `CurrentVersionCode: 354` has no matching `v…` tag (`current version is newer`). If `versionName`/`versionCode` change before submitting, update `fdroid/com.pocketweibo.yml` (`versionName`, `versionCode`, `commit`, `CurrentVersion`, `CurrentVersionCode`) and add `fastlane/metadata/android/*/changelogs/<versionCode>.txt` (≤ 500 chars).
+`fdroiddata` CI runs `fdroid checkupdates`; it fails while `CurrentVersionCode: 355` has no matching `v…` tag (`current version is newer`). If `versionName`/`versionCode` change before submitting, update `fdroid/com.pocketweibo.yml` (`versionName`, `versionCode`, `commit`, `CurrentVersion`, `CurrentVersionCode`) and add `fastlane/metadata/android/*/changelogs/<versionCode>.txt` (≤ 500 chars).
 
 ### 2. Open the `fdroiddata` merge request (preferred)
 
@@ -238,7 +238,7 @@ Alternative (slower): open a Request For Packaging issue at https://gitlab.com/f
 ### Caveats / risks
 
 - **Signature change:** F-Droid signs its builds with F-Droid's key, not the GitHub release keystore in `secrets/`. Users cannot upgrade between GitHub-release and F-Droid builds; switching requires uninstall + reinstall (export a backup first).
-- **Name / trademark risk:** `微博` and `Weibo` are registered marks (see `docs/BRAND_NAMING_BRIEF.md`). F-Droid's inclusion policy §3 rejects apps that infringe third-party trademarks; reviewers may question `PocketWeibo` / `我的微博`. If the app is renamed first, update the three `fastlane/.../title.txt`, `AutoName` in `fdroid/com.pocketweibo.yml`, and app labels. The application ID `com.pocketweibo` cannot be changed without losing existing installs/data; `pocketweibo.com` is unregistered (no domain collision), though F-Droid advises owning the domain matching the app ID.
+- **Name / trademark risk:** `微博` and `Weibo` are still registered marks (see `docs/BRAND_NAMING_BRIEF.md`). F-Droid's inclusion policy §3 rejects apps that infringe third-party trademarks; reviewers may question `PocketWeibo` / `我的微博笔记` (Traditional Chinese `我的微博筆記`). If the app is renamed again, update the three `fastlane/.../title.txt`, `AutoName` in `fdroid/com.pocketweibo.yml`, and app labels. The application ID `com.pocketweibo` cannot be changed without losing existing installs/data; `pocketweibo.com` is unregistered (no domain collision), though F-Droid advises owning the domain matching the app ID.
 - **Assets:** `avatar_male.png` / `avatar_female.png` are CC BY 4.0 (credit in `legal/avatar_notice.txt`, Settings → About, and the store description). MIT covers code; the avatars are freely licensed and need no `NonFreeAssets` flag.
 - **Reproducible builds:** not configured (`Binaries` / `AllowedAPKSigningKeys`). Optional for inclusion; F-Droid builds from source and signs with its own key.
 - **Local build test:** a clean copy without `secrets/` or `local.properties` builds `assembleRelease` successfully unsigned (confirmed 2026-12-31, 3.143.1 / 354). This mirrors `fdroid build` but is not the buildserver container itself.

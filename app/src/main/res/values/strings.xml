@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">我的微博</string>
+    <string name="app_name">我的微博笔记</string>
     <string name="exit_hint">再按一次返回键退出</string>
 
     <string name="tab_home">首页</string>
@@ -313,7 +313,7 @@
     <string name="settings_diagnostic_toast_cleared">已清空诊断缓冲</string>
 
     <string name="about_title">关于本软件</string>
-    <string name="about_app_line">PocketWeibo（口袋微博）</string>
+    <string name="about_app_line">PocketWeibo（我的微博笔记）</string>
     <string name="about_version_unknown">版本未知</string>
     <string name="about_version_format">版本 %1$s（%2$s）</string>
     <string name="about_desc">本地微博风格笔记与多身份内容管理；数据保存在本机。</string>

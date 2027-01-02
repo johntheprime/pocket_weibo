@@ -670,7 +670,7 @@ function artSVG(kind,sm){
 function artHTML(img,cls){
   cls=cls||"";
   return '<div class="art '+cls+'" style="background:'+ART_BG[img.kind]+'">'
-    +'<div class="art-corner">口袋微博 · 随记</div>'+artSVG(img.kind)
+    +'<div class="art-corner">我的微博笔记 · 随记</div>'+artSVG(img.kind)
     +'<div class="art-title">'+esc(img.title)+'</div><div class="art-sub">'+esc(img.sub)+'</div></div>';
 }
 /* body text: hashtags clickable, TODO tag, search highlight */
@@ -908,7 +908,7 @@ function filteredPosts(){
 }
 function homeHTML(){
   const chrome=state.chrome;
-  const title=chrome.homeTitleMode==="custom"?(chrome.homeCustomTitle||"首页"):(chrome.homeTitleMode==="app"?"口袋微博":"首页");
+  const title=chrome.homeTitleMode==="custom"?(chrome.homeCustomTitle||"首页"):(chrome.homeTitleMode==="app"?"我的微博笔记":"首页");
   let left="",right="";
   if(chrome.showHomeSearch)left='<button data-act="home-search" style="background:none;border:none;cursor:pointer;color:var(--accent);display:flex;padding:0">'+ic("id_search",24)+'</button>';
   if(chrome.showHomeMoreMenu)right='<button data-act="home-more" style="background:none;border:none;cursor:pointer;color:var(--accent);display:flex;padding:0">'+ic("more",24)+'</button>';
@@ -1432,7 +1432,7 @@ function settingsHomeHTML(){
     +settingsRow("storage","存储空间","查看数据与缓存占用","","spage-storage")
     +'</div>';
   html+='<div class="sec-label">关于</div><div class="group-card">'
-    +settingsRow("info","关于本软件","PocketWeibo（口袋微博）· 版本 3.143.1 (354)","","spage-about")
+    +settingsRow("info","关于本软件","PocketWeibo（我的微博笔记）· 版本 3.144.0 (355)","","spage-about")
     +'</div><div style="height:20px"></div>';
   html+='</div></div>';
   return html;
@@ -1713,8 +1713,8 @@ function settingsStoragePage(){
 }
 function settingsAboutPage(){
   let body='<div class="group-card">'
-    +'<div style="padding:16px;text-align:center"><div style="font-size:16px;font-weight:700;color:var(--text1)">PocketWeibo（口袋微博）</div>'
-    +'<div style="font-size:12px;color:var(--text2);margin-top:4px">版本 3.143.1 (354)</div>'
+    +'<div style="padding:16px;text-align:center"><div style="font-size:16px;font-weight:700;color:var(--text1)">PocketWeibo（我的微博笔记）</div>'
+    +'<div style="font-size:12px;color:var(--text2);margin-top:4px">版本 3.144.0 (355)</div>'
     +'<div style="font-size:12px;color:var(--text2);margin-top:10px;line-height:1.6">本地微博风格笔记与多身份内容管理；数据保存在本机。</div></div>'
     +'</div><div class="group-card">'
     +settingsRow("info","项目主页","GitHub 仓库说明与提交历史","","noop")

@@ -1,6 +1,6 @@
 # App Marketing Name — Research Brief & Handoff Requirements
 
-**Status:** Open — ready for pickup  
+**Status:** Superseded — the Chinese display name became `我的微博笔记` on 2027-01-02 (Traditional Chinese `我的微博筆記`; English display name `PocketWeibo` unchanged). The original 2026-12-30 research brief is preserved below.
 **Created:** 2026-12-30  
 **Type:** Docs-only research task (no app code or resource changes)  
 **Owner:** Unassigned  
